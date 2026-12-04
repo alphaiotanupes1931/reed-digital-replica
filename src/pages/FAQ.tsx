@@ -18,19 +18,19 @@ const faqs = [
   },
   {
     question: "Do you work with government?",
-    answer: "Yes. SAM registered.",
+    answer: "Reed Digital Group LLC is a Maryland eMMA Vendor serving Government & Municipal organizations. UEI: FKE5QWJJFD87. CAGE: 22AX0.",
   },
   {
     question: "What do you build with?",
-    answer: "Modern, fast tech. We pick what fits your project.",
+    answer: "We use modern, reliable technologies selected around your project requirements.",
   },
   {
     question: "Do you keep helping after launch?",
-    answer: "Yes. 30 days free, then optional monthly plans.",
+    answer: "Yes. Post-launch support is included for 30 days, with optional monthly maintenance plans thereafter.",
   },
   {
     question: "Do you sign NDAs?",
-    answer: "Yes. Always.",
+    answer: "Yes. We can execute a nondisclosure agreement before project discussions.",
   },
 ];
 

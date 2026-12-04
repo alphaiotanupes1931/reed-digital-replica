@@ -54,7 +54,7 @@ const AsSeenOnSection = () => {
               rel="noopener noreferrer"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4"
             >
-              Click here to view article →
+              Read the article →
             </a>
           </div>
         </ScrollReveal>

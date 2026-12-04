@@ -7,8 +7,8 @@ const steps = [
   { 
     id: 1,
     label: "Discovery", 
-    title: "We Talk",
-    description: "A quick call to learn about your business and what you need. No jargon.",
+    title: "Discovery",
+    description: "A structured consultation to understand your organization, requirements, and project objectives.",
     details: [
       "30-minute discovery call",
       "Understand your target audience",
@@ -19,36 +19,36 @@ const steps = [
   { 
     id: 2,
     label: "Design", 
-    title: "We Design",
-    description: "You see how it looks before we build a thing. Revise until you love it.",
+    title: "Design",
+    description: "Review the proposed experience before development, with revisions incorporated through an approval-based process.",
     details: [
       "Custom design mockups",
       "Mobile and desktop layouts",
       "Unlimited revision rounds",
-      "Your approval before we build"
+      "Your approval before development"
     ]
   },
   { 
     id: 3,
     label: "Development", 
-    title: "We Build",
-    description: "Fast, secure, works on every device. We handle the technical stuff.",
+    title: "Development",
+    description: "Secure, responsive implementation with performance and quality standards applied throughout.",
     details: [
       "Clean, modern code",
       "Mobile-responsive development",
-      "Speed optimization",
+      "Performance optimization",
       "Security best practices"
     ]
   },
   { 
     id: 4,
     label: "Launch", 
-    title: "We Launch",
-    description: "Your site goes live. We stick around to help.",
+    title: "Deployment & Support",
+    description: "Coordinated deployment followed by training and ongoing support options.",
     details: [
-      "Smooth deployment",
-      "Training on how to update",
-      "30 days of free support",
+      "Coordinated deployment",
+      "Content management training",
+      "30 days of complimentary support",
       "Optional maintenance plans"
     ]
   },
@@ -90,7 +90,7 @@ const InteractiveProcessSection = () => {
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            Four steps. That's it.
+            A structured four-step process from discovery through deployment and support.
           </motion.p>
         </ScrollReveal>
 

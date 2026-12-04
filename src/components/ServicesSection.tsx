@@ -2,16 +2,16 @@ import { motion } from "framer-motion";
 import ScrollReveal from "@/components/ScrollReveal";
 
 const services = [
-  { title: "Websites", desc: "Fast sites that get you customers." },
-  { title: "Online Stores", desc: "Sell online, easy." },
-  { title: "Mobile Apps", desc: "iPhone and Android apps." },
-  { title: "Booking", desc: "Customers book you 24/7." },
-  { title: "Business Software", desc: "Custom tools for your team." },
-  { title: "Graphic Design", desc: "Branding, logos, flyers, social graphics." },
-  { title: "Digital Advertising", desc: "Online ads and marketing campaigns." },
-  { title: "Cybersecurity", desc: "Keep your business safe." },
+  { title: "Websites", desc: "Professional, high-performance websites." },
+  { title: "Online Stores", desc: "Secure, scalable e-commerce experiences." },
+  { title: "Mobile Apps", desc: "Applications for iOS and Android." },
+  { title: "Booking", desc: "Integrated scheduling available around the clock." },
+  { title: "Business Software", desc: "Custom software aligned to your operations." },
+  { title: "Graphic Design", desc: "Branding, logos, flyers, and social media graphics." },
+  { title: "Digital Advertising", desc: "Online ads, social media advertising, and digital campaigns." },
+  { title: "Cybersecurity", desc: "Cybersecurity guidance and protective solutions." },
   { title: "Restaurant Menus", desc: "Digital and printed menus for your restaurant." },
-  { title: "Updates", desc: "We keep your site running." },
+  { title: "Updates", desc: "Ongoing website maintenance and support." },
 ];
 
 const ServicesSection = () => {

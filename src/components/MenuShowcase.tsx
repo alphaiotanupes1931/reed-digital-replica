@@ -23,7 +23,7 @@ const MenuShowcase = () => {
           Menu Design
         </p>
         <h2 className="text-2xl md:text-3xl font-medium tracking-tight mb-4">
-          Real menus we designed and printed
+          Digital and printed menu design
         </h2>
         <p className="text-sm md:text-base text-muted-foreground max-w-2xl mb-10">
           Trifold takeout menu for Auntie Sam's Seafood in Clinton, MD — print-ready

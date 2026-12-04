@@ -30,7 +30,7 @@ const faqs = [
   },
   {
     question: "Do you work with government agencies?",
-    answer: "Yes, we're experienced in government contracting and have our CAGE code and relevant NAICS codes. Visit our Government page for more details on our federal contracting capabilities."
+    answer: "Reed Digital Group LLC is a Maryland eMMA Vendor serving Government & Municipal organizations. UEI: FKE5QWJJFD87. CAGE: 22AX0. Visit our Government page for more information."
   },
 ];
 

@@ -41,7 +41,7 @@ const ContactPage = () => {
                   Get in touch
                 </h1>
                 <p className="text-muted-foreground text-sm">
-                  Pick a way to reach us, or book a free call below.
+                  Contact our team by email or phone, or schedule a complimentary consultation below.
                 </p>
               </div>
             </div>
@@ -56,7 +56,10 @@ const ContactPage = () => {
                     <div className="bg-background p-6 text-center h-full">
                       <h3 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-2">{item.label}</h3>
                       {item.href ? (
-                        <a href={item.href} className="text-sm hover:text-brand transition-colors break-all">
+                        <a
+                          href={item.href}
+                          className={`${item.label === "Email" ? "text-xs" : "text-sm"} hover:text-brand transition-colors break-all`}
+                        >
                           {item.value}
                         </a>
                       ) : (
@@ -77,10 +80,10 @@ const ContactPage = () => {
                     viewport={{ once: true }}
                   >
                     <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-3">
-                      Book a free call
+                      Schedule a Complimentary Consultation
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                      Pick a time. We usually reply within a day.
+                      Select an available time. Our team typically responds within one business day.
                     </p>
                   </motion.div>
                   <motion.div

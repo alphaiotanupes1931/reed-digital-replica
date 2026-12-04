@@ -6,16 +6,16 @@ import PageTransition from "@/components/PageTransition";
 import MenuShowcase from "@/components/MenuShowcase";
 
 const services = [
-  { title: "Websites", desc: "Fast sites that get you customers." },
-  { title: "Online Stores", desc: "Sell online, easy." },
-  { title: "Mobile Apps", desc: "iPhone and Android apps." },
-  { title: "Booking", desc: "Customers book you 24/7." },
-  { title: "Business Software", desc: "Custom tools for your team." },
-  { title: "Graphic Design", desc: "Branding, logos, flyers, social graphics." },
-  { title: "Digital Advertising", desc: "Online ads and marketing campaigns." },
-  { title: "Cybersecurity", desc: "Keep your business safe.", maintenance: true },
+  { title: "Websites", desc: "Professional, high-performance websites." },
+  { title: "Online Stores", desc: "Secure, scalable e-commerce experiences." },
+  { title: "Mobile Apps", desc: "Applications for iOS and Android." },
+  { title: "Booking", desc: "Integrated scheduling available around the clock." },
+  { title: "Business Software", desc: "Custom software aligned to your operations." },
+  { title: "Graphic Design", desc: "Branding, logos, flyers, and social media graphics." },
+  { title: "Digital Advertising", desc: "Online ads, social media advertising, and digital campaigns." },
+  { title: "Cybersecurity", desc: "Cybersecurity guidance and protective solutions.", maintenance: true },
   { title: "Restaurant Menus", desc: "Digital and printed menus for your restaurant.", maintenance: true },
-  { title: "Updates & Fixes", desc: "We keep your site running. Big or small fixes handled.", maintenance: true },
+  { title: "Updates & Fixes", desc: "Ongoing maintenance, updates, and comprehensive repairs.", maintenance: true },
 ];
 
 const Services = () => {
@@ -33,7 +33,7 @@ const Services = () => {
                 Services
               </h1>
               <p className="text-base md:text-lg text-muted-foreground max-w-2xl mb-16">
-                Everything we build and offer — from first launch to ongoing care.
+                Professional digital services from initial deployment through ongoing support.
               </p>
             </ScrollReveal>
 
@@ -82,10 +82,10 @@ const Services = () => {
                   Maintenance Plan
                 </p>
                 <h2 className="text-2xl md:text-3xl font-medium tracking-tight mb-4">
-                  Cybersecurity, restaurant menus, and any big or small fixes are all included in the maintenance plan.
+                  Maintenance includes cybersecurity, restaurant menus, and comprehensive updates and repairs.
                 </h2>
                 <p className="text-sm md:text-base text-muted-foreground mb-6">
-                  One monthly rate covers ongoing updates, security, menu changes, and repairs — no surprise invoices.
+                  A predictable monthly rate covers ongoing updates, security, menu changes, and repairs.
                 </p>
                 <Link
                   to="/pricing"

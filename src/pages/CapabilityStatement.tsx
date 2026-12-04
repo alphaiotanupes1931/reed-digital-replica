@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import logo from "@/assets/rdg-header-logo.png";
+import { GOVERNMENT_READINESS } from "@/components/GovernmentReadiness";
 
 const CapabilityStatement = () => {
   return (
@@ -97,7 +98,7 @@ const CapabilityStatement = () => {
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground font-mono mt-4">
-                  Federal-ready. Actively pursuing GSA Schedule and government contracting opportunities.
+                  {GOVERNMENT_READINESS.registration} · {GOVERNMENT_READINESS.workArea}
                 </p>
               </div>
             </section>
@@ -143,11 +144,19 @@ const CapabilityStatement = () => {
               <div className="space-y-2 text-sm">
                 <div>
                   <div className="text-muted-foreground text-xs">UEI Number</div>
-                  <div className="font-mono">Pending</div>
+                  <div className="font-mono">{GOVERNMENT_READINESS.uei}</div>
                 </div>
                 <div>
                   <div className="text-muted-foreground text-xs">CAGE Code</div>
-                  <div className="font-mono">Pending</div>
+                  <div className="font-mono">{GOVERNMENT_READINESS.cage}</div>
+                </div>
+                <div>
+                  <div className="text-muted-foreground text-xs">Registration</div>
+                  <div>{GOVERNMENT_READINESS.registration}</div>
+                </div>
+                <div>
+                  <div className="text-muted-foreground text-xs">Work Area</div>
+                  <div>{GOVERNMENT_READINESS.workArea}</div>
                 </div>
                 <div>
                   <div className="text-muted-foreground text-xs">Business Type</div>

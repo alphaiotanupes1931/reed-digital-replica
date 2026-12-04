@@ -64,7 +64,7 @@ const Footer = () => {
           <div className="flex flex-col sm:flex-row items-center gap-2 text-xs text-muted-foreground">
             <p>© {currentYear} Reed Digital Group LLC</p>
             <span className="hidden sm:inline">·</span>
-            <p>Remote Based Agency</p>
+            <p>Digital Solutions Contractor</p>
           </div>
         </div>
       </div>

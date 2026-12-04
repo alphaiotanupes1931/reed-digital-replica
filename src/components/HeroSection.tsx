@@ -84,7 +84,7 @@ const HeroSection = () => {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
           >
-            Remote Based Agency in DC
+            Digital Solutions for Business & Government
           </motion.p>
           
           <motion.h1 
@@ -103,7 +103,7 @@ const HeroSection = () => {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
           >
-            Websites and apps for businesses that want to look great online — priced fairly.
+            Reed Digital Group delivers professional websites, applications, and digital services for businesses and government, built to a high standard.
           </motion.p>
 
           <motion.p 

@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import TypedHeader from "@/components/TypedHeader";
 import ScrollReveal from "@/components/ScrollReveal";
 import PageTransition from "@/components/PageTransition";
+import GovernmentReadiness from "@/components/GovernmentReadiness";
 
 const GovernmentPage = () => {
   return (
@@ -17,12 +18,14 @@ const GovernmentPage = () => {
               <ScrollReveal>
                 <div className="text-center mb-16">
                   <span className="section-label">Government</span>
-                  <TypedHeader text="Federal Contracting" className="mt-4 mb-6" />
+                  <TypedHeader text="Government & Municipal" className="mt-4 mb-6" />
                   <p className="text-muted-foreground">
-                    Certified small business ready to support government agencies.
+                    Professional digital solutions for government and municipal organizations.
                   </p>
                 </div>
               </ScrollReveal>
+
+              <GovernmentReadiness />
 
               {/* Company Data */}
               <ScrollReveal delay={0.1}>

@@ -14,17 +14,17 @@ import mediumLogo from "@/assets/medium-logo.svg";
 import baltimoreTimesLogo from "@/assets/baltimore-times-logo.png";
 
 const timeline = [
-  { year: "2020", title: "Founded", desc: "Started as a freelance web developer" },
-  { year: "2021", title: "First Major Client", desc: "Landed government contractor project" },
+  { year: "2020", title: "Founded", desc: "Established as an independent web development practice" },
+  { year: "2021", title: "Government Contractor Project", desc: "Delivered digital services for a government contracting firm" },
   { year: "2022", title: "Team Expansion", desc: "Built network of trusted collaborators" },
   { year: "2023", title: "50+ Projects", desc: "Milestone of successful deliveries" },
-  { year: "2024", title: "Federal Ready", desc: "SAM registered, pursuing GSA Schedule" },
+  { year: "2024", title: "Government Readiness", desc: "Maryland eMMA Vendor" },
 ];
 
 const values = [
   { icon: Code, title: "Quality First", desc: "Every line of code matters" },
   { icon: Users, title: "Client Focus", desc: "Your success is our success" },
-  { icon: Shield, title: "Reliability", desc: "On time, every time" },
+  { icon: Shield, title: "Reliability", desc: "Dependable delivery and accountable communication" },
   { icon: Award, title: "Excellence", desc: "Award-winning work" },
 ];
 
@@ -85,9 +85,9 @@ const AboutPage = () => {
               <ScrollReveal>
                 <div className="max-w-3xl mx-auto text-center relative z-10">
                   <span className="section-label">About Us</span>
-                  <TypedHeader text="A small team. Big websites." className="mt-4 mb-6" />
+                  <TypedHeader text="Digital solutions built for organizations." className="mt-4 mb-6" />
                   <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                    Remote agency based in DC. We build websites and apps that work.
+                    Reed Digital Group LLC delivers professional websites, applications, and digital services for businesses and government.
                   </p>
                   <p className="text-base text-muted-foreground max-w-xl mx-auto mt-4">
                     We also work as a digital solutions partner — teaming with other
@@ -279,8 +279,8 @@ const AboutPage = () => {
                 <div className="grid md:grid-cols-2 gap-10 items-center">
                   <div className="space-y-4">
                     <p className="text-muted-foreground leading-relaxed">
-                      We also build robots and embedded systems — the hard stuff.
-                      That's why your website will be fast, secure, and built right.
+                      Our engineering capabilities extend to robotics and embedded systems,
+                      informing a disciplined approach to secure, reliable digital delivery.
                     </p>
                   </div>
                   <motion.div 
@@ -446,7 +446,7 @@ const AboutPage = () => {
                 >
                   <Shield className="w-4 h-4 text-primary" />
                   <span className="text-xs text-muted-foreground">
-                    Small Business · SAM Registered · Federal Contractor Ready
+                    Reed Digital Group LLC · Maryland eMMA Vendor · Government & Municipal
                   </span>
                 </motion.div>
               </div>

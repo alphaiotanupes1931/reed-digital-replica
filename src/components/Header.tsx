@@ -20,7 +20,7 @@ const navItems: NavItem[] = [
   {
     label: "Services",
     children: [
-      { label: "Services", href: "/services", desc: "Everything we build & offer" },
+      { label: "Services", href: "/services", desc: "Digital services and ongoing support" },
       { label: "Portfolio", href: "/portfolio", desc: "View our recent work" },
       { label: "Pricing", href: "/pricing", desc: "Transparent pricing plans" },
     ],

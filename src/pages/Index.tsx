@@ -5,6 +5,7 @@ import CredentialBar from "@/components/CredentialBar";
 import RecentAwardsSection from "@/components/RecentAwardsSection";
 import AsSeenOnSection from "@/components/AsSeenOnSection";
 import ClientLogosSection from "@/components/ClientLogosSection";
+import GovernmentReadiness from "@/components/GovernmentReadiness";
 import ServicesSection from "@/components/ServicesSection";
 import InteractiveProcessSection from "@/components/InteractiveProcessSection";
 import { Link } from "react-router-dom";
@@ -27,6 +28,7 @@ const Index = () => {
         </div>
         <TrustedBySection />
         <CredentialBar />
+        <GovernmentReadiness compact />
         <AsSeenOnSection />
         <RecentAwardsSection />
         <ClientLogosSection />
@@ -38,13 +40,13 @@ const Index = () => {
           <div className="container text-center">
             <span className="section-label">Our Work</span>
             <h2 className="text-3xl md:text-4xl font-medium mt-4 mb-6 tracking-tight">
-              See the projects we've shipped
+              Explore our project portfolio
             </h2>
             <Link
               to="/portfolio"
               className="inline-flex items-center justify-center bg-brand text-brand-foreground rounded-full px-8 py-4 text-sm font-medium hover:bg-brand/90 transition-colors"
             >
-              Click here to view the portfolio
+              View Portfolio
             </Link>
           </div>
         </section>

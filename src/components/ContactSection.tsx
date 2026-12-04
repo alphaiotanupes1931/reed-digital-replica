@@ -37,7 +37,7 @@ const ContactSection = () => {
               whileInView={{ opacity: 1 }}
               transition={{ delay: 0.1 }}
             >
-              Let's discuss your project. No commitment.
+              Discuss your requirements and objectives with our team.
             </motion.p>
             
             <motion.div

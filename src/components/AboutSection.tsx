@@ -20,11 +20,11 @@ const AboutSection = () => {
           {/* Content */}
           <div className="space-y-6 text-center">
             <p className="text-lg md:text-xl leading-relaxed">
-              Reed Digital Group (RDG) helps businesses and entrepreneurs turn ideas 
-              into professional websites, apps, and digital brands.
+              Reed Digital Group LLC provides professional websites, applications,
+              and digital services for businesses and government.
             </p>
             <p className="text-muted-foreground leading-relaxed">
-              We handle the technology so you can focus on growing your business.
+              We deliver disciplined technology solutions aligned to each organization's operational goals.
             </p>
           </div>
 
@@ -74,7 +74,7 @@ const AboutSection = () => {
           {/* Certifications */}
           <div className="mt-16 pt-8 border-t border-border text-center">
             <span className="text-xs text-muted-foreground tracking-widest">
-              Small Business · SAM Registered · Federal Contractor Ready
+              Reed Digital Group LLC · Maryland eMMA Vendor · Government & Municipal
             </span>
           </div>
         </div>

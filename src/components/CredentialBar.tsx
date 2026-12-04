@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 
 const CredentialBar = () => {
-  const fullText = "Choose a team that's won 4+ hackathons. Not rookies.";
+  const fullText = "An award-winning team delivering rigorous digital solutions.";
   const [displayText, setDisplayText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
