@@ -28,8 +28,8 @@ const HomeOfficeHelp = () => {
             <div className="mt-10 space-y-4">
               <div className="border border-border rounded-2xl p-6">
                 <h2 className="text-xs uppercase tracking-widest font-bold mb-3 text-muted-foreground">Contact</h2>
-                <a href="mailto:reeddigitalgroup@gmail.com" className="text-sm hover:text-brand transition-colors">
-                  reeddigitalgroup@gmail.com
+                <a href="mailto:treed@reeddigitalgroup.com" className="text-sm hover:text-brand transition-colors">
+                  treed@reeddigitalgroup.com
                 </a>
               </div>
               <div className="border border-border rounded-2xl p-6">

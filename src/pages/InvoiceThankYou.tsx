@@ -162,8 +162,8 @@ const InvoiceThankYou = () => {
           </p>
           <p className="text-[10px] text-[hsl(30,20%,30%)]">
             📧{""}
-            <a href="mailto:reeddigitalgroup@gmail.com" className="underline">
-              reeddigitalgroup@gmail.com
+            <a href="mailto:treed@reeddigitalgroup.com" className="underline">
+              treed@reeddigitalgroup.com
             </a>
           </p>
         </div>
@@ -186,8 +186,8 @@ const InvoiceThankYou = () => {
           </p>
           <p className="text-[10px] text-[hsl(30,20%,30%)]">
             📧{""}
-            <a href="mailto:reeddigitalgroup@gmail.com" className="underline">
-              reeddigitalgroup@gmail.com
+            <a href="mailto:treed@reeddigitalgroup.com" className="underline">
+              treed@reeddigitalgroup.com
             </a>
           </p>
         </div>
@@ -216,12 +216,12 @@ const InvoiceThankYou = () => {
           <img src={logo} alt="RDG" className="h-10 opacity-40" />
           <p className="text-xs text-muted-foreground text-center">
             If you have any questions, please contact{""}
-            <a href="mailto:reeddigitalgroup@gmail.com" className="text-primary hover:underline">
-              reeddigitalgroup@gmail.com
+            <a href="mailto:treed@reeddigitalgroup.com" className="text-primary hover:underline">
+              treed@reeddigitalgroup.com
             </a>
             {""}or{""}
-            <a href="mailto:reeddigitalgroup@gmail.com" className="text-primary hover:underline">
-              reeddigitalgroup@gmail.com
+            <a href="mailto:treed@reeddigitalgroup.com" className="text-primary hover:underline">
+              treed@reeddigitalgroup.com
             </a>
           </p>
         </div>

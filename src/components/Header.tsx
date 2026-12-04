@@ -263,7 +263,7 @@ const Header = () => {
                 {/* Mobile footer */}
                 <div className="p-5 border-t border-border">
                   <p className="text-xs text-muted-foreground">
-                    reeddigitalgroup@gmail.com
+                    treed@reeddigitalgroup.com
                   </p>
                 </div>
               </div>

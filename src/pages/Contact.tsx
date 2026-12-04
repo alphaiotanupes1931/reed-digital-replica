@@ -21,7 +21,7 @@ const ContactPage = () => {
   }, []);
 
   const contactItems = [
-    { label: "Email", value: "reeddigitalgroup@gmail.com", href: "mailto:reeddigitalgroup@gmail.com" },
+    { label: "Email", value: "treed@reeddigitalgroup.com", href: "mailto:treed@reeddigitalgroup.com" },
     { label: "Phone", value: "(301) 332-4084", href: "tel:3013324084" },
     { label: "Location", value: "Remote" },
     { label: "Hours", value: "Mon–Sun · 9–5 EST" },

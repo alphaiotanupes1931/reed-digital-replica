@@ -115,7 +115,7 @@ const HomeOfficeForgotPassword = () => {
       setFailedAttempts(next);
       const description =
         next >= 5
-          ? `${err.message} If you keep having trouble, please contact info@reeddigitalgroup.com for assistance.`
+          ? `${err.message} If you keep having trouble, please contact treed@reeddigitalgroup.com for assistance.`
           : err.message;
       toast({
         title: next >= 5 ?"Still having trouble?" :"Verification failed",

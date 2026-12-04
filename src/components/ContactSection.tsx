@@ -60,7 +60,7 @@ const ContactSection = () => {
               whileInView={{ opacity: 1 }}
               transition={{ delay: 0.3 }}
             >
-              reeddigitalgroup@gmail.com
+              treed@reeddigitalgroup.com
             </motion.p>
           </ScrollReveal>
         </div>

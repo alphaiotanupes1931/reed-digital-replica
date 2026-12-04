@@ -30,7 +30,7 @@ const Referral = () => {
       `Name: ${form.referralName}\nEmail: ${form.referralEmail}\n` +
       `Business: ${form.referralBusiness || "—"}\n\n` +
       `Notes\n────────\n${form.notes || "—"}\n`;
-    const mailto = `mailto:reeddigitalgroup@gmail.com?subject=${encodeURIComponent(
+    const mailto = `mailto:treed@reeddigitalgroup.com?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(body)}`;
     const a = document.createElement("a");
@@ -43,7 +43,7 @@ const Referral = () => {
 
     // Fallback: if no mail client handles it, copy the details so nothing is lost.
     setTimeout(() => {
-      navigator.clipboard?.writeText(`To: reeddigitalgroup@gmail.com\nSubject: ${subject}\n\n${body}`).catch(() => {});
+      navigator.clipboard?.writeText(`To: treed@reeddigitalgroup.com\nSubject: ${subject}\n\n${body}`).catch(() => {});
       toast({
         title: "Email drafted",
         description: "If your mail app didn't open, the referral details were copied to your clipboard.",

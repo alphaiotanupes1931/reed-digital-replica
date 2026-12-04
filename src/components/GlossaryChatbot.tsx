@@ -123,7 +123,7 @@ export const GlossaryChatbot = () => {
       : {
           role: "bot",
           content:
-            "I don't have that one yet. Try terms like SOW, invoice, deposit, deliverables, CMS, hosting, or domain. For anything else, email reeddigitalgroup@gmail.com and we'll explain.",
+            "I don't have that one yet. Try terms like SOW, invoice, deposit, deliverables, CMS, hosting, or domain. For anything else, email treed@reeddigitalgroup.com and we'll explain.",
         };
     setMessages((prev) => [...prev, userMsg, botMsg]);
     setInput("");

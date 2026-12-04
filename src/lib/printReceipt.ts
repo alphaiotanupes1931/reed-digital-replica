@@ -41,7 +41,7 @@ function printDocument(opts: PrintDocumentOptions, type: "invoice" | "receipt"):
     clientName,
     clientEmail,
     businessName = "Reed Digital Group LLC",
-    businessEmail = "reeddigitalgroup@gmail.com",
+    businessEmail = "treed@reeddigitalgroup.com",
   } = opts;
 
   const isMonthly = invoice.payment_plan === "monthly";

@@ -103,7 +103,7 @@ const InvoiceDetailsCard = ({
         <div>
           <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">From</p>
           <p className="text-lg font-bold text-foreground">Reed Digital Group</p>
-          <p className="text-sm text-foreground">reeddigitalgroup@gmail.com</p>
+          <p className="text-sm text-foreground">treed@reeddigitalgroup.com</p>
         </div>
       </div>
 
@@ -831,7 +831,7 @@ const InvoicePortal = () => {
 
               <div className="border-t border-border mt-12 py-8 text-center">
                 <p className="text-xs text-muted-foreground">
-                  Need help? Email <a href="mailto:reeddigitalgroup@gmail.com" className="text-primary hover:underline">reeddigitalgroup@gmail.com</a>
+                  Need help? Email <a href="mailto:treed@reeddigitalgroup.com" className="text-primary hover:underline">treed@reeddigitalgroup.com</a>
                 </p>
               </div>
             </motion.div>

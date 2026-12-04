@@ -122,11 +122,11 @@ const HomeOfficeProfile = () => {
                 <input className={inputCls} value={fullName} onChange={(e) => setFullName(e.target.value)} />
               </Field>
 
-              <Field label="Email" help="To change your email, contact info@reeddigitalgroup.com.">
+              <Field label="Email" help="To change your email, contact treed@reeddigitalgroup.com.">
                 <div className="flex gap-2">
                   <input className={`${inputCls} flex-1 opacity-60 cursor-not-allowed`} value={email} readOnly disabled />
                   <a
-                    href="mailto:info@reeddigitalgroup.com?subject=Email%20change%20request"
+                    href="mailto:treed@reeddigitalgroup.com?subject=Email%20change%20request"
                     className="px-3 flex items-center text-[10px] uppercase tracking-widest border-2 border-border hover:border-brand"
                   >
                     Request Change
