@@ -89,6 +89,11 @@ const AboutPage = () => {
                   <p className="text-lg text-muted-foreground max-w-xl mx-auto">
                     Remote agency based in DC. We build websites and apps that work.
                   </p>
+                  <p className="text-base text-muted-foreground max-w-xl mx-auto mt-4">
+                    We also work as a digital solutions partner — teaming with other
+                    specialists and businesses to deliver larger projects, and steadily
+                    growing our team.
+                  </p>
                 </div>
               </ScrollReveal>
             </div>

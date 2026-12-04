@@ -7,6 +7,8 @@ const services = [
   { title: "Mobile Apps", desc: "iPhone and Android apps." },
   { title: "Booking", desc: "Customers book you 24/7." },
   { title: "Business Software", desc: "Custom tools for your team." },
+  { title: "Graphic Design", desc: "Branding, logos, flyers, social graphics." },
+  { title: "Digital Advertising", desc: "Online ads and marketing campaigns." },
   { title: "Cybersecurity", desc: "Keep your business safe." },
   { title: "Restaurant Menus", desc: "Digital and printed menus for your restaurant." },
   { title: "Updates", desc: "We keep your site running." },
