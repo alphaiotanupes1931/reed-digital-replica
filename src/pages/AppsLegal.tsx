@@ -44,7 +44,7 @@ const terms = {
     },
     {
       h: "10. Contact",
-      p: "Questions? Email legal@reeddigitalgroup.com.",
+      p: "Questions? Email treed@reeddigitalgroup.com.",
     },
   ],
 };
@@ -67,7 +67,7 @@ const privacy = {
     },
     {
       h: "4. Security",
-      p: "Data is encrypted in transit (TLS) and at rest. Access is restricted by role and audited. We use industry-standard authentication and recommend you enable strong passwords. No system is perfectly secure — report suspected issues to security@reeddigitalgroup.com.",
+      p: "Data is encrypted in transit (TLS) and at rest. Access is restricted by role and audited. We use industry-standard authentication and recommend you enable strong passwords. No system is perfectly secure — report suspected issues to treed@reeddigitalgroup.com.",
     },
     {
       h: "5. Retention",
@@ -75,7 +75,7 @@ const privacy = {
     },
     {
       h: "6. Your rights",
-      p: "You may access, correct, export, or delete your personal data. California, EU/UK, and similar residents have additional rights (CCPA, GDPR). Email privacy@reeddigitalgroup.com to exercise them; we respond within 30 days.",
+      p: "You may access, correct, export, or delete your personal data. California, EU/UK, and similar residents have additional rights (CCPA, GDPR). Email treed@reeddigitalgroup.com to exercise them; we respond within 30 days.",
     },
     {
       h: "7. Cookies",
@@ -91,7 +91,7 @@ const privacy = {
     },
     {
       h: "10. Contact",
-      p: "Reed Digital Group LLC · privacy@reeddigitalgroup.com",
+      p: "Reed Digital Group LLC · treed@reeddigitalgroup.com",
     },
   ],
 };
