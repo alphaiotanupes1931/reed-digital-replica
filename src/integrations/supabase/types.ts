@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.4"
   }
   public: {
     Tables: {
@@ -25,6 +25,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accountant_user_id: string
@@ -59,6 +60,7 @@ export type Database = {
           revoked_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accountant_user_id?: string | null
@@ -98,6 +100,7 @@ export type Database = {
           show_writeoffs: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -147,6 +150,7 @@ export type Database = {
           txn_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           amount: number
@@ -206,16 +210,17 @@ export type Database = {
           maintenance_plan: string | null
           owner_name: string | null
           owner_user_id: string | null
-          phases: Json
+          phases: NonNullable<Json>
           project_build_cost: string | null
           project_estimated_total: string | null
           project_maintenance_cost: string | null
           project_type: string | null
           scope_of_work: string | null
-          sow_comments: Json
+          sow_comments: NonNullable<Json>
           sow_hidden: boolean
           sow_status: string
         }
+        ComputedFields: never
         Insert: {
           company_name: string
           contract_hidden?: boolean
@@ -228,13 +233,13 @@ export type Database = {
           maintenance_plan?: string | null
           owner_name?: string | null
           owner_user_id?: string | null
-          phases?: Json
+          phases?: NonNullable<Json>
           project_build_cost?: string | null
           project_estimated_total?: string | null
           project_maintenance_cost?: string | null
           project_type?: string | null
           scope_of_work?: string | null
-          sow_comments?: Json
+          sow_comments?: NonNullable<Json>
           sow_hidden?: boolean
           sow_status?: string
         }
@@ -250,13 +255,13 @@ export type Database = {
           maintenance_plan?: string | null
           owner_name?: string | null
           owner_user_id?: string | null
-          phases?: Json
+          phases?: NonNullable<Json>
           project_build_cost?: string | null
           project_estimated_total?: string | null
           project_maintenance_cost?: string | null
           project_type?: string | null
           scope_of_work?: string | null
-          sow_comments?: Json
+          sow_comments?: NonNullable<Json>
           sow_hidden?: boolean
           sow_status?: string
         }
@@ -271,6 +276,7 @@ export type Database = {
           note_type: string
           owner_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -300,6 +306,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -332,6 +339,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -360,6 +368,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -387,6 +396,7 @@ export type Database = {
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -419,6 +429,7 @@ export type Database = {
           owner_user_id: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           completed_at?: string | null
@@ -470,6 +481,7 @@ export type Database = {
           stripe_subscription_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
@@ -550,6 +562,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string
           created_at?: string
@@ -585,6 +598,7 @@ export type Database = {
           saves_time: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_name: string
           created_at?: string
@@ -627,6 +641,7 @@ export type Database = {
           owner_user_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           created_at?: string
@@ -689,6 +704,7 @@ export type Database = {
           user_id: string
           zelle_handle: string | null
         }
+        ComputedFields: never
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"]
           accountant_email?: string | null
@@ -773,6 +789,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -801,6 +818,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -837,6 +855,7 @@ export type Database = {
           receipt_note: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           category?: string
@@ -875,6 +894,7 @@ export type Database = {
           stripe_charge_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -915,6 +935,7 @@ export type Database = {
           updated_at: string
           vehicle: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entry_date?: string
@@ -951,6 +972,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -989,6 +1011,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           employer: string
@@ -1030,6 +1053,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           employer: string
@@ -1069,15 +1093,18 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
-      email_queue_dispatch: { Args: never; Returns: undefined }
+      email_queue_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
-      gen_accountant_id: { Args: never; Returns: string }
-      gen_business_id: { Args: never; Returns: string }
+      gen_accountant_id: { Args: Record<PropertyKey, never>; Returns: string }
+      gen_business_id: { Args: Record<PropertyKey, never>; Returns: string }
       list_businesses: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           business_name: string
           cashapp_handle: string
