@@ -1,7 +1,7 @@
 import { motion } from"framer-motion";
 import { Link } from"react-router-dom";
 import { Heart } from"lucide-react";
-import rdgBrandAsset from "@/assets/rdg-copper-gold-logo.png.asset.json";
+import rdgBrandAsset from "@/assets/rdg-header-logo.png.asset.json";
 const logo = rdgBrandAsset.url;
 import kimoraPhoto from"@/assets/team/kimora-taylor.jpg";
 import seydinaPhoto from"@/assets/team/seydina-salla.jpg";

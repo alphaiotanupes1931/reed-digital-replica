@@ -27,5 +27,5 @@
 # Clean Marketing Presentation
 
 - [x] Apply a Call Us First-inspired clean, structured presentation to RDG marketing pages without changing Home Office.
-- [ ] Confirm the requested logo version; awaiting the owner’s answer before restoring the earlier mark.
+- [x] Restore the earlier transparent RDG mark across brand placements and the favicon, as confirmed by the owner.
 - [x] Check desktop/mobile navigation, services, portfolio, and contact after the presentation change.

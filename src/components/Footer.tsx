@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { motion } from "framer-motion";
-import rdgBrandAsset from "@/assets/rdg-copper-gold-logo.png.asset.json";
+import rdgBrandAsset from "@/assets/rdg-header-logo.png.asset.json";
 const logo = rdgBrandAsset.url;
 
 const Footer = () => {
