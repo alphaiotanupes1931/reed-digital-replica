@@ -4,7 +4,7 @@ import ScrollReveal from "@/components/ScrollReveal";
 import uspsLogo from "@/assets/client-usps.png.asset.json";
 import americanLogo from "@/assets/client-american-airlines.png.asset.json";
 import lincolnLogo from "@/assets/client-lincoln-financial.png.asset.json";
-import palantirLogo from "@/assets/client-palantir.svg.asset.json";
+import palantirLogo from "@/assets/client-palantir-supplied.png.asset.json";
 import mitreLogo from "@/assets/client-mitre.png.asset.json";
 import floridaLogo from "@/assets/client-university-of-florida.svg.asset.json";
 import morganLogo from "@/assets/client-morgan-state-university.png.asset.json";
