@@ -80,7 +80,7 @@ const LogoItem = ({ client }: { client: typeof clients[0] }) => {
 
 const TrustedBySection = () => {
   return (
-    <section aria-label="Client relationships" className="py-16 md:py-20 border-b border-border overflow-hidden">
+    <section className="py-16 md:py-20 border-b border-border overflow-hidden">
       <div className="container">
         <ScrollReveal>
           <motion.p

@@ -20,7 +20,7 @@ import PageTransition from "@/components/PageTransition";
 const Index = () => {
   return (
     <PageTransition>
-      <div className="marketing-site min-h-screen bg-background">
+      <div className="min-h-screen bg-background">
         <Header />
         <SectionNav />
         <div id="hero">
@@ -32,7 +32,9 @@ const Index = () => {
         <AsSeenOnSection />
         <RecentAwardsSection />
         <ClientLogosSection />
-        <ServicesSection />
+        <div id="services">
+          <ServicesSection />
+        </div>
         <InteractiveProcessSection />
         <section id="work" className="py-24 border-t border-border">
           <div className="container text-center">
@@ -53,7 +55,9 @@ const Index = () => {
           <TestimonialsSection />
         </div>
         <LeaveReviewSection />
-        <ContactSection />
+        <div id="contact">
+          <ContactSection />
+        </div>
         <Footer />
       </div>
     </PageTransition>

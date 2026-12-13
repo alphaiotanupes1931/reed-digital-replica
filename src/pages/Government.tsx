@@ -10,7 +10,7 @@ import DeliveryOverview from "@/components/DeliveryOverview";
 const GovernmentPage = () => {
   return (
     <PageTransition>
-      <div className="marketing-site min-h-screen bg-background">
+      <div className="min-h-screen bg-background">
         <Header />
         <main className="pt-32 pb-24">
           <div className="container">

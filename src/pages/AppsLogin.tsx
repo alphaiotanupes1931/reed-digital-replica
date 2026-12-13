@@ -4,8 +4,7 @@ import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
-import rdgBrandAsset from "@/assets/rdg-header-logo.png.asset.json";
-const logo = rdgBrandAsset.url;
+import logo from "@/assets/rdg-header-logo.png";
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">

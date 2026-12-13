@@ -82,7 +82,7 @@ const PricingPage = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   return (
     <PageTransition>
-      <div className="marketing-site min-h-screen bg-background">
+      <div className="min-h-screen bg-background">
         <Header />
         <main className="pt-32 pb-24">
           <div className="container">

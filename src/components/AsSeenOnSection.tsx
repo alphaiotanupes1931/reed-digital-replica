@@ -29,7 +29,7 @@ const features = [
 
 const AsSeenOnSection = () => {
   return (
-    <section aria-label="Press mentions" className="py-12 relative bg-background">
+    <section className="py-12 relative bg-background">
       <div className="section-line absolute top-0 left-0 right-0" />
       <div className="container">
         <ScrollReveal>

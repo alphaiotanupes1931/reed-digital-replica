@@ -8,8 +8,7 @@ import { Button } from"@/components/ui/button";
 import { Input } from"@/components/ui/input";
 import { supabase } from"@/integrations/supabase/client";
 import { toast } from"@/hooks/use-toast";
-import rdgBrandAsset from "@/assets/rdg-header-logo.png.asset.json";
-const logo = rdgBrandAsset.url;
+import logo from"@/assets/rdg-header-logo.png";
 import RevenueCalendar from"@/components/RevenueCalendar";
 import { printInvoice, printReceipt } from"@/lib/printReceipt";
 

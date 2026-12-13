@@ -1,13 +1,64 @@
-import { useReducedMotion } from "framer-motion";
+import { useEffect, useState, useCallback } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
+
+const phrases = [
+  "We build websites.",
+  "We build mobile apps.",
+  "We build branding.",
+  "We build web applications.",
+  "We build digital solutions.",
+];
 
 const HeroSection = () => {
   const reducedMotion = useReducedMotion();
+  const [currentPhraseIndex, setCurrentPhraseIndex] = useState(0);
+  const [displayText, setDisplayText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showIntroVeil, setShowIntroVeil] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setShowIntroVeil(false), 5000);
+    return () => clearTimeout(t);
+  }, []);
+
+  const typeSpeed = 80;
+  const deleteSpeed = 40;
+  const pauseTime = 2000;
+
+  const animateText = useCallback(() => {
+    const currentPhrase = phrases[currentPhraseIndex];
+    
+    if (!isDeleting) {
+      if (displayText.length < currentPhrase.length) {
+        setTimeout(() => {
+          setDisplayText(currentPhrase.slice(0, displayText.length + 1));
+        }, typeSpeed);
+      } else {
+        setTimeout(() => setIsDeleting(true), pauseTime);
+      }
+    } else {
+      if (displayText.length > 0) {
+        setTimeout(() => {
+          setDisplayText(displayText.slice(0, -1));
+        }, deleteSpeed);
+      } else {
+        setIsDeleting(false);
+        setCurrentPhraseIndex((prev) => (prev + 1) % phrases.length);
+      }
+    }
+  }, [displayText, isDeleting, currentPhraseIndex]);
+
+  useEffect(() => {
+    if (!reducedMotion) animateText();
+  }, [animateText, reducedMotion]);
 
   return (
-    <section className="rdg-hero relative flex items-center overflow-hidden border-b border-border">
-      <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-background">
-        {!reducedMotion && <div className="hidden md:block absolute inset-0">
+    <section className="relative min-h-screen flex items-center overflow-hidden">
+      {/* Video Background */}
+      {/* White background on mobile, video on desktop */}
+      <div className="absolute inset-0 overflow-hidden bg-background">
+        <div className="hidden md:block absolute inset-0">
           <iframe
             src="https://www.youtube.com/embed/B8jgJo4yrCk?autoplay=1&mute=1&loop=1&playlist=B8jgJo4yrCk&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&vq=hd1080"
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none w-[200%] h-[200%] min-w-full min-h-full"
@@ -16,28 +67,61 @@ const HeroSection = () => {
             title="Background video"
           />
           <div className="absolute inset-0 bg-background/90" />
-        </div>}
+          <div className="absolute inset-0 bg-foreground/20" />
+          {/* Intro veil: hides the player's play/pause controls on load */}
+          <div
+            className={`absolute inset-0 bg-muted transition-opacity duration-700 ${
+              showIntroVeil ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        </div>
       </div>
 
       <div className="container relative z-10">
-        <div className="max-w-4xl py-24 md:py-32">
-          <p className="text-xs tracking-[0.2em] uppercase text-primary mb-8">
+        <div className="max-w-3xl mx-auto text-center py-24">
+          <motion.p 
+            className="text-xs tracking-[0.3em] uppercase text-muted-foreground mb-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+          >
             Digital Solutions for Business & Government
-          </p>
+          </motion.p>
           
-          <h1 className="rdg-hero-title font-semibold tracking-tight mb-8">
-            We build<br /><span className="text-primary">digital solutions.</span>
-          </h1>
+          <motion.h1 
+            className="text-4xl md:text-5xl lg:text-6xl font-medium mb-6 min-h-[1.5em] tracking-tight leading-tight"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+          >
+            {reducedMotion ? "We build digital solutions." : displayText}
+            <span className="typing-cursor" />
+          </motion.h1>
 
-          <p className="text-sm md:text-base leading-relaxed text-muted-foreground max-w-2xl mb-6">
+          <motion.p 
+            className="text-lg text-muted-foreground max-w-xl mx-auto mb-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.4 }}
+          >
             Reed Digital Group delivers professional websites, applications, and digital services for businesses, government, and mission-driven organizations, built to a high standard.
-          </p>
+          </motion.p>
 
-          <p className="text-xs tracking-[0.16em] uppercase text-muted-foreground mb-10">
+          <motion.p 
+            className="text-xs tracking-[0.25em] uppercase text-muted-foreground/80 mb-10"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.5 }}
+          >
             Build once. Grow forever.
-          </p>
+          </motion.p>
 
-          <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+          <motion.div 
+            className="flex flex-col sm:flex-row gap-4 justify-center"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+          >
             <Link 
               to="/contact"
               className="inline-flex items-center justify-center gap-2 bg-brand text-brand-foreground rounded-full px-8 py-4 text-sm font-medium hover:bg-brand/90 transition-colors"
@@ -56,7 +140,7 @@ const HeroSection = () => {
             >
               See Prices
             </Link>
-          </div>
+          </motion.div>
         </div>
       </div>
 

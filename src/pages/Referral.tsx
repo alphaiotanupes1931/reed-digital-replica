@@ -55,7 +55,7 @@ const Referral = () => {
   const label = "text-[10px] uppercase tracking-[0.3em] text-muted-foreground";
 
   return (
-    <div className="marketing-site min-h-screen bg-background font-mono">
+    <div className="min-h-screen bg-background font-mono">
       <Header />
       <main className="pt-32 pb-24">
         <div className="container max-w-3xl mx-auto px-6">

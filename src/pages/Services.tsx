@@ -22,7 +22,7 @@ const services = [
 const Services = () => {
   return (
     <PageTransition>
-      <div className="marketing-site min-h-screen bg-background">
+      <div className="min-h-screen bg-background">
         <Header />
         <main className="pt-32 pb-24">
           <div className="container mx-auto max-w-4xl px-6">
