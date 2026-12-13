@@ -18,3 +18,8 @@
 - [ ] Substantiate numerical results and compliance/certification claims; awaiting supporting evidence before changing these statements.
 - [ ] Publish three evidence-backed flagship case studies; awaiting approved scopes/results for Call Us First, Planet Baltimore, and HospiHub.
 - [ ] Publish a formal accessibility statement only after a full accessibility audit; this pass adds keyboard and reduced-motion improvements, not a compliance certification.
+
+# Client Review Evidence
+
+- [x] Use the 13 owner-supplied Google reviews on the homepage and Testimonials page, retaining truncated text and linking to Google.
+- Reviews provide general client feedback; they do not identify scopes or outcomes for the three pending flagship case studies.

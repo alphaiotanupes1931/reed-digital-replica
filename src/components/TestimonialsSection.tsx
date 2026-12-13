@@ -2,15 +2,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ScrollReveal from "@/components/ScrollReveal";
 
-const testimonials = [
-  { quote: "I came to this project with very disjointed, chaotic ideas, and Reed Digital Group somehow transformed them into an organized, cohesive, and genuinely pleasurable experience. His team took my abstract thoughts and turned them into something tangible, professional, and perfectly suited to my art business.", author: "Iyanna Wright" },
-  { quote: "Best upcoming artist out right now. He takes the time to fully understand his clients' needs, which shows in the quality of his work. He stays up late, responds quickly, and pays attention to the smallest details—even fixing issues that are off by a single number.", author: "Kastle Wo'Mak" },
-  { quote: "Reed Digital Group is a highly professional web design company that delivers outstanding customer service and clear, consistent communication. Their onboarding process was smooth, their pricing was transparent with no hidden fees, and they delivered ahead of schedule.", author: "OQP Solutions" },
-  { quote: "Great experience working with them — fast, reliable, and very communicative.", author: "Adetokunbo Awosanya" },
-  { quote: "Reed Digital Group has an outstanding partnership in helping me build my insurance agency website, understanding the complexity of offering multiple insurance products and creating a strong, professional digital presence.", author: "Shelley Sanders" },
-];
-
-const GOOGLE_REVIEW_URL = "https://share.google/X1nNcq7JiSRV1Bobv";
+import { clientReviews as testimonials, GOOGLE_REVIEW_URL } from "@/lib/clientReviews";
 
 const GoogleLogo = () => (
   <svg viewBox="0 0 24 24" className="w-5 h-5">
@@ -59,17 +51,7 @@ const TestimonialsSection = () => {
             className="inline-flex items-center gap-3 px-5 py-3 border border-border rounded-lg bg-card hover:bg-accent/50 transition-colors mx-auto mb-8"
           >
             <GoogleLogo />
-            <div className="flex items-center gap-2">
-              <span className="text-lg font-semibold">5.0</span>
-              <div className="flex gap-0.5">
-                {[...Array(5)].map((_, i) => (
-                  <svg key={i} viewBox="0 0 20 20" className="w-4 h-4 fill-yellow-400">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                  </svg>
-                ))}
-              </div>
-            </div>
-            <span className="text-sm text-muted-foreground">15 Google reviews</span>
+            <span className="text-sm text-muted-foreground">Read our Google reviews</span>
           </a>
         </ScrollReveal>
 
@@ -100,11 +82,14 @@ const TestimonialsSection = () => {
                     — {testimonials[currentIndex].author}
                   </p>
                 </div>
+                <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-muted-foreground underline underline-offset-4 hover:text-primary">
+                  {testimonials[currentIndex].excerpt ? "View full review on Google" : "View review on Google"}
+                </a>
               </motion.div>
             </AnimatePresence>
           </div>
 
-          <div className="flex justify-center gap-2 mt-8">
+          <div className="flex flex-wrap justify-center gap-2 mt-8">
             {testimonials.map((_, index) => (
               <button
                 key={index}
