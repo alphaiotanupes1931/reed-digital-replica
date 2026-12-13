@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useReducedMotion } from "framer-motion";
 
 interface TypedHeaderProps {
   text: string;
@@ -6,11 +7,13 @@ interface TypedHeaderProps {
 }
 
 const TypedHeader = ({ text, className = "" }: TypedHeaderProps) => {
+  const reducedMotion = useReducedMotion();
   const [displayText, setDisplayText] = useState("");
   const [hasTyped, setHasTyped] = useState(false);
   const ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
+    if (reducedMotion) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !hasTyped) {
@@ -31,14 +34,14 @@ const TypedHeader = ({ text, className = "" }: TypedHeaderProps) => {
 
     if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
-  }, [text, hasTyped]);
+  }, [text, hasTyped, reducedMotion]);
 
   return (
     <h2 
       ref={ref} 
       className={`text-3xl md:text-4xl font-medium min-h-[1.2em] ${className}`}
     >
-      {displayText}
+      {reducedMotion ? text : displayText}
       <span className="typing-cursor" />
     </h2>
   );

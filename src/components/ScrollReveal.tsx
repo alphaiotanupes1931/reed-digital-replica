@@ -1,4 +1,4 @@
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useRef, ReactNode } from "react";
 
 interface ScrollRevealProps {
@@ -15,6 +15,7 @@ const ScrollReveal = ({
   direction = "up" 
 }: ScrollRevealProps) => {
   const ref = useRef(null);
+  const reducedMotion = useReducedMotion();
   const isInView = useInView(ref, { once: true, margin: "-100px" });
 
   const directionVariants = {
@@ -27,11 +28,11 @@ const ScrollReveal = ({
   return (
     <motion.div
       ref={ref}
-      initial={{ 
+      initial={reducedMotion ? false : {
         opacity: 0, 
         ...directionVariants[direction]
       }}
-      animate={isInView ? { 
+      animate={isInView || reducedMotion ? {
         opacity: 1, 
         x: 0, 
         y: 0 

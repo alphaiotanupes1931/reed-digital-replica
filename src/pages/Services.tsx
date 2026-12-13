@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
 import PageTransition from "@/components/PageTransition";
 import MenuShowcase from "@/components/MenuShowcase";
+import DeliveryOverview from "@/components/DeliveryOverview";
 
 const services = [
   { title: "Websites", desc: "Professional, high-performance websites." },
@@ -74,6 +75,17 @@ const Services = () => {
             </div>
 
             <MenuShowcase />
+
+            <DeliveryOverview />
+
+            <section className="mb-12 border-t border-border pt-8">
+              <h2 className="text-2xl font-medium mb-4">Built around your organization</h2>
+              <p className="text-sm text-muted-foreground leading-relaxed mb-5">Explore digital services for government and municipal organizations, nonprofits, and mission-driven teams. We define project responsibilities and collaborate with specialists where the scope calls for it.</p>
+              <div className="flex flex-wrap gap-5 text-sm underline underline-offset-4">
+                <Link to="/government">Government & Municipal</Link>
+                <Link to="/nonprofits">Nonprofits & Mission-Driven Organizations</Link>
+              </div>
+            </section>
 
 
             <ScrollReveal>

@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import CustomCursor from "./components/CustomCursor";
@@ -14,6 +14,7 @@ import CapabilityStatement from "./pages/CapabilityStatement";
 import Government from "./pages/Government";
 import Pricing from "./pages/Pricing";
 import Services from "./pages/Services";
+import Nonprofits from "./pages/Nonprofits";
 
 
 import Portfolio from "./pages/Portfolio";
@@ -73,6 +74,7 @@ const AuthSync = () => {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    <MotionConfig reducedMotion="user">
     <TooltipProvider>
       <ScrollProgress />
       <CustomCursor />
@@ -87,6 +89,7 @@ const App = () => (
             <Route path="/government" element={<Government />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/services" element={<Services />} />
+            <Route path="/nonprofits" element={<Nonprofits />} />
             
             
             <Route path="/portfolio" element={<Portfolio />} />
@@ -137,6 +140,7 @@ const App = () => (
         </AnimatePresence>
       </BrowserRouter>
     </TooltipProvider>
+    </MotionConfig>
   </QueryClientProvider>
 );
 

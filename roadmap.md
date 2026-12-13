@@ -9,3 +9,11 @@
 
 - [x] Update Planet Baltimore links and previews to the production domain and verify the portfolio.
 - [x] Research established government/nonprofit digital agencies and deliver a prioritized RDG gap analysis without redesigning the site.
+
+# Apply Competitive Review
+
+- [x] Strengthen Government, nonprofit positioning, delivery details, contact paths, and concept labels without changing prices or removing projects.
+- [x] Verify desktop/mobile navigation, buyer pages, portfolio, and existing government-credential tests.
+- [ ] Verify logo relationships and claims; awaiting owner evidence before changing these statements.
+- [ ] Publish three evidence-backed flagship case studies; awaiting approved scopes/results for Call Us First, Planet Baltimore, and HospiHub.
+- [ ] Publish a formal accessibility statement only after a full accessibility audit; this pass adds keyboard and reduced-motion improvements, not a compliance certification.

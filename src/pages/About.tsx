@@ -87,7 +87,7 @@ const AboutPage = () => {
                   <span className="section-label">About Us</span>
                   <TypedHeader text="Digital solutions built for organizations." className="mt-4 mb-6" />
                   <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                    Reed Digital Group LLC delivers professional websites, applications, and digital services for businesses and government.
+                    Reed Digital Group LLC delivers professional websites, applications, and digital services for businesses, government, and mission-driven organizations.
                   </p>
                   <p className="text-base text-muted-foreground max-w-xl mx-auto mt-4">
                     We also work as a digital solutions partner — teaming with other
@@ -99,6 +99,10 @@ const AboutPage = () => {
             </div>
 
             {/* Animated Stats */}
+            <section className="max-w-4xl mx-auto mb-20" aria-labelledby="partner-model">
+              <h2 id="partner-model" className="text-2xl font-medium mb-4">A collaborative delivery model</h2>
+              <p className="text-muted-foreground leading-relaxed">Our growing team works with specialist partners to support larger projects. Each engagement defines who is responsible for delivery, stakeholder reviews, and ongoing support, so clients understand RDG's role and the scope of the partnership.</p>
+            </section>
             <ScrollReveal delay={0.1}>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-24">
                 {[

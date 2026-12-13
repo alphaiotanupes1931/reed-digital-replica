@@ -71,6 +71,11 @@ const ContactPage = () => {
               </div>
 
               {/* Calendly Section */}
+              <section className="border border-border rounded-2xl p-6 md:p-8 mb-16" aria-labelledby="project-inquiry">
+                <h2 id="project-inquiry" className="text-2xl font-medium mb-4">Project, procurement & partnership inquiries</h2>
+                <p className="text-sm text-muted-foreground leading-relaxed mb-6">For business, government, municipal, or nonprofit work, include your organization, project goals, audience, timeline, and any RFP or submission requirements. For teaming opportunities, describe the role you would like RDG to support.</p>
+                <a href="mailto:treed@reeddigitalgroup.com?subject=Project%20or%20Procurement%20Inquiry" className="inline-block border border-foreground rounded-full px-5 py-3 text-sm hover:bg-foreground hover:text-background transition-colors">Email a Project Inquiry</a>
+              </section>
               <ScrollReveal>
                 <div className="max-w-3xl mx-auto">
                   <motion.div

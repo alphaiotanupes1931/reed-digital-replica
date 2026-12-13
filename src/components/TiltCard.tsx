@@ -1,4 +1,5 @@
 import { useState, useRef, ReactNode } from "react";
+import { useReducedMotion } from "framer-motion";
 
 interface TiltCardProps {
   children: ReactNode;
@@ -6,12 +7,13 @@ interface TiltCardProps {
 }
 
 const TiltCard = ({ children, className = "" }: TiltCardProps) => {
+  const reducedMotion = useReducedMotion();
   const [transform, setTransform] = useState("");
   const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
+    if (!cardRef.current || reducedMotion) return;
     
     const card = cardRef.current;
     const rect = card.getBoundingClientRect();

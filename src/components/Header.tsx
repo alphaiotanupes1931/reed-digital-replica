@@ -21,6 +21,7 @@ const navItems: NavItem[] = [
     label: "Services",
     children: [
       { label: "Services", href: "/services", desc: "Digital services and ongoing support" },
+      { label: "Nonprofits", href: "/nonprofits", desc: "Digital services for mission-driven organizations" },
       { label: "Portfolio", href: "/portfolio", desc: "View our recent work" },
       { label: "Pricing", href: "/pricing", desc: "Transparent pricing plans" },
     ],
@@ -58,8 +59,13 @@ const DropdownMenu = ({ item, isActive }: { item: NavItem; isActive: boolean }) 
       className="relative"
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
+      onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false); }}
     >
       <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((previous) => !previous)}
         className={`nav-link flex items-center gap-1 ${isActive ? "text-foreground" : ""}`}
       >
         {item.label}
@@ -201,6 +207,8 @@ const Header = () => {
                     item.children ? (
                       <div key={item.label}>
                         <button
+                          type="button"
+                          aria-expanded={expandedGroup === item.label}
                           onClick={() =>
                             setExpandedGroup(
                               expandedGroup === item.label ? null : item.label

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 
 const phrases = [
@@ -11,6 +11,7 @@ const phrases = [
 ];
 
 const HeroSection = () => {
+  const reducedMotion = useReducedMotion();
   const [currentPhraseIndex, setCurrentPhraseIndex] = useState(0);
   const [displayText, setDisplayText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -49,8 +50,8 @@ const HeroSection = () => {
   }, [displayText, isDeleting, currentPhraseIndex]);
 
   useEffect(() => {
-    animateText();
-  }, [animateText]);
+    if (!reducedMotion) animateText();
+  }, [animateText, reducedMotion]);
 
   return (
     <section className="relative min-h-screen flex items-center overflow-hidden">
@@ -93,7 +94,7 @@ const HeroSection = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
           >
-            {displayText}
+            {reducedMotion ? "We build digital solutions." : displayText}
             <span className="typing-cursor" />
           </motion.h1>
 
@@ -103,7 +104,7 @@ const HeroSection = () => {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
           >
-            Reed Digital Group delivers professional websites, applications, and digital services for businesses and government, built to a high standard.
+            Reed Digital Group delivers professional websites, applications, and digital services for businesses, government, and mission-driven organizations, built to a high standard.
           </motion.p>
 
           <motion.p 

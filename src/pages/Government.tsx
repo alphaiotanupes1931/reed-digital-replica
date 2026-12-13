@@ -5,6 +5,7 @@ import TypedHeader from "@/components/TypedHeader";
 import ScrollReveal from "@/components/ScrollReveal";
 import PageTransition from "@/components/PageTransition";
 import GovernmentReadiness from "@/components/GovernmentReadiness";
+import DeliveryOverview from "@/components/DeliveryOverview";
 
 const GovernmentPage = () => {
   return (
@@ -26,6 +27,38 @@ const GovernmentPage = () => {
               </ScrollReveal>
 
               <GovernmentReadiness />
+
+              <section className="mb-16" aria-labelledby="government-projects">
+                <h2 id="government-projects" className="text-2xl font-medium mb-4">Digital delivery for public-facing organizations</h2>
+                <p className="text-sm text-muted-foreground leading-relaxed mb-6">Discuss your agency's audience, service needs, and project requirements with Reed Digital Group LLC. We work with specialist partners to support larger projects and clearly define our role within each engagement.</p>
+                <div className="grid sm:grid-cols-2 gap-6">
+                  {[
+                    ["Websites & information", "Clear public information, service pages, and professional digital content."],
+                    ["Applications & workflows", "Web applications and business software aligned with operational needs."],
+                    ["Design & communications", "Branding, graphics, and digital materials for public-facing communications."],
+                    ["Ongoing support", "Website updates and maintenance with agreed responsibilities and response expectations."],
+                  ].map(([title, description]) => (
+                    <div key={title} className="border-t border-border pt-5">
+                      <h3 className="font-medium mb-2">{title}</h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="mb-16 border border-border rounded-2xl p-6 md:p-8" aria-labelledby="procurement-heading">
+                <h2 id="procurement-heading" className="text-2xl font-medium mb-4">Procurement & teaming inquiries</h2>
+                <p className="text-sm text-muted-foreground leading-relaxed mb-4">For an RFP, municipal project, or teaming opportunity, share your organization, project objectives, anticipated timeline, and submission requirements. Our team can discuss project fit and the scope of RDG's contribution.</p>
+                <p className="text-xs text-muted-foreground leading-relaxed mb-6">The identifiers above describe our business registration. They do not imply a government contract award, endorsement, or additional certification.</p>
+                <a href="mailto:treed@reeddigitalgroup.com?subject=Government%20or%20Teaming%20Inquiry" className="inline-block border border-foreground rounded-full px-5 py-3 text-sm hover:bg-foreground hover:text-background transition-colors">Discuss a Government Project</a>
+              </section>
+
+              <DeliveryOverview />
+
+              <section className="mb-16" aria-labelledby="accessibility-scope">
+                <h2 id="accessibility-scope" className="text-2xl font-medium mb-4">Accessibility & acceptance requirements</h2>
+                <p className="text-sm text-muted-foreground leading-relaxed">Identify applicable Section 508 or WCAG requirements during scoping, including keyboard access, screen-reader review, testing, remediation, and documentation. Any compliance assessment must be tied to a defined standard, tested deliverables, and documented results—not a blanket guarantee.</p>
+              </section>
 
               {/* Company Data */}
               <ScrollReveal delay={0.1}>

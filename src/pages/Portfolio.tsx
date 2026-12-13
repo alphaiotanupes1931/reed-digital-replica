@@ -100,6 +100,8 @@ const websiteProjects = [
   { title: "First View CUF", category: "Finance", url: "https://firstviewcuf.vercel.app/" },
 ];
 
+const conceptTitles = new Set(["Sena Studio", "Jeff Milanes", "Flora Wellness Cafe", "Crav Burgers", "New Mix Coffee"]);
+
 const StorePreview = ({ url, title }: { url: string; title: string }) => {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -288,7 +290,7 @@ const PortfolioPage = () => {
               <span className="section-label">Portfolio</span>
               <TypedHeader text="Featured Projects" className="mt-4 mb-6" />
               <p className="text-muted-foreground">
-                A showcase of featured projects we've brought to life.
+                Explore selected website projects and concept references, alongside applications and menu design.
               </p>
             </div>
 
@@ -325,6 +327,9 @@ const PortfolioPage = () => {
                           <span className="text-xs text-muted-foreground block mb-1">
                             {project.category}
                           </span>
+                          {conceptTitles.has(project.title) && (
+                            <span className="inline-block text-[10px] uppercase tracking-widest border border-border px-2 py-1 mb-2">Concept reference</span>
+                          )}
                           {project.slug ? (
                             <Link 
                               to={`/case-study/${project.slug}`}
@@ -360,6 +365,9 @@ const PortfolioPage = () => {
                         >
                           View Case Study →
                         </Link>
+                      )}
+                      {conceptTitles.has(project.title) && (
+                        <p className="text-xs text-muted-foreground mt-3">Shown as a concept reference, not a commissioned client delivery.</p>
                       )}
                     </div>
                   </TiltCard>
