@@ -1,8 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 /* Scoped font override for /apps pages */
 .font-apps,
@@ -275,5 +276,68 @@ button:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Contractor-style marketing presentation; internal tools keep their own theme. */
+@layer components {
+  .marketing-site {
+    --background: 220 24% 6%;
+    --foreground: 40 20% 96%;
+    --card: 220 20% 9%;
+    --card-foreground: 40 20% 96%;
+    --popover: 220 20% 9%;
+    --popover-foreground: 40 20% 96%;
+    --primary: 43 74% 49%;
+    --primary-foreground: 220 24% 6%;
+    --brand: 43 74% 49%;
+    --brand-foreground: 220 24% 6%;
+    --secondary: 220 17% 12%;
+    --secondary-foreground: 40 20% 96%;
+    --muted: 220 17% 12%;
+    --muted-foreground: 220 10% 70%;
+    --accent: 220 17% 16%;
+    --accent-foreground: 40 20% 96%;
+    --border: 220 14% 20%;
+    --input: 220 14% 25%;
+    --ring: 43 74% 49%;
+    --radius: 0.15rem;
+    color: hsl(var(--foreground));
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -0.025em;
+  }
+  .marketing-site :is(h1, h2, h3, h4, h5, h6) {
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -0.055em;
+  }
+  .marketing-site header {
+    border-bottom: 1px solid hsl(var(--border));
+    box-shadow: none;
+  }
+  .marketing-site header .container > div { min-height: 88px; }
+  .marketing-site header a > span { letter-spacing: 0.035em; font-size: 0.75rem; }
+  .marketing-site .bg-text { display: none; }
+  .marketing-site .section-line::after { display: none; }
+  .marketing-site .section-label { color: hsl(var(--primary)); letter-spacing: 0.18em; }
+  .marketing-site a.rounded-full { border-radius: 2px; }
+  .marketing-site :is(.rounded-2xl, .rounded-xl, .rounded-lg) { border-radius: 3px; }
+  .marketing-site .rdg-hero { min-height: 780px; padding-top: 88px; }
+  .marketing-site .rdg-hero-title { font-size: clamp(2.25rem, 5.8vw, 5rem); line-height: 1.12; }
+  .marketing-site #services .max-w-3xl { max-width: none; }
+  .marketing-site #services .text-center { text-align: left; }
+  .marketing-site #services h2 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 3rem; }
+  .marketing-site #services .group > div { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+  .marketing-site footer { background: hsl(var(--card)); }
+  .marketing-site footer img { opacity: 1; }
+  .marketing-site section[aria-label="Client relationships"] { background: hsl(var(--foreground)); color: hsl(var(--background)); }
+  .marketing-site section[aria-label="Client relationships"] .text-muted-foreground { color: hsl(var(--background) / 0.65); }
+  .marketing-site section[aria-label="Client relationships"] .from-background { display: none; }
+  .marketing-site section[aria-label="Press mentions"] img { background: hsl(var(--foreground)); padding: 0.4rem; border-radius: 2px; filter: none; }
+  .marketing-site section { scroll-margin-top: 100px; }
+  @media (max-width: 767px) {
+    .marketing-site .rdg-hero { min-height: 690px; }
+    .marketing-site .rdg-hero-title { font-size: clamp(2rem, 8vw, 3.5rem); }
+    .marketing-site header .container > div { min-height: 76px; }
+    .marketing-site #services .group > div { padding-top: 1.25rem; padding-bottom: 1.25rem; }
   }
 }

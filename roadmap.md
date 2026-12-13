@@ -23,3 +23,9 @@
 
 - [x] Use the 13 owner-supplied Google reviews on the homepage and Testimonials page, retaining truncated text and linking to Google.
 - Reviews provide general client feedback; they do not identify scopes or outcomes for the three pending flagship case studies.
+
+# Clean Marketing Presentation
+
+- [x] Apply a Call Us First-inspired clean, structured presentation to RDG marketing pages without changing Home Office.
+- [ ] Confirm the requested logo version; awaiting the owner’s answer before restoring the earlier mark.
+- [x] Check desktop/mobile navigation, services, portfolio, and contact after the presentation change.

@@ -17,7 +17,7 @@ const projects = [
 const WorkPage = () => {
   return (
     <PageTransition>
-      <div className="min-h-screen bg-background">
+      <div className="marketing-site min-h-screen bg-background">
         <Header />
         <main className="pt-32 pb-24">
           <div className="container">

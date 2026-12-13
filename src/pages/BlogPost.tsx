@@ -201,7 +201,7 @@ const BlogPost = () => {
   if (!post) {
     return (
       <PageTransition>
-        <div className="min-h-screen bg-background">
+        <div className="marketing-site min-h-screen bg-background">
           <Header />
           <main className="pt-32 pb-24">
             <div className="container text-center">
@@ -226,7 +226,7 @@ const BlogPost = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-background">
+      <div className="marketing-site min-h-screen bg-background">
         <Header />
         <main className="pt-24 pb-24">
           {/* Hero Image */}
