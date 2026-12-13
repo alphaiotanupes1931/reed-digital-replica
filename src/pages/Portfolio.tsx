@@ -71,7 +71,7 @@ const appProjects: AppProject[] = [
 const websiteProjects = [
   { title: "Call Us First", category: "Government", url: "https://www.callusfirst.world/" },
   { title: "HospiHub", category: "Hospitality", url: "https://hospihub.net/" },
-  { title: "Planet Baltimore", category: "Community", url: "https://planetbaltimore.vercel.app/" },
+  { title: "Planet Baltimore", category: "Community", url: "https://planetbaltimore.com/" },
   { title: "Reed Digital Group", category: "Agency", url: "https://reeddigitalgroup.com/" },
   { title: "Sena Studio", category: "Design Studio", url: "https://senawastudio.com/", image: senaPreview },
   { title: "Young ExeKutive", category: "Personal Brand", url: "https://youngexekutive.com/" },

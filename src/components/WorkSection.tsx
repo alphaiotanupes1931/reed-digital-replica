@@ -32,7 +32,7 @@ const projects = [
     category: "Community",
     type: "Business Website",
     tools: ["React", "Tailwind CSS", "Vercel"],
-    url: "https://planetbaltimore.vercel.app/",
+    url: "https://planetbaltimore.com/",
   },
   {
     title: "Shilom AI",
