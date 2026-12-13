@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 
 import { motion } from "framer-motion";
-import logo from "@/assets/rdg-header-logo.png";
+import rdgBrandAsset from "@/assets/rdg-copper-gold-logo.png.asset.json";
+const logo = rdgBrandAsset.url;
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();

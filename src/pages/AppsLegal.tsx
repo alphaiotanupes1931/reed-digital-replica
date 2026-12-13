@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useEffect } from "react";
-import logo from "@/assets/rdg-header-logo.png";
+import rdgBrandAsset from "@/assets/rdg-copper-gold-logo.png.asset.json";
+const logo = rdgBrandAsset.url;
 
 const terms = {
   title: "Terms of Service",

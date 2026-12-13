@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
-import logo from "@/assets/rdg-header-logo.png";
+import rdgBrandAsset from "@/assets/rdg-copper-gold-logo.png.asset.json";
+const logo = rdgBrandAsset.url;
 import { GOVERNMENT_READINESS } from "@/components/GovernmentReadiness";
 
 const CapabilityStatement = () => {

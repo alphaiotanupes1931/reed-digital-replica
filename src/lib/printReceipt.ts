@@ -1,4 +1,4 @@
-import logoAsset from "@/assets/rdg-header-logo.png.asset.json";
+import logoAsset from "@/assets/rdg-copper-gold-logo.png.asset.json";
 
 export interface ReceiptInvoice {
   id: string;

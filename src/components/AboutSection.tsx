@@ -1,5 +1,6 @@
 import TypedHeader from "@/components/TypedHeader";
-import rdgLogo from "@/assets/rdg-logo.png";
+import rdgBrandAsset from "@/assets/rdg-copper-gold-logo.png.asset.json";
+const rdgLogo = rdgBrandAsset.url;
 
 const AboutSection = () => {
   return (

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import logo from "@/assets/rdg-header-logo.png";
+import rdgBrandAsset from "@/assets/rdg-copper-gold-logo.png.asset.json";
+const logo = rdgBrandAsset.url;
 
 const PageLoader = () => {
   const [isLoading, setIsLoading] = useState(true);

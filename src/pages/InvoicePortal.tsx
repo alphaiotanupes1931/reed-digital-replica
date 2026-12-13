@@ -6,7 +6,8 @@ import { Input } from"@/components/ui/input";
 import { supabase } from"@/integrations/supabase/client";
 import { toast } from"@/hooks/use-toast";
 import { useSearchParams, Link } from"react-router-dom";
-import logo from"@/assets/rdg-header-logo.png";
+import rdgBrandAsset from "@/assets/rdg-copper-gold-logo.png.asset.json";
+const logo = rdgBrandAsset.url;
 import { printInvoice, printReceipt } from"@/lib/printReceipt";
 
 
