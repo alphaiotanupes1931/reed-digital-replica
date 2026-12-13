@@ -14,6 +14,7 @@
 
 - [x] Strengthen Government, nonprofit positioning, delivery details, contact paths, and concept labels without changing prices or removing projects.
 - [x] Verify desktop/mobile navigation, buyer pages, portfolio, and existing government-credential tests.
-- [ ] Verify logo relationships and claims; awaiting owner evidence before changing these statements.
+- [x] Confirm logo relationships: owner confirms homepage company logos represent RDG client projects; retain existing client positioning.
+- [ ] Substantiate numerical results and compliance/certification claims; awaiting supporting evidence before changing these statements.
 - [ ] Publish three evidence-backed flagship case studies; awaiting approved scopes/results for Call Us First, Planet Baltimore, and HospiHub.
 - [ ] Publish a formal accessibility statement only after a full accessibility audit; this pass adds keyboard and reduced-motion improvements, not a compliance certification.
