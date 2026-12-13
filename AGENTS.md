@@ -4,3 +4,4 @@
 - Register audience pages in the existing React Router routes and expose them through the existing navigation so marketing links remain reachable.
 - Clearly distinguish concept references from client deliveries while preserving the approved portfolio order; do not infer ownership, performance results, or certifications from external previews.
 - Respect reduced-motion preferences in both CSS and custom typing/tilt effects; a global animation setting alone does not stop JavaScript-driven movement.
+- Keep client logos in `TrustedBySection` as margin-trimmed asset pointers within uniform contain-fit frames; this balances their visual size without stretching or clipping brand artwork.

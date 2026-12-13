@@ -1,52 +1,61 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import ScrollReveal from "@/components/ScrollReveal";
+import uspsLogo from "@/assets/client-usps.png.asset.json";
+import americanLogo from "@/assets/client-american-airlines.png.asset.json";
+import lincolnLogo from "@/assets/client-lincoln-financial.png.asset.json";
+import palantirLogo from "@/assets/client-palantir.svg.asset.json";
+import mitreLogo from "@/assets/client-mitre.png.asset.json";
+import floridaLogo from "@/assets/client-university-of-florida.svg.asset.json";
+import morganLogo from "@/assets/client-morgan-state-university.png.asset.json";
+import parkLogo from "@/assets/client-park-at-14th.png.asset.json";
+import gener8torLogo from "@/assets/client-gener8tor.png.asset.json";
 
 const clients = [
   {
     name: "USPS",
     display: "USPS",
-    logoUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPxDMkxxxlnOX0IY7lMNZImKViQz2B34TO1Q&s",
+    logoUrl: uspsLogo.url,
   },
   {
     name: "American Airlines",
     display: "American Airlines",
-    logoUrl: "https://logos-world.net/wp-content/uploads/2020/11/American-Airlines-Logo.png",
+    logoUrl: americanLogo.url,
   },
   {
     name: "Lincoln Financial",
     display: "Lincoln Financial",
-    logoUrl: "https://mms.businesswire.com/media/20240606449533/en/398522/22/LFG-B-HORZ_202_K.jpg",
+    logoUrl: lincolnLogo.url,
   },
   {
     name: "Palantir",
     display: "Palantir",
-    logoUrl: "https://www.hpcwire.com/bigdatawire/wp-content/uploads/sites/2/2021/05/Palantir.png",
+    logoUrl: palantirLogo.url,
   },
   {
     name: "MITRE",
     display: "MITRE",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Mitre_Corporation_logo.svg/3840px-Mitre_Corporation_logo.svg.png",
+    logoUrl: mitreLogo.url,
   },
   {
     name: "University of Florida",
     display: "University of Florida",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/e/e0/UF_Monogram.svg",
+    logoUrl: floridaLogo.url,
   },
   {
     name: "Morgan State University",
     display: "Morgan State University",
-    logoUrl: "https://www.thecollegetour.com/wp-content/uploads/2023/08/FINAL-MSU_Web-Digital.jpg",
+    logoUrl: morganLogo.url,
   },
   {
     name: "Park at 14th",
     display: "Park at 14th",
-    logoUrl: "https://static1.squarespace.com/static/5924c6e02994cae0dea58596/t/593ec7703e00be288f81db77/1497286516804/The+Park+logo+v3Black.png?format=1000w",
+    logoUrl: parkLogo.url,
   },
   {
     name: "gener8tor",
     display: "gener8tor",
-    logoUrl: "https://images.squarespace-cdn.com/content/v1/60e4724ea746166606f95abb/f28c5930-9148-4833-8e72-647be9edde1a/gener8tor-secondary-fullcolor%402x.png",
+    logoUrl: gener8torLogo.url,
   },
 ];
 
@@ -65,11 +74,11 @@ const LogoItem = ({ client }: { client: typeof clients[0] }) => {
 
   return (
     <div className="flex shrink-0 items-center justify-center w-44 md:w-56 h-24 md:h-28 group">
-      <div className="relative flex h-14 md:h-16 w-36 md:w-44 items-center justify-center">
+      <div className="relative flex h-16 w-36 md:w-44 items-center justify-center">
         <img
           src={client.logoUrl}
           alt={client.name}
-          className="relative z-[1] max-h-full max-w-full object-contain transition-opacity duration-300"
+          className="relative z-[1] h-10 md:h-12 w-full object-contain transition-opacity duration-300"
           loading="lazy"
           onError={() => setFailed(true)}
         />
