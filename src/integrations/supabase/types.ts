@@ -1103,6 +1103,19 @@ export type Database = {
       }
       gen_accountant_id: { Args: Record<PropertyKey, never>; Returns: string }
       gen_business_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_portal_client: {
+        Args: { p_email: string; p_owner: string }
+        Returns: {
+          company_name: string
+          contract_hidden: boolean
+          contract_signed_at: string
+          contract_signed_name: string
+          contract_text: string
+          email: string
+          id: string
+          owner_name: string
+        }[]
+      }
       list_businesses: {
         Args: Record<PropertyKey, never>
         Returns: {

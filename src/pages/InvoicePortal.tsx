@@ -462,12 +462,9 @@ const InvoicePortal = () => {
 
   const loadClientData = async (emailAddr: string, biz: Business, showError = true) => {
     const addr = emailAddr.toLowerCase().trim();
-    const { data: clientData } = await supabase
-      .from("clients")
-      .select("*")
-      .eq("email", addr)
-      .eq("owner_user_id", biz.user_id)
-      .maybeSingle();
+    const { data: clientRows } = await supabase
+      .rpc("get_portal_client", { p_email: addr, p_owner: biz.user_id });
+    const clientData = Array.isArray(clientRows) ? clientRows[0] : null;
 
     if (!clientData) {
       if (showError) toast({ title:"No account found", description: `No invoices for ${addr}.`, variant:"destructive" });
