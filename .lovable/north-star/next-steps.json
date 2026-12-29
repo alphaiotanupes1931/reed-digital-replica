@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "run_id": "01a2c2e3-edc0-73c2-a5d0-d86b379c17ad",
+  "refreshed_at": "2026-12-29T17:42:44.927745044Z",
+  "nudged_at": "2026-12-29T17:30:38.198Z",
+  "title": "Next steps to get invoices paid through the portal",
+  "period": "December 22 to 29, 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 45
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "show-clients-only-their-invoices",
+      "lane": "required",
+      "title": "Show each client only their own invoices",
+      "status": "open",
+      "problem": "Invoices can be seen by people they weren't sent to",
+      "cause": "The Pay Invoice page loads invoices straight from the browser, and that read is open to anyone, not only the client who entered their email.",
+      "kind": "change",
+      "source": "code",
+      "target": {
+        "metric": "Client invoices paid through the portal each month",
+        "window_days": 30
+      },
+      "cta": "Keep invoices private",
+      "change": "Load portal invoices on the server after the email check, so each client sees only their own.",
+      "message": "Please make the Pay Invoice portal show each client only their own invoices: right now invoice details can be read without going through the email check. Load them on the server after the email lookup instead. Step show-clients-only-their-invoices in .lovable/north-star/next-steps.json.",
+      "context": "Found in the code: src/pages/InvoicePortal.tsx reads invoices directly from the browser after the email lookup, and the access rule in the repo's migrations lets any visitor read every approved, sent or paid invoice that is not hidden. The 2026-12-15 change closed the same kind of read for clients, notes, bills and goals but not invoices. Move the invoice read into a server function keyed on the portal email lookup, then close the open read. Check the portal still lists, pays and stamps PAID invoices afterwards."
+    },
+    {
+      "id": "trust-only-stripe-payment-updates",
+      "lane": "required",
+      "title": "Mark invoices paid only when Stripe confirms it",
+      "status": "open",
+      "problem": "An invoice can show as paid without any payment",
+      "cause": "The app accepts a paid notice even when Stripe didn't sign it, so an invoice can flip to paid and the monthly paid count can be wrong.",
+      "kind": "change",
+      "source": "code",
+      "target": {
+        "metric": "Client invoices paid through the portal each month",
+        "window_days": 30
+      },
+      "cta": "Require Stripe's signature",
+      "change": "Reject payment notices Stripe didn't sign, so only real payments mark an invoice paid.",
+      "message": "Please make the app mark an invoice paid only when the payment notice really comes from Stripe: today a notice without Stripe's signature is accepted too. Step trust-only-stripe-payment-updates in .lovable/north-star/next-steps.json.",
+      "context": "Found in the code: supabase/functions/stripe-webhook/index.ts verifies the signature only when both the webhook secret and a signature header are present, otherwise it parses the body as is and updates the invoice. Always require the header and the secret, and reject the request otherwise. Make sure the webhook secret is set before shipping, or real payments stop being recorded."
+    },
+    {
+      "id": "email-clients-invoice-ready",
+      "lane": "required",
+      "title": "Email clients when their invoice is ready to pay",
+      "status": "open",
+      "why": "0 of 45 visits in the last 7 days opened the Pay Invoice page.",
+      "problem": "Clients aren't told when an invoice is waiting in the portal",
+      "cause": "Approving an invoice sends the client nothing, and the admin screens offer no link to share, so clients only find it if told by hand.",
+      "kind": "feature",
+      "source": "code",
+      "target": {
+        "metric": "Client invoices paid through the portal each month",
+        "window_days": 30
+      },
+      "cta": "Email clients their invoice",
+      "change": "Send the client an email with a Pay Invoice button when an invoice is approved, so they can pay.",
+      "message": "Please email clients automatically when their invoice is approved, with a button that opens the Pay Invoice portal. No visits reached the portal in the last 7 days. Step email-clients-invoice-ready in .lovable/north-star/next-steps.json.",
+      "context": "An invoice-ready email template already exists in supabase/functions/_shared/transactional-email-templates/invoice-ready.tsx but nothing sends it; send-transactional-email is set up. Trigger it from invoice-admin when an invoice becomes approved or sent, pointing at the /portal page. Visits 2026-12-22 to 2026-12-29: 45 visits, 0 to /portal or /portal/thank-you. The Resend connector was picked for this, but the app's own email sending already covers it."
+    },
+    {
+      "id": "keep-every-portal-payment-in-history",
+      "lane": "polish",
+      "title": "Keep every portal payment in Payment History",
+      "status": "open",
+      "problem": "Paid deposits and monthly payments go missing from history",
+      "cause": "A monthly plan paid in the portal is saved without its subscription, and starting the balance replaces the deposit's record, so later payments don't show.",
+      "kind": "change",
+      "source": "dreaming",
+      "target": {
+        "metric": "Client invoices paid through the portal each month",
+        "window_days": 60
+      },
+      "cta": "Record every payment",
+      "change": "Save each completed payment against its invoice, so Payment History lists every deposit and month.",
+      "message": "Please make sure every payment a client makes in the portal shows in Payment History: monthly plans and deposits can go missing today. Step keep-every-portal-payment-in-history in .lovable/north-star/next-steps.json.",
+      "context": "Fragile code findings. 7CXEJVGJPZORGLBM, files supabase/functions/create-checkout/index.ts, supabase/functions/invoice-admin/index.ts, supabase/functions/stripe-webhook/index.ts; fix: Use one server-side Stripe session reconciliation routine to write payment status and Stripe references for webhook delivery and manual sync. Confirmed: checkout tags monthly plans as monthly_plan, which the webhook does not count as a subscription, so the subscription reference is stored empty. 245R54Q5K44ZQNWU, files supabase/functions/create-checkout/index.ts, supabase/functions/invoice-admin/index.ts; fix: Record each completed payment against its invoice instead of reconstructing history from the latest checkout session."
+    },
+    {
+      "id": "same-card-amount-everywhere",
+      "lane": "polish",
+      "title": "Show the same card amount to you and your clients",
+      "status": "open",
+      "problem": "The amount you quote can be lower than what clients are charged",
+      "cause": "Invoice Admin adds a $0.30 flat fee in its preview while the portal and checkout add $1.30, so \"Client pays / mo\" can understate the charge.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Match the card amounts",
+      "change": "Use one fee calculation in Invoice Admin, the portal and checkout, so all show the same total.",
+      "message": "Please make Invoice Admin, the client portal and checkout all show the same card payment amount: the admin preview uses a smaller flat fee than checkout. Step same-card-amount-everywhere in .lovable/north-star/next-steps.json.",
+      "context": "Fragile code finding VU4ODGZUJR327BWC, files src/pages/InvoiceAdmin.tsx, src/pages/InvoicePortal.tsx, supabase/functions/create-checkout/index.ts; fix: Share one fee-and-rounding calculation between the invoice previews and the Stripe Checkout functions. Confirmed: InvoiceAdmin.tsx uses a 0.30 flat fee, InvoicePortal.tsx and create-checkout use 1.30; the project's memory says the fee is 2.9% + $1.30. create-custom-payment and create-maintenance-subscription also calculate it."
+    },
+    {
+      "id": "monthly-plans-bill-as-agreed",
+      "lane": "polish",
+      "title": "Stop monthly billing at the plan's last payment",
+      "status": "open",
+      "problem": "Clients on a fixed monthly plan can be charged past its end",
+      "cause": "The portal shows how many monthly payments a plan has, but card billing never gets the end date, so charges carry on.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "End plans on time",
+      "change": "Give the card subscription the plan's end date at checkout, so billing stops after it.",
+      "message": "Please make monthly plans stop charging clients after the last payment the invoice shows, and make new and edited monthly invoices follow the same rules when there is no end date. Step monthly-plans-bill-as-agreed in .lovable/north-star/next-steps.json.",
+      "context": "Fragile code findings. OIF3XVB4XCSOUQQ7, files src/pages/InvoicePortal.tsx, supabase/functions/create-checkout/index.ts, supabase/functions/stripe-webhook/index.ts; fix: Apply the intended cancellation date to the Stripe subscription when Checkout completes for a fixed-term plan. SR34PBERGXKFHIBE, files src/pages/InvoiceAdmin.tsx, src/pages/InvoicePortal.tsx, supabase/functions/create-checkout/index.ts, supabase/functions/invoice-admin/index.ts; fix: Use one plan-normalization routine in invoice-admin for both creation and editing (creating an ongoing monthly plan with no end date can show the client a one-time invoice)."
+    },
+    {
+      "id": "run-deep-security-scan",
+      "lane": "launch",
+      "title": "Run a deep security scan of the app",
+      "status": "open",
+      "problem": "The app hasn't had a full check of who can see whose data",
+      "cause": "No deep scan has ever run, and the app keeps clients' invoices, contracts and your home office records and signs people in.",
+      "kind": "change",
+      "source": "security-scan",
+      "cta": "Run a security scan",
+      "change": "Run a deep scan of the whole app, so you see what clients or strangers could open and can fix it.",
+      "message": "Please run a deep security scan of the app to check whether visitors can see or change each other's data. No deep scan has run yet. Step run-deep-security-scan in .lovable/north-star/next-steps.json.",
+      "context": "Last deep security scan: never. The app signs people in (home office, apps) and keeps clients' invoices and contracts. Rank after the code fixes above."
+    },
+    {
+      "id": "reach-out-to-small-businesses",
+      "lane": "reach",
+      "title": "Contact local businesses that need a new website",
+      "status": "open",
+      "why": "42 of 45 visits in the last 7 days came with no referring site.",
+      "problem": "Few new businesses find the site to become clients",
+      "cause": "Almost every visit is direct, which points to people who already know you, so few new businesses reach the pricing or contact pages.",
+      "kind": "change",
+      "source": "growth",
+      "cta": "Find businesses to contact",
+      "change": "List businesses with weak websites and send each a personal note, so new clients arrive.",
+      "message": "Please help me find local businesses and organizations that need a better website or app, and draft a short personal note to each. 42 of 45 recent visits came direct. Step reach-out-to-small-businesses in .lovable/north-star/next-steps.json.",
+      "context": "/contact 4 visits, /pricing 3, /government 3. The site positions the agency for businesses, government and nonprofits. Use the find-outreach-contacts skill; no marketing plan exists yet."
+    }
+  ]
+}
