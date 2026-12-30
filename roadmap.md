@@ -18,3 +18,13 @@
 - [ ] Substantiate numerical results and compliance/certification claims; awaiting supporting evidence before changing these statements.
 - [ ] Publish three evidence-backed flagship case studies; awaiting approved scopes/results for Call Us First, Planet Baltimore, and HospiHub.
 - [ ] Publish a formal accessibility statement only after a full accessibility audit; this pass adds keyboard and reduced-motion improvements, not a compliance certification.
+
+# Home Office Rebuild
+
+- [x] Audit every Home Office screen, server function and access rule.
+- [x] Database: private invoices, numbering, line items, monthly paid status, notes, planner, client and business details.
+- [x] Rebuild shell, dashboard, invoices, share page, client portal, bill tracker, notes, planner, taxes, accounting, accountant view, settings and help.
+- [x] Test every create, edit, save, reload and delete flow; check phone, tablet and desktop.
+- [x] Remove platform branding from the app, server fallbacks and README.
+
+- [ ] Stop fixed-term monthly card plans on their end date (waits on the owner's yes; changes live billing).

@@ -10,10 +10,10 @@ const BLANK = { company_name: "", owner_name: "", email: "", phone: "", address:
 export default function ClientDialog({ open, onOpenChange, client, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; client?: Client; onSaved?: (id: string) => void }) {
   const { userId } = useAccount();
   const [form, setForm] = useState(BLANK);
-  const [errors, setErrors] = useState<Partial<typeof BLANK>>({});
+  const [attempted, setAttempted] = useState(false);
   useEffect(() => {
     if (!open) return;
-    setErrors({});
+    setAttempted(false);
     setForm(client ? {
       company_name: client.company_name, owner_name: client.owner_name ?? "", email: client.email, phone: client.phone ?? "", address: client.address ?? "", notes: client.notes ?? "",
     } : BLANK);
@@ -30,14 +30,15 @@ export default function ClientDialog({ open, onOpenChange, client, onSaved }: { 
     return row!.id;
   }, { success: client ? "Client updated" : "Client added", onSuccess: (id) => { onOpenChange(false); onSaved?.(id); } });
 
+  const errors = attempted ? {
+    company_name: form.company_name.trim() ? undefined : "Enter the client or business name.",
+    email: isEmail(form.email) ? undefined : "Enter a valid email address.",
+  } : {} as { company_name?: string; email?: string };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const next: Partial<typeof BLANK> = {};
-    if (!form.company_name.trim()) next.company_name = "Enter the client or business name.";
-    if (!isEmail(form.email)) next.email = "Enter a valid email address.";
-    setErrors(next);
-    if (!Object.keys(next).length) save.mutate();
+    setAttempted(true);
+    if (form.company_name.trim() && isEmail(form.email)) save.mutate();
   };
   const bind = (key: keyof typeof BLANK) => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value })) });
 

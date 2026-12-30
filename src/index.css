@@ -293,6 +293,9 @@ button:focus-visible {
   outline-offset: 4px;
 }
 
+/* The marketing scroll bar has no place over the app shell. */
+body.ho [data-scroll-progress] { display: none; }
+
 /* Softer dialog backdrop inside the Home Office. */
 body.ho > .fixed.inset-0[data-state] {
   background: hsl(40 10% 10% / 0.32);

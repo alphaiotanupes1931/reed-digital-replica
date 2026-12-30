@@ -52,11 +52,11 @@ export function Stat({ label, value, detail, tone, to }: { label: string; value:
   const body = (
     <>
       <p className="text-[13px] text-muted-foreground">{label}</p>
-      <p className={cn("mt-2 break-words font-display text-[26px] font-semibold leading-none tracking-tight tabular-nums md:text-[28px]", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</p>
+      <p className={cn("mt-2 whitespace-nowrap font-display text-[clamp(16px,15.5cqi,28px)] font-semibold leading-none tracking-tight tabular-nums", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</p>
       {detail && <p className="mt-2.5 text-[13px] leading-snug text-muted-foreground">{detail}</p>}
     </>
   );
-  const cls = "block min-w-0 rounded-2xl border border-border/80 bg-card p-5 shadow-panel";
+  const cls = "block min-w-0 rounded-2xl border border-border/80 bg-card p-5 shadow-panel [container-type:inline-size]";
   return to ? <Link to={to} className={cn(cls, "transition-all hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-float")}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
@@ -96,7 +96,7 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 
 const PILL: Record<InvoiceStatus, [string, string]> = {
   draft: ["Draft", "bg-muted text-muted-foreground"],
-  sent: ["Sent", "bg-brand/12 text-brand-ink"],
+  sent: ["Sent", "bg-brand/10 text-brand-ink"],
   overdue: ["Overdue", "bg-destructive/10 text-destructive"],
   paid: ["Paid", "bg-success/10 text-success"],
   archived: ["Archived", "bg-muted text-muted-foreground"],
@@ -139,7 +139,7 @@ export function Choice({ value, onChange, options, placeholder, id, className, .
   );
 }
 
-export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: NoInfer<T>; label: string }[]; label: string }) {
+export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: NoInfer<T>) => void; options: { value: NoInfer<T>; label: string }[]; label: string }) {
   return (
     <div className="max-w-full overflow-x-auto scrollbar-hide">
       <div role="group" aria-label={label} className="inline-flex gap-1 rounded-full bg-muted p-1">

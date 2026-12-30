@@ -222,9 +222,9 @@ function Records<T extends AnyRow>({ table, title, noun, rows, fields, line, emp
   const confirm = useConfirm();
   const [editing, setEditing] = useState<T | "new" | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [attempted, setAttempted] = useState(false);
   const open = (row: T | "new") => {
-    setErrors({});
+    setAttempted(false);
     setForm(Object.fromEntries(fields.map((f) => [f.key, row === "new" ? f.initial ?? (f.type === "date" && f.required ? todayISO() : "") : String((row as Record<string, unknown>)[f.key] ?? "")])));
     setEditing(row);
   };
@@ -239,15 +239,19 @@ function Records<T extends AnyRow>({ table, title, noun, rows, fields, line, emp
     if ("invoice_id" in r && r.invoice_id) await must(supabase.from("invoices").update({ tax_excluded: true }).eq("id", r.invoice_id).eq("owner_user_id", userId));
     await must(supabase.from(table).delete().eq("id", r.id).eq("owner_user_id", userId));
   }, { success: "Deleted" });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const validate = () => {
     const next: Record<string, string> = {};
     for (const f of fields) {
       if (f.required && !form[f.key].trim()) next[f.key] = "This is required.";
       else if (f.type === "number" && form[f.key] && !(Number(form[f.key]) >= 0)) next[f.key] = "Enter 0 or more.";
     }
-    setErrors(next);
-    if (!Object.keys(next).length) save.mutate();
+    return next;
+  };
+  const errors = attempted && editing ? validate() : {};
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setAttempted(true);
+    if (!Object.keys(validate()).length) save.mutate();
   };
   return (
     <Panel flush title={title} action={<div className="flex gap-1.5">{headerAction}<Button variant="soft" className="h-8 text-[13px]" onClick={() => open("new")}>Add {noun}</Button></div>}>

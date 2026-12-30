@@ -43,11 +43,11 @@ export default function Dashboard() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat to="/home-office/invoices" label="Outstanding invoices" value={value(invoices, () => formatMoney(sumMoney(open.map(invoiceBalance))))}
           detail={invoices.data && (open.length === 0 ? "Nothing waiting on payment" : `${open.length} open${overdue.length ? `, ${overdue.length} overdue` : ""}`)} />
-        <Stat to="/home-office/bills" label={`Income in ${formatMonth(month).split(" ")[0]}`} value={value(budget, () => formatMoney(sum!.income))} detail={sum && (sum.toReceive ? `${formatMoney(sum.toReceive)} still expected` : "All received")} />
-        <Stat to="/home-office/bills" label="Bills and expenses" value={value(budget, () => formatMoney(sum!.spending))} detail={sum && (sum.toPay ? `${formatMoney(sum.toPay)} still to pay` : "All paid")} />
+        <Stat to="/home-office/bills" label={`Income in ${formatMonth(month).split(" ")[0]}`} value={value(budget, () => formatMoney(sum!.income))} detail={sum && (sum.toReceive ? `${formatMoney(sum.toReceive)} still expected` : sum.income ? "All received" : "Nothing added yet")} />
+        <Stat to="/home-office/bills" label="Bills and expenses" value={value(budget, () => formatMoney(sum!.spending))} detail={sum && (sum.toPay ? `${formatMoney(sum.toPay)} still to pay` : sum.spending ? "All paid" : "Nothing added yet")} />
         <Stat to="/home-office/bills" label={sum && sum.balance < 0 ? "Short by" : "Left over"} tone={sum ? (sum.balance < 0 ? "bad" : "good") : undefined} value={value(budget, () => formatMoney(Math.abs(sum!.balance)))} detail="Income minus everything going out" />
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Panel flush title="Today" description={tasks.data ? (todays.length ? (left ? `${left} of ${todays.length} left to do` : "All done") : undefined) : undefined} action={more("/home-office/planner", "Open planner")}>
           {tasks.isError ? <ErrorState error={tasks.error} retry={() => tasks.refetch()} /> : tasks.isPending ? <ListSkeleton rows={3} /> : todays.length === 0
             ? <EmptyState title="Nothing planned today" body="Add a task or two to give the day some shape." action={<Button variant="soft" asChild><Link to="/home-office/planner">Add a task</Link></Button>} />

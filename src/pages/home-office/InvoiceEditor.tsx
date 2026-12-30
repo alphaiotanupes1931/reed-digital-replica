@@ -1,5 +1,6 @@
 import { FormEvent, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Client, Invoice, must, useAccount, useClients, useInvoices, useSave } from "@/hooks/use-home-office";
 import { addDays, formatMoney, invoiceTotals, itemsOf, lineTotal, processingFee, todayISO } from "@/lib/home-office";
@@ -52,7 +53,7 @@ function Editor({ invoice, start, clients }: { invoice?: Invoice; start: Form; c
   const { userId } = useAccount();
   const [form, setForm] = useState(start);
   const [dirty, setDirty] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [attempted, setAttempted] = useState(false);
   const [addingClient, setAddingClient] = useState(false);
   const set = <K extends keyof Form>(key: K, value: Form[K]) => { setDirty(true); setForm((f) => ({ ...f, [key]: value })); };
   const text = (key: "service" | "issue_date" | "due_date" | "discount" | "tax_rate" | "message" | "plan_start" | "plan_end" | "deposit_amount" | "deposit_due") =>
@@ -82,8 +83,7 @@ function Editor({ invoice, start, clients }: { invoice?: Invoice; start: Form; c
   });
   useUnsavedGuard(dirty && !save.isSuccess);
 
-  const submit = (e: FormEvent | null, status: "draft" | "sent") => {
-    e?.preventDefault();
+  const validate = () => {
     const next: Record<string, string> = {};
     if (!form.client_id) next.client = "Choose who this invoice is for.";
     if (!form.service.trim()) next.service = "Name the project or service.";
@@ -105,8 +105,14 @@ function Editor({ invoice, start, clients }: { invoice?: Invoice; start: Form; c
       if (!(Number(form.deposit_amount) > 0) || Number(form.deposit_amount) >= totals.total) next.deposit_amount = "More than $0 and less than the total.";
       if (!form.deposit_due) next.deposit_due = "Choose a date.";
     }
-    setErrors(next);
-    if (Object.keys(next).length) {
+    return next;
+  };
+  const errors = attempted ? validate() : {};
+
+  const submit = (e: FormEvent | null, status: "draft" | "sent") => {
+    e?.preventDefault();
+    setAttempted(true);
+    if (Object.keys(validate()).length) {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"], [data-error="true"]')?.focus());
       return;
     }
@@ -142,7 +148,7 @@ function Editor({ invoice, start, clients }: { invoice?: Invoice; start: Form; c
           <Panel title="Items" description={monthly ? "What you bill each month." : undefined}>
             <div className="space-y-4">
               {form.rows.map((r, n) => (
-                <div key={r.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-start gap-2.5 border-b border-border/70 pb-4 last:border-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_5rem_8rem_6.5rem_auto]">
+                <div key={r.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-start gap-2.5 border-b border-border/70 pb-4 last:border-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_4.75rem_7rem_5.5rem_auto]">
                   <div className="col-span-3 sm:col-span-1">
                     <input aria-label={`Item ${n + 1} description`} aria-invalid={!!errors[`d${r.key}`]} value={r.description} maxLength={300} placeholder="Description" onChange={(e) => setRow(r.key, { description: e.target.value })} className={inputCls} />
                     {errors[`d${r.key}`] && <p className="mt-1 text-[13px] text-destructive">{errors[`d${r.key}`]}</p>}
@@ -155,8 +161,8 @@ function Editor({ invoice, start, clients }: { invoice?: Invoice; start: Form; c
                     <input aria-label={`Item ${n + 1} unit price`} aria-invalid={!!errors[`p${r.key}`]} type="number" inputMode="decimal" min="0" step="0.01" value={r.unit_price} placeholder="0.00" onChange={(e) => setRow(r.key, { unit_price: e.target.value })} className={cn(inputCls, "tabular-nums")} />
                     {errors[`p${r.key}`] && <p className="mt-1 text-[13px] text-destructive">{errors[`p${r.key}`]}</p>}
                   </div>
-                  <p className="col-span-2 self-center text-sm font-medium tabular-nums sm:col-span-1 sm:text-right"><span className="font-normal text-muted-foreground sm:hidden">Amount </span>{formatMoney(lineTotal({ quantity: Number(r.quantity), unit_price: Number(r.unit_price) }))}</p>
-                  <Button type="button" variant="quiet" className="h-11 px-3 text-[13px]" disabled={form.rows.length === 1} aria-label={`Remove item ${n + 1}`} onClick={() => set("rows", form.rows.filter((x) => x.key !== r.key))}>Remove</Button>
+                  <p className="col-span-2 flex h-11 items-center gap-1.5 text-sm font-medium tabular-nums sm:col-span-1 sm:justify-end"><span className="font-normal text-muted-foreground sm:hidden">Amount </span>{formatMoney(lineTotal({ quantity: Number(r.quantity), unit_price: Number(r.unit_price) }))}</p>
+                  <Button type="button" variant="quiet" className="h-11 w-9 p-0" disabled={form.rows.length === 1} aria-label={`Remove item ${n + 1}`} onClick={() => set("rows", form.rows.filter((x) => x.key !== r.key))}><X aria-hidden /></Button>
                 </div>
               ))}
             </div>

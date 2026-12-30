@@ -61,14 +61,14 @@ export default function Invoices() {
       {invoices.isError ? <Panel><ErrorState error={invoices.error} retry={() => invoices.refetch()} /></Panel> : (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-3">
-            <Stat label="Outstanding" value={invoices.isPending ? "…" : formatMoney(stats.outstanding)} detail={`${stats.open} waiting on payment`} />
-            <Stat label="Overdue" value={invoices.isPending ? "…" : formatMoney(stats.overdue)} tone={stats.overdueCount ? "bad" : undefined} detail={stats.overdueCount ? `${stats.overdueCount} past the due date` : "Nothing past due"} />
+            <Stat label="Outstanding" value={invoices.isPending ? "…" : formatMoney(stats.outstanding)} detail={invoices.data && `${stats.open} waiting on payment`} />
+            <Stat label="Overdue" value={invoices.isPending ? "…" : formatMoney(stats.overdue)} tone={stats.overdueCount ? "bad" : undefined} detail={invoices.data && (stats.overdueCount ? `${stats.overdueCount} past the due date` : "Nothing past due")} />
             <Stat label={`Paid in ${stats.year}`} value={invoices.isPending ? "…" : formatMoney(stats.paidYear)} detail="Before card fees" />
           </div>
-          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <Segmented label="View" value={view} onChange={(v) => set("view", v === "list" ? "" : v)} options={[{ value: "list", label: "Invoices" }, { value: "calendar", label: "Revenue calendar" }]} />
             {view === "list" && (
-              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
                 <Segmented label="Filter by status" value={filter} onChange={(v) => set("status", v === "all" ? "" : v)} options={FILTERS} />
                 <input type="search" aria-label="Filter invoices" placeholder="Filter by number or client" value={q} onChange={(e) => set("q", e.target.value)} className={cn(inputCls, "h-10 rounded-full lg:w-56")} />
               </div>
@@ -86,14 +86,14 @@ export default function Invoices() {
                 <ul className="divide-y divide-border/70">
                   {shown.map((i) => (
                     <li key={i.id}>
-                      <Link to={`/home-office/invoices/${i.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-accent/60 focus-visible:outline-offset-[-2px] md:grid-cols-[6.5rem_minmax(0,1fr)_9rem_6rem_8rem] md:px-6">
-                        <span className="hidden text-sm tabular-nums text-muted-foreground md:block">{i.invoice_number}</span>
+                      <Link to={`/home-office/invoices/${i.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-accent/60 focus-visible:outline-offset-[-2px] xl:grid-cols-[6.5rem_minmax(0,1fr)_9rem_6rem_8rem] md:px-6">
+                        <span className="hidden text-sm tabular-nums text-muted-foreground xl:block">{i.invoice_number}</span>
                         <span className="min-w-0">
                           <span className="block truncate text-[15px] font-medium">{i.clients?.company_name ?? "Client"}</span>
-                          <span className="block truncate text-[13px] text-muted-foreground"><span className="md:hidden">{i.invoice_number} · </span>{i.service}</span>
+                          <span className="block truncate text-[13px] text-muted-foreground"><span className="xl:hidden">{i.invoice_number} · </span>{i.service}</span>
                         </span>
-                        <span className="order-last text-[13px] text-muted-foreground md:order-none">{i.status === "paid" ? `Paid ${formatDate(i.paid_at)}` : `Due ${formatDate(i.due_date)}`}</span>
-                        <span className="order-last justify-self-end md:order-none md:justify-self-start"><StatusPill status={invoiceStatus(i)} /></span>
+                        <span className="order-last text-[13px] text-muted-foreground xl:order-none">{i.status === "paid" ? `Paid ${formatDate(i.paid_at)}` : `Due ${formatDate(i.due_date)}`}</span>
+                        <span className="order-last justify-self-end xl:order-none xl:justify-self-start"><StatusPill status={invoiceStatus(i)} /></span>
                         <span className="justify-self-end text-[15px] font-medium tabular-nums">{formatMoney(billedAmount(i))}{i.payment_plan === "monthly" && <span className="text-[13px] font-normal text-muted-foreground"> /mo</span>}</span>
                       </Link>
                     </li>

@@ -98,8 +98,8 @@ export default function Bills() {
         {month !== thisMonth && <Button variant="quiet" onClick={() => setMonth(thisMonth)}>Back to this month</Button>}
       </div>
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <Stat label="Income" value={busy ? "…" : formatMoney(sum.income)} detail={sum.toReceive > 0 ? `${formatMoney(sum.toReceive)} still expected` : "All received"} />
-        <Stat label="Bills and expenses" value={busy ? "…" : formatMoney(sum.spending)} detail={sum.toPay > 0 ? `${formatMoney(sum.toPay)} still to pay` : "All paid"} />
+        <Stat label="Income" value={busy ? "…" : formatMoney(sum.income)} detail={!busy && (sum.toReceive > 0 ? `${formatMoney(sum.toReceive)} still expected` : sum.income ? "All received" : "Nothing added yet")} />
+        <Stat label="Bills and expenses" value={busy ? "…" : formatMoney(sum.spending)} detail={!busy && (sum.toPay > 0 ? `${formatMoney(sum.toPay)} still to pay` : sum.spending ? "All paid" : "Nothing added yet")} />
         <Stat label={sum.balance >= 0 ? "Left over" : "Short by"} value={busy ? "…" : formatMoney(Math.abs(sum.balance))} tone={busy ? undefined : sum.balance >= 0 ? "good" : "bad"} detail="Income minus everything going out" />
       </div>
       <Panel className="mb-6">
@@ -185,7 +185,7 @@ function EntryDialog({ kind: initialKind, entry, month, budget, onClose }: { kin
     day: entry?.due_date && entry.recurring ? String(Number(entry.due_date.slice(8, 10))) : "",
     first: (entry?.due_date ?? (entry ? toISODate(new Date(entry.created_at)) : month)).slice(0, 7), last: entry?.ends_on?.slice(0, 7) ?? "",
   });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [attempted, setAttempted] = useState(false);
   const bind = (k: "name" | "amount" | "notes" | "date" | "day" | "first" | "last") => ({ value: form[k], onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value })) });
 
   const save = useSave(async () => {
@@ -211,8 +211,7 @@ function EntryDialog({ kind: initialKind, entry, month, budget, onClose }: { kin
     if (payment && payment.amount !== common.price) await must(supabase.from("entry_payments").update({ amount: common.price }).eq("id", payment.id).eq("owner_user_id", userId).select("id").single());
   }, { success: entry ? "Changes saved" : "Added", onSuccess: onClose });
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const validate = () => {
     const next: Record<string, string> = {};
     if (!form.name.trim()) next.name = "Give it a name.";
     if (form.amount === "" || !(Number(form.amount) >= 0)) next.amount = "Enter an amount.";
@@ -220,8 +219,13 @@ function EntryDialog({ kind: initialKind, entry, month, budget, onClose }: { kin
     if (form.recurring && form.day && !(Number.isInteger(Number(form.day)) && Number(form.day) >= 1 && Number(form.day) <= 31)) next.day = "Use a day from 1 to 31.";
     if (form.recurring && !/^\d{4}-\d{2}$/.test(form.first)) next.first = "Choose a month.";
     if (form.recurring && form.last && form.last < form.first) next.last = "Can't be before the first month.";
-    setErrors(next);
-    if (!Object.keys(next).length) save.mutate();
+    return next;
+  };
+  const errors = attempted ? validate() : {};
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setAttempted(true);
+    if (!Object.keys(validate()).length) save.mutate();
   };
   const noun = kind === "income" ? "income" : kind === "bill" ? "bill" : "business expense";
   const options = CATEGORIES[kind].includes(form.category) ? CATEGORIES[kind] : [form.category, ...CATEGORIES[kind]];

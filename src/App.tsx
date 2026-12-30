@@ -61,7 +61,8 @@ const Accounting = lazy(() => import("./pages/Accounting"));
 const HomeOfficeAccountant = lazy(() => import("./pages/HomeOfficeAccountant"));
 const HomeOfficeHelp = lazy(() => import("./pages/HomeOfficeHelp"));
 
-const queryClient = new QueryClient();
+// The database client already retries dropped requests; a second layer only delays the error message.
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
