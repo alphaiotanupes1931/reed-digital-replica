@@ -10,8 +10,8 @@ interface ViewData {
   owner: { full_name: string | null; business_name: string | null } | null;
   bills?: Array<{ id: string; company_name: string; price: number; notes: string | null }>;
   invoices?: Array<{ id: string; amount: number; status: string; paid_at: string | null; created_at: string; description: string | null }>;
-  notes?: Array<{ id: string; content: string; note_type: string; note_date: string }>;
-  writeoffs?: unknown[];
+  notes?: Array<{ id: string; title?: string | null; content: string; note_type: string; note_date: string }>;
+  writeoffs?: Array<{ id: string; name: string; merchant_name: string | null; amount: number; category: string | null; txn_date: string }>;
   taxes?: {
     income: Array<{ id: string; entry_date: string; source: string; amount: number; notes: string | null; invoice_id: string | null; date_precision?:"day" |"month" }>;
     w2_documents: Array<{ id: string; year: number; employer: string; file_name: string; mime_type: string | null; size_bytes: number | null; notes: string | null; download_url: string | null; created_at: string }>;
@@ -153,9 +153,22 @@ const AccountantView = () => {
               {data.sections.writeoffs && (
                 <section>
                   <h2 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Write-offs</h2>
-                  <div className="border-2 border-dashed border-border p-6 text-sm text-muted-foreground">
-                    Bank-imported write-offs will appear here once the owner connects their bank.
-                  </div>
+                  {(data.writeoffs?.length ?? 0) === 0 ? (
+                    <div className="border border-dashed border-border rounded-2xl p-6 text-sm text-muted-foreground">
+                      No bank transactions have been marked as write-offs yet.
+                    </div>
+                  ) : (
+                    <div className="border border-border rounded-2xl p-6">
+                      <ul className="divide-y divide-border">
+                        {data.writeoffs!.map((w) => (
+                          <li key={w.id} className="py-3 flex justify-between gap-4 text-sm">
+                            <span>{w.merchant_name || w.name}<span className="text-muted-foreground"> · {w.txn_date}</span></span>
+                            <span className="font-semibold">{fmt(w.amount)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </section>
               )}
 
@@ -166,7 +179,8 @@ const AccountantView = () => {
                     {(data.notes ?? []).map((n) => (
                       <div key={n.id} className="text-sm">
                         <p className="text-xs text-muted-foreground">{n.note_date}</p>
-                        <p>{n.content}</p>
+                        {n.title && <p className="font-semibold">{n.title}</p>}
+                        <p className="whitespace-pre-wrap">{n.content}</p>
                       </div>
                     ))}
                   </div>

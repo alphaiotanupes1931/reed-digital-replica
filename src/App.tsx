@@ -4,8 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AnimatePresence, MotionConfig } from "framer-motion";
-import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { lazy } from "react";
 import CustomCursor from "./components/CustomCursor";
 import ScrollProgress from "./components/ScrollProgress";
 import RDGMemberPopup from "./components/RDGMemberPopup";
@@ -28,49 +27,41 @@ import CaseStudy from "./pages/CaseStudy";
 import ThankYou from "./pages/ThankYou";
 import InvoicePortal from "./pages/InvoicePortal";
 import InvoiceThankYou from "./pages/InvoiceThankYou";
-import InvoiceAdmin from "./pages/InvoiceAdmin";
 import HomeOfficeLogin from "./pages/HomeOfficeLogin";
-import HomeOffice from "./pages/HomeOffice";
-import HomeOfficeAccountant from "./pages/HomeOfficeAccountant";
 import HomeOfficeWelcome from "./pages/HomeOfficeWelcome";
 import HomeOfficeResetPassword from "./pages/HomeOfficeResetPassword";
 import HomeOfficeOnboarding from "./pages/HomeOfficeOnboarding";
 import HomeOfficeRecoverySetup from "./pages/HomeOfficeRecoverySetup";
 import HomeOfficeForgotPassword from "./pages/HomeOfficeForgotPassword";
-import WorkAssistant from "./pages/WorkAssistant";
-import Accounting from "./pages/Accounting";
 import AccountantView from "./pages/AccountantView";
-import HomeOfficeHelp from "./pages/HomeOfficeHelp";
-import BillsTracker from "./pages/BillsTracker";
-import HomeOfficeProfile from "./pages/HomeOfficeProfile";
-import Taxes from "./pages/Taxes";
-import AppsDashboard from "./pages/AppsDashboard";
 import AppsLogin from "./pages/AppsLogin";
 import AppsResetPassword from "./pages/AppsResetPassword";
 import AppsOnboarding from "./pages/AppsOnboarding";
 
 import AppsLegal from "./pages/AppsLegal";
-import AdminInvoices from "./pages/apps/AdminInvoices";
-import AdminBills from "./pages/apps/AdminBills";
-import AdminTaxes from "./pages/apps/AdminTaxes";
-import ClientPortal from "./pages/apps/ClientPortal";
 
 import Referral from "./pages/Referral";
 import Unsubscribe from "./pages/Unsubscribe";
 import NotFound from "./pages/NotFound";
+import HomeOfficeLayout from "./components/home-office/HomeOfficeLayout";
+import SharedInvoice from "./pages/home-office/SharedInvoice";
+
+const Dashboard = lazy(() => import("./pages/HomeOffice"));
+const Invoices = lazy(() => import("./pages/home-office/Invoices"));
+const InvoiceEditor = lazy(() => import("./pages/home-office/InvoiceEditor"));
+const InvoiceDetail = lazy(() => import("./pages/home-office/InvoiceDetail"));
+const Clients = lazy(() => import("./pages/home-office/Clients"));
+const ClientDetail = lazy(() => import("./pages/home-office/ClientDetail"));
+const Bills = lazy(() => import("./pages/home-office/Bills"));
+const Notes = lazy(() => import("./pages/home-office/Notes"));
+const Planner = lazy(() => import("./pages/home-office/Planner"));
+const Settings = lazy(() => import("./pages/home-office/Settings"));
+const Taxes = lazy(() => import("./pages/Taxes"));
+const Accounting = lazy(() => import("./pages/Accounting"));
+const HomeOfficeAccountant = lazy(() => import("./pages/HomeOfficeAccountant"));
+const HomeOfficeHelp = lazy(() => import("./pages/HomeOfficeHelp"));
 
 const queryClient = new QueryClient();
-
-const AuthSync = () => {
-  useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) sessionStorage.setItem("ho-token", session.access_token);
-      else sessionStorage.removeItem("ho-token");
-    });
-    return () => sub.subscription.unsubscribe();
-  }, []);
-  return null;
-};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -81,7 +72,6 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <AuthSync />
         <RDGMemberPopup />
         <AnimatePresence mode="wait">
           <Routes>
@@ -107,31 +97,46 @@ const App = () => (
             <Route path="/portal/thank-you" element={<InvoiceThankYou />} />
             <Route path="/invoice" element={<Navigate to="/portal" replace />} />
             <Route path="/invoice/thank-you" element={<Navigate to="/portal/thank-you" replace />} />
-            <Route path="/admin" element={<InvoiceAdmin />} />
             <Route path="/home-office/login" element={<HomeOfficeLogin />} />
             <Route path="/home-office/welcome" element={<HomeOfficeWelcome />} />
             <Route path="/home-office/reset-password" element={<HomeOfficeResetPassword />} />
            <Route path="/home-office/forgot-password" element={<HomeOfficeForgotPassword />} />
            <Route path="/home-office/recovery-setup" element={<HomeOfficeRecoverySetup />} />
             <Route path="/home-office/onboarding" element={<HomeOfficeOnboarding />} />
-            <Route path="/home-office" element={<HomeOffice />} />
-            <Route path="/home-office/accountant" element={<HomeOfficeAccountant />} />
-            <Route path="/home-office/work-assistant" element={<WorkAssistant />} />
-            <Route path="/home-office/accounting" element={<Accounting />} />
+            <Route path="/home-office" element={<HomeOfficeLayout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="invoices" element={<Invoices />} />
+              <Route path="invoices/new" element={<InvoiceEditor />} />
+              <Route path="invoices/:id" element={<InvoiceDetail />} />
+              <Route path="invoices/:id/edit" element={<InvoiceEditor />} />
+              <Route path="clients" element={<Clients />} />
+              <Route path="clients/:id" element={<ClientDetail />} />
+              <Route path="bills" element={<Bills />} />
+              <Route path="notes" element={<Notes />} />
+              <Route path="planner" element={<Planner />} />
+              <Route path="taxes" element={<Taxes />} />
+              <Route path="accounting" element={<Accounting />} />
+              <Route path="accountant" element={<HomeOfficeAccountant />} />
+              <Route path="settings" element={<Settings />} />
+              <Route path="help" element={<HomeOfficeHelp />} />
+              <Route path="work-assistant" element={<Navigate to="/home-office/notes" replace />} />
+              <Route path="profile" element={<Navigate to="/home-office/settings" replace />} />
+              <Route path="*" element={<Navigate to="/home-office" replace />} />
+            </Route>
+            {/* Earlier addresses of the same tools */}
+            <Route path="/admin" element={<Navigate to="/home-office/invoices" replace />} />
+            <Route path="/apps" element={<Navigate to="/home-office" replace />} />
+            <Route path="/apps/dashboard" element={<Navigate to="/home-office" replace />} />
+            <Route path="/apps/admin/invoices" element={<Navigate to="/home-office/invoices" replace />} />
+            <Route path="/apps/admin/bills" element={<Navigate to="/home-office/bills" replace />} />
+            <Route path="/apps/admin/taxes" element={<Navigate to="/home-office/taxes" replace />} />
+            <Route path="/apps/client/portal" element={<Navigate to="/portal" replace />} />
+            <Route path="/i/:token" element={<SharedInvoice />} />
             <Route path="/accountant/:token" element={<AccountantView />} />
-            <Route path="/home-office/help" element={<HomeOfficeHelp />} />
-            <Route path="/home-office/bills" element={<BillsTracker />} />
-            <Route path="/home-office/profile" element={<HomeOfficeProfile />} />
-            <Route path="/home-office/taxes" element={<Taxes />} />
-            <Route path="/apps" element={<AppsDashboard />} />
             <Route path="/apps/login" element={<AppsLogin />} />
             <Route path="/apps/reset-password" element={<AppsResetPassword />} />
             <Route path="/apps/onboarding" element={<AppsOnboarding />} />
             <Route path="/apps/legal/:kind" element={<AppsLegal />} />
-            <Route path="/apps/admin/invoices" element={<AdminInvoices />} />
-            <Route path="/apps/admin/bills" element={<AdminBills />} />
-            <Route path="/apps/admin/taxes" element={<AdminTaxes />} />
-            <Route path="/apps/client/portal" element={<ClientPortal />} />
             
             <Route path="/referral" element={<Referral />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

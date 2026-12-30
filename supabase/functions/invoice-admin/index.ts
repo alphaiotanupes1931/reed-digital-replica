@@ -7,22 +7,13 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const ADMIN_PASSWORD = "shell0423";
-
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { action, password, ...data } = await req.json();
-
-    if (password !== ADMIN_PASSWORD) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const { action, ...data } = await req.json();
 
     // Scope all data to the signed-in user via Supabase JWT.
     const authHeader = req.headers.get("Authorization") ?? "";
@@ -455,6 +446,14 @@ serve(async (req) => {
       const stripe = new Stripe(STRIPE_SECRET_KEY, { apiVersion: "2023-10-16" });
 
       const { client_id } = data;
+      const { data: ownedClient } = await supabase
+        .from("clients").select("id").eq("id", client_id).eq("owner_user_id", userId).maybeSingle();
+      if (!ownedClient) {
+        return new Response(JSON.stringify({ error: "Client not found" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       // Pull all invoices for the client (including deactivated) for full history.
       const { data: invs, error: invErr } = await supabase
         .from("invoices")

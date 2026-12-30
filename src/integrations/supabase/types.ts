@@ -199,6 +199,7 @@ export type Database = {
       }
       clients: {
         Row: {
+          address: string | null
           company_name: string
           contract_hidden: boolean
           contract_signed_at: string | null
@@ -208,9 +209,11 @@ export type Database = {
           email: string
           id: string
           maintenance_plan: string | null
+          notes: string | null
           owner_name: string | null
           owner_user_id: string | null
           phases: NonNullable<Json>
+          phone: string | null
           project_build_cost: string | null
           project_estimated_total: string | null
           project_maintenance_cost: string | null
@@ -222,6 +225,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           company_name: string
           contract_hidden?: boolean
           contract_signed_at?: string | null
@@ -231,9 +235,11 @@ export type Database = {
           email: string
           id?: string
           maintenance_plan?: string | null
+          notes?: string | null
           owner_name?: string | null
           owner_user_id?: string | null
           phases?: NonNullable<Json>
+          phone?: string | null
           project_build_cost?: string | null
           project_estimated_total?: string | null
           project_maintenance_cost?: string | null
@@ -244,6 +250,7 @@ export type Database = {
           sow_status?: string
         }
         Update: {
+          address?: string | null
           company_name?: string
           contract_hidden?: boolean
           contract_signed_at?: string | null
@@ -253,9 +260,11 @@ export type Database = {
           email?: string
           id?: string
           maintenance_plan?: string | null
+          notes?: string | null
           owner_name?: string | null
           owner_user_id?: string | null
           phases?: NonNullable<Json>
+          phone?: string | null
           project_build_cost?: string | null
           project_estimated_total?: string | null
           project_maintenance_cost?: string | null
@@ -275,6 +284,9 @@ export type Database = {
           note_date: string
           note_type: string
           owner_user_id: string | null
+          pinned: boolean
+          title: string | null
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -284,6 +296,9 @@ export type Database = {
           note_date?: string
           note_type?: string
           owner_user_id?: string | null
+          pinned?: boolean
+          title?: string | null
+          updated_at?: string
         }
         Update: {
           content?: string
@@ -292,6 +307,9 @@ export type Database = {
           note_date?: string
           note_type?: string
           owner_user_id?: string | null
+          pinned?: boolean
+          title?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -385,14 +403,65 @@ export type Database = {
         }
         Relationships: []
       }
+      entry_payments: {
+        Row: {
+          amount: number
+          bill_id: string | null
+          id: string
+          income_id: string | null
+          month: string
+          owner_user_id: string
+          paid_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          bill_id?: string | null
+          id?: string
+          income_id?: string | null
+          month: string
+          owner_user_id: string
+          paid_at?: string
+        }
+        Update: {
+          amount?: number
+          bill_id?: string | null
+          id?: string
+          income_id?: string | null
+          month?: string
+          owner_user_id?: string
+          paid_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_payments_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "monthly_bills"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entry_payments_income_id_fkey"
+            columns: ["income_id"]
+            isOneToOne: false
+            referencedRelation: "extra_income"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       extra_income: {
         Row: {
           category: string
           created_at: string
+          due_date: string | null
+          ends_on: string | null
+          hidden: boolean
           id: string
+          item_category: string
           notes: string | null
           owner_user_id: string | null
           price: number
+          recurring: boolean
           source: string
           updated_at: string
         }
@@ -400,20 +469,30 @@ export type Database = {
         Insert: {
           category?: string
           created_at?: string
+          due_date?: string | null
+          ends_on?: string | null
+          hidden?: boolean
           id?: string
+          item_category?: string
           notes?: string | null
           owner_user_id?: string | null
           price?: number
+          recurring?: boolean
           source: string
           updated_at?: string
         }
         Update: {
           category?: string
           created_at?: string
+          due_date?: string | null
+          ends_on?: string | null
+          hidden?: boolean
           id?: string
+          item_category?: string
           notes?: string | null
           owner_user_id?: string | null
           price?: number
+          recurring?: boolean
           source?: string
           updated_at?: string
         }
@@ -460,9 +539,13 @@ export type Database = {
           deposit_due_date: string | null
           deposit_paid: boolean
           deposit_required: boolean
+          discount: number
           due_date: string
           hidden_from_client: boolean
           id: string
+          invoice_number: string | null
+          issue_date: string | null
+          line_items: NonNullable<Json>
           message: string | null
           owner_user_id: string | null
           paid_at: string | null
@@ -475,10 +558,13 @@ export type Database = {
           plan_start_date: string | null
           price: number
           service: string
+          share_token: string
           status: Database["public"]["Enums"]["invoice_status"]
           stripe_checkout_session_id: string | null
           stripe_payment_intent_id: string | null
           stripe_subscription_id: string | null
+          tax_excluded: boolean
+          tax_rate: number
           updated_at: string
         }
         ComputedFields: never
@@ -491,9 +577,13 @@ export type Database = {
           deposit_due_date?: string | null
           deposit_paid?: boolean
           deposit_required?: boolean
+          discount?: number
           due_date: string
           hidden_from_client?: boolean
           id?: string
+          invoice_number?: string | null
+          issue_date?: string | null
+          line_items?: NonNullable<Json>
           message?: string | null
           owner_user_id?: string | null
           paid_at?: string | null
@@ -506,10 +596,13 @@ export type Database = {
           plan_start_date?: string | null
           price: number
           service: string
+          share_token?: string
           status?: Database["public"]["Enums"]["invoice_status"]
           stripe_checkout_session_id?: string | null
           stripe_payment_intent_id?: string | null
           stripe_subscription_id?: string | null
+          tax_excluded?: boolean
+          tax_rate?: number
           updated_at?: string
         }
         Update: {
@@ -521,9 +614,13 @@ export type Database = {
           deposit_due_date?: string | null
           deposit_paid?: boolean
           deposit_required?: boolean
+          discount?: number
           due_date?: string
           hidden_from_client?: boolean
           id?: string
+          invoice_number?: string | null
+          issue_date?: string | null
+          line_items?: NonNullable<Json>
           message?: string | null
           owner_user_id?: string | null
           paid_at?: string | null
@@ -536,10 +633,13 @@ export type Database = {
           plan_start_date?: string | null
           price?: number
           service?: string
+          share_token?: string
           status?: Database["public"]["Enums"]["invoice_status"]
           stripe_checkout_session_id?: string | null
           stripe_payment_intent_id?: string | null
           stripe_subscription_id?: string | null
+          tax_excluded?: boolean
+          tax_rate?: number
           updated_at?: string
         }
         Relationships: [
@@ -585,8 +685,11 @@ export type Database = {
       }
       monthly_bills: {
         Row: {
+          category: string
           company_name: string
           created_at: string
+          due_date: string | null
+          ends_on: string | null
           hidden: boolean
           id: string
           makes_money: boolean
@@ -594,14 +697,18 @@ export type Database = {
           notes: string | null
           owner_user_id: string | null
           price: number
+          recurring: boolean
           saves_money: boolean
           saves_time: boolean
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          category?: string
           company_name: string
           created_at?: string
+          due_date?: string | null
+          ends_on?: string | null
           hidden?: boolean
           id?: string
           makes_money?: boolean
@@ -609,13 +716,17 @@ export type Database = {
           notes?: string | null
           owner_user_id?: string | null
           price?: number
+          recurring?: boolean
           saves_money?: boolean
           saves_time?: boolean
           updated_at?: string
         }
         Update: {
+          category?: string
           company_name?: string
           created_at?: string
+          due_date?: string | null
+          ends_on?: string | null
           hidden?: boolean
           id?: string
           makes_money?: boolean
@@ -623,6 +734,7 @@ export type Database = {
           notes?: string | null
           owner_user_id?: string | null
           price?: number
+          recurring?: boolean
           saves_money?: boolean
           saves_time?: boolean
           updated_at?: string
@@ -666,6 +778,43 @@ export type Database = {
         }
         Relationships: []
       }
+      planner_tasks: {
+        Row: {
+          completed: boolean
+          completed_at: string | null
+          created_at: string
+          id: string
+          owner_user_id: string
+          task_date: string
+          task_time: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          owner_user_id: string
+          task_date: string
+          task_time?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          owner_user_id?: string
+          task_date?: string
+          task_time?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
@@ -673,14 +822,19 @@ export type Database = {
           accountant_id: string | null
           accountant_name: string | null
           birthdate: string | null
+          business_address: string | null
+          business_email: string | null
           business_id: string | null
           business_name: string | null
+          business_phone: string | null
           cashapp_handle: string | null
           created_at: string
           full_name: string | null
           id: string
           last_accountant_notified_at: string | null
           linked_accountant_id: string | null
+          logo_url: string | null
+          monthly_income_goal: number | null
           onboarded: boolean
           payment_methods: string[]
           phone: string | null
@@ -711,14 +865,19 @@ export type Database = {
           accountant_id?: string | null
           accountant_name?: string | null
           birthdate?: string | null
+          business_address?: string | null
+          business_email?: string | null
           business_id?: string | null
           business_name?: string | null
+          business_phone?: string | null
           cashapp_handle?: string | null
           created_at?: string
           full_name?: string | null
           id?: string
           last_accountant_notified_at?: string | null
           linked_accountant_id?: string | null
+          logo_url?: string | null
+          monthly_income_goal?: number | null
           onboarded?: boolean
           payment_methods?: string[]
           phone?: string | null
@@ -748,14 +907,19 @@ export type Database = {
           accountant_id?: string | null
           accountant_name?: string | null
           birthdate?: string | null
+          business_address?: string | null
+          business_email?: string | null
           business_id?: string | null
           business_name?: string | null
+          business_phone?: string | null
           cashapp_handle?: string | null
           created_at?: string
           full_name?: string | null
           id?: string
           last_accountant_notified_at?: string | null
           linked_accountant_id?: string | null
+          logo_url?: string | null
+          monthly_income_goal?: number | null
           onboarded?: boolean
           payment_methods?: string[]
           phone?: string | null
@@ -1116,6 +1280,20 @@ export type Database = {
           owner_name: string
         }[]
       }
+      get_portal_invoices: {
+        Args: { p_email: string; p_owner: string }
+        Returns: Json
+      }
+      get_shared_invoice: { Args: { p_token: string }; Returns: Json }
+      invoice_business: { Args: { _owner: string }; Returns: Json }
+      linked_profile_names: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          business_name: string
+          full_name: string
+          user_id: string
+        }[]
+      }
       list_businesses: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1158,6 +1336,7 @@ export type Database = {
           read_ct: number
         }[]
       }
+      sync_invoice_income: { Args: { _tz?: string }; Returns: undefined }
     }
     Enums: {
       account_type: "owner" | "accountant"

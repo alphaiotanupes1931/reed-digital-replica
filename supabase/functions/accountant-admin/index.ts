@@ -84,13 +84,14 @@ serve(async (req) => {
     }
 
     if (action === "update_settings") {
-      const { published, show_bills, show_invoices, show_writeoffs, show_notes } = data;
+      const { published, show_bills, show_invoices, show_writeoffs, show_notes, show_taxes } = data;
       const updates: Record<string, unknown> = {};
       if (published !== undefined) updates.published = !!published;
       if (show_bills !== undefined) updates.show_bills = !!show_bills;
       if (show_invoices !== undefined) updates.show_invoices = !!show_invoices;
       if (show_writeoffs !== undefined) updates.show_writeoffs = !!show_writeoffs;
       if (show_notes !== undefined) updates.show_notes = !!show_notes;
+      if (show_taxes !== undefined) updates.show_taxes = !!show_taxes;
       // upsert
       const { data: existing } = await supabase
         .from("accountant_settings")

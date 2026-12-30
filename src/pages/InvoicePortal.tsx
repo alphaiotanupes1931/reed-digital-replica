@@ -7,11 +7,18 @@ import { supabase } from"@/integrations/supabase/client";
 import { toast } from"@/hooks/use-toast";
 import { useSearchParams, Link } from"react-router-dom";
 import logo from"@/assets/rdg-header-logo.png";
-import { printInvoice, printReceipt } from"@/lib/printReceipt";
+import { BusinessDetails, printInvoice, printReceipt } from"@/lib/printReceipt";
+import { formatMoney, itemsOf, lineTotal } from"@/lib/home-office";
 
 
 interface Invoice {
   id: string;
+  invoice_number?: string | null;
+  line_items?: unknown;
+  discount?: number | null;
+  tax_rate?: number | null;
+  issue_date?: string | null;
+  paid_at?: string | null;
   service: string;
   price: number;
   due_date: string;
@@ -38,10 +45,14 @@ const InvoiceDetailsCard = ({
   invoice,
   clientName,
   clientEmail,
+  clientAddress,
+  business,
 }: {
   invoice: Invoice;
   clientName: string;
   clientEmail: string;
+  clientAddress: string | null;
+  business: BusinessDetails | null;
 }) => {
   const isPaid = invoice.status ==="paid";
   const depositPending = invoice.deposit_required && !invoice.deposit_paid && !isPaid;
@@ -59,27 +70,27 @@ const InvoiceDetailsCard = ({
       <div className="border-b-2 border-foreground p-6 flex items-start justify-between">
         <div className="flex items-center gap-3">
           <img src={logo} alt="RDG" className="h-6" />
-          <span className="text-xs text-foreground uppercase tracking-widest">Invoice</span>
+          <span className="text-xs text-foreground uppercase tracking-widest">Invoice{invoice.invoice_number ? ` ${invoice.invoice_number}` :""}</span>
         </div>
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
-              const ok = printInvoice({ invoice, clientName, clientEmail });
+              const ok = printInvoice({ invoice, clientName, clientEmail, clientAddress, business });
               if (!ok) toast({ title: "Pop-up blocked", description: "Allow pop-ups to save your invoice as a PDF.", variant: "destructive" });
             }}
             className="text-[10px] uppercase tracking-widest border border-border rounded-full px-3 py-1.5 hover:border-foreground transition-colors"
           >
             Invoice
           </button>
-          <button
+          {isPaid && <button
             onClick={() => {
-              const ok = printReceipt({ invoice, clientName, clientEmail });
+              const ok = printReceipt({ invoice, clientName, clientEmail, clientAddress, business });
               if (!ok) toast({ title: "Pop-up blocked", description: "Allow pop-ups to print your receipt.", variant: "destructive" });
             }}
             className="text-[10px] uppercase tracking-widest border border-border rounded-full px-3 py-1.5 hover:border-foreground transition-colors"
           >
             Receipt
-          </button>
+          </button>}
           {isPaid ? (
             <span className="text-xl font-black uppercase tracking-widest text-emerald-500 border-2 border-emerald-500 px-3 py-1">
               PAID
@@ -102,13 +113,19 @@ const InvoiceDetailsCard = ({
         </div>
         <div>
           <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">From</p>
-          <p className="text-lg font-bold text-foreground">Reed Digital Group</p>
-          <p className="text-sm text-foreground">treed@reeddigitalgroup.com</p>
+          <p className="text-lg font-bold text-foreground">{business?.name ||"Reed Digital Group"}</p>
+          <p className="text-sm text-foreground">{business?.email ||"treed@reeddigitalgroup.com"}</p>
         </div>
       </div>
 
       {/* Line items */}
       <div className="p-6">
+        {Array.isArray(invoice.line_items) && invoice.line_items.length > 0 && itemsOf(invoice).map((item, i) => (
+          <div key={i} className="flex justify-between items-center gap-4 py-2 text-sm text-muted-foreground">
+            <span>{item.description}{item.quantity !== 1 ? ` × ${item.quantity}` :""}</span>
+            <span>{formatMoney(lineTotal(item))}</span>
+          </div>
+        ))}
         <div className="flex justify-between items-center py-2 border-b border-border">
           <span className="text-sm text-foreground">
             {invoice.service}
@@ -360,6 +377,8 @@ const InvoiceDocument = ({
   invoice,
   clientName,
   clientEmail,
+  clientAddress,
+  business,
   onPay,
   onPayMonthly,
   payingId,
@@ -369,6 +388,8 @@ const InvoiceDocument = ({
   invoice: Invoice;
   clientName: string;
   clientEmail: string;
+  clientAddress: string | null;
+  business: BusinessDetails | null;
   onPay: (inv: Invoice, deposit: boolean) => void;
   onPayMonthly: (inv: Invoice) => void;
   payingId: string | null;
@@ -381,6 +402,8 @@ const InvoiceDocument = ({
         invoice={invoice}
         clientName={clientName}
         clientEmail={clientEmail}
+        clientAddress={clientAddress}
+        business={business}
       />
       <PaymentOptions
         invoice={invoice}
@@ -398,6 +421,9 @@ const InvoicePortal = () => {
   const [email, setEmail] = useState(() => localStorage.getItem("portal-email") ||"");
   const [clientName, setClientName] = useState("");
   const [clientEmail, setClientEmail] = useState("");
+  const [clientId, setClientId] = useState<string | null>(null);
+  const [clientAddress, setClientAddress] = useState<string | null>(null);
+  const [business, setBusiness] = useState<BusinessDetails | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(false);
   const [payingId, setPayingId] = useState<string | null>(null);
@@ -484,15 +510,17 @@ const InvoicePortal = () => {
     } else {
       setContract(null);
     }
-    const { data: invData } = await supabase
-      .from("invoices")
-      .select("*")
-      .eq("client_id", clientData.id)
-      .eq("deactivated", false)
-      .in("status", ["approved","sent","paid"])
-      .order("created_at", { ascending: false });
-
-    setInvoices((invData as unknown as Invoice[]) || []);
+    const { data: portal, error: portalError } = await supabase
+      .rpc("get_portal_invoices", { p_email: addr, p_owner: biz.user_id });
+    if (portalError) {
+      toast({ title:"Your invoices couldn't be loaded", description:"Please try again in a moment.", variant:"destructive" });
+      return false;
+    }
+    const result = portal as unknown as { business: BusinessDetails; client: { address: string | null }; invoices: Invoice[] } | null;
+    setClientId(clientData.id);
+    setBusiness(result ? { ...result.business, address: result.business.address || "Brandywine, Maryland\nUnited States", email: result.business.email || "treed@reeddigitalgroup.com" } : null);
+    setClientAddress(result?.client.address ?? null);
+    setInvoices(result?.invoices ?? []);
     setLoggedIn(true);
     return true;
   };
@@ -554,7 +582,7 @@ const InvoicePortal = () => {
     setSigning(true);
     try {
       const res = await supabase.functions.invoke("sow-response", {
-        body: { email: clientEmail, action:"sign_contract", signed_name: name },
+        body: { email: clientEmail, client_id: clientId, action:"sign_contract", signed_name: name },
       });
       if (res.error) throw res.error;
       toast({ title:"Contract signed", description:"Thank you." });
@@ -814,6 +842,8 @@ const InvoicePortal = () => {
                           invoice={inv}
                           clientName={clientName}
                           clientEmail={clientEmail}
+                          clientAddress={clientAddress}
+                          business={business}
                           onPay={handlePay}
                           onPayMonthly={handlePayMonthly}
                           payingId={payingId}

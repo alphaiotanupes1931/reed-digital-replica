@@ -66,7 +66,10 @@ export default {
         brand: {
           DEFAULT: "hsl(var(--brand))",
           foreground: "hsl(var(--brand-foreground))",
+          ink: "hsl(var(--brand-ink))",
         },
+        success: "hsl(var(--success))",
+        warning: "hsl(var(--warning))",
       },
       fontFamily: {
         sans: ["Figtree", "system-ui", "sans-serif"],
@@ -79,6 +82,10 @@ export default {
         "display": ["2.5rem", { lineHeight: "1.15", letterSpacing: "-0.01em" }],
         "display-sm": ["2rem", { lineHeight: "1.2", letterSpacing: "0" }],
         "bg-text": ["15vw", { lineHeight: "1", letterSpacing: "0.05em" }],
+      },
+      boxShadow: {
+        panel: "var(--shadow-panel)",
+        float: "var(--shadow-float)",
       },
       borderRadius: {
         lg: "var(--radius)",

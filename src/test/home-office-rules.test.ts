@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  BudgetEntry, invoiceBalance, invoiceStatus, invoiceTotals, monthSummary, parseDate, processingFee, appliesToMonth, dueInMonth, todayISO, toISODate,
+} from "@/lib/home-office";
+
+const entry = (over: Partial<BudgetEntry>): BudgetEntry => ({
+  id: "a", kind: "bill", name: "Rent", amount: 100, category: "Other", notes: null, due_date: "2026-01-31",
+  recurring: true, ends_on: null, hidden: false, created_at: "2026-01-10T12:00:00Z", ...over,
+});
+
+afterEach(() => vi.useRealTimers());
+
+describe("Home Office rules", () => {
+  it("adds up line items, then takes off the discount, then adds tax", () => {
+    const items = [{ description: "Design", quantity: 3, unit_price: 19.99 }, { description: "Hosting", quantity: 1.5, unit_price: 10 }];
+    expect(invoiceTotals(items, 4.97, 6)).toEqual({ subtotal: 74.97, discount: 4.97, tax: 4.2, total: 74.2 });
+  });
+
+  it("never lets a discount push a total below zero", () => {
+    expect(invoiceTotals([{ description: "x", quantity: 1, unit_price: 50 }], 80, 10).total).toBe(0);
+  });
+
+  it("marks a sent invoice overdue only after its due date", () => {
+    const inv = { service: "Site", price: 500, status: "sent", due_date: "2026-12-30" };
+    expect(invoiceStatus(inv, "2026-12-30")).toBe("sent");
+    expect(invoiceStatus(inv, "2026-12-31")).toBe("overdue");
+    expect(invoiceStatus({ ...inv, status: "paid" }, "2026-12-31")).toBe("paid");
+    expect(invoiceStatus({ ...inv, status: "draft" }, "2026-12-31")).toBe("draft");
+  });
+
+  it("counts only what is still owed as outstanding", () => {
+    const inv = { service: "Site", price: 500, status: "sent", deposit_required: true, deposit_amount: 200, deposit_paid: true };
+    expect(invoiceBalance(inv)).toBe(300);
+    expect(invoiceBalance({ ...inv, status: "draft" })).toBe(0);
+    expect(invoiceBalance({ ...inv, status: "paid" })).toBe(0);
+  });
+
+  it("charges the 2.9% + $1.30 card fee", () => {
+    expect(processingFee(500)).toBe(15.8);
+  });
+
+  it("subtracts bills and business expenses from income and leaves hidden entries out", () => {
+    const entries = [
+      entry({ id: "i", kind: "income", amount: 6350 }),
+      entry({ id: "b", amount: 4650 }),
+      entry({ id: "e", kind: "expense", amount: 200 }),
+      entry({ id: "h", amount: 999, hidden: true }),
+    ];
+    const paid = [{ id: "p", bill_id: "b", income_id: null, month: "2026-03-01", amount: 4600 }];
+    expect(monthSummary(entries, paid, "2026-03")).toMatchObject({ income: 6350, spending: 4800, balance: 1550, toPay: 200, toReceive: 6350 });
+    expect(monthSummary(entries, paid, "2026-04")).toMatchObject({ spending: 4850, balance: 1500, toPay: 4850 });
+  });
+
+  it("shows repeating entries from their first month to their last, and one-off entries once", () => {
+    const repeating = entry({ ends_on: "2026-03-31" });
+    expect(["2025-12", "2026-01", "2026-03", "2026-04"].map((m) => appliesToMonth(repeating, m))).toEqual([false, true, true, false]);
+    expect(dueInMonth(repeating, "2026-02")).toBe("2026-02-28");
+    expect(appliesToMonth(entry({ recurring: false }), "2026-02")).toBe(false);
+  });
+
+  it("keeps calendar dates on the local day", () => {
+    expect(toISODate(parseDate("2026-12-30"))).toBe("2026-12-30");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 30, 22, 30));
+    expect(todayISO()).toBe("2026-12-30");
+  });
+});

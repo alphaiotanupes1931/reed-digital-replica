@@ -1,0 +1,60 @@
+import { FormEvent, useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Client, must, useAccount, useSave } from "@/hooks/use-home-office";
+import { isEmail } from "@/lib/home-office";
+import { areaCls, Field, FormDialog, inputCls } from "@/components/home-office/ui";
+import { Button } from "@/components/ui/button";
+
+const BLANK = { company_name: "", owner_name: "", email: "", phone: "", address: "", notes: "" };
+
+export default function ClientDialog({ open, onOpenChange, client, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; client?: Client; onSaved?: (id: string) => void }) {
+  const { userId } = useAccount();
+  const [form, setForm] = useState(BLANK);
+  const [errors, setErrors] = useState<Partial<typeof BLANK>>({});
+  useEffect(() => {
+    if (!open) return;
+    setErrors({});
+    setForm(client ? {
+      company_name: client.company_name, owner_name: client.owner_name ?? "", email: client.email, phone: client.phone ?? "", address: client.address ?? "", notes: client.notes ?? "",
+    } : BLANK);
+  }, [open, client]);
+
+  const save = useSave(async () => {
+    const values = {
+      company_name: form.company_name.trim(), owner_name: form.owner_name.trim() || null, email: form.email.trim().toLowerCase(),
+      phone: form.phone.trim() || null, address: form.address.trim() || null, notes: form.notes.trim() || null,
+    };
+    const row = client
+      ? await must(supabase.from("clients").update(values).eq("id", client.id).eq("owner_user_id", userId).select("id").single())
+      : await must(supabase.from("clients").insert({ ...values, owner_user_id: userId }).select("id").single());
+    return row!.id;
+  }, { success: client ? "Client updated" : "Client added", onSuccess: (id) => { onOpenChange(false); onSaved?.(id); } });
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const next: Partial<typeof BLANK> = {};
+    if (!form.company_name.trim()) next.company_name = "Enter the client or business name.";
+    if (!isEmail(form.email)) next.email = "Enter a valid email address.";
+    setErrors(next);
+    if (!Object.keys(next).length) save.mutate();
+  };
+  const bind = (key: keyof typeof BLANK) => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value })) });
+
+  return (
+    <FormDialog open={open} onOpenChange={onOpenChange} title={client ? "Edit client" : "Add a client"} description="These details appear on the client's invoices.">
+      <form onSubmit={submit} noValidate className="mt-2 grid gap-4 sm:grid-cols-2">
+        <Field label="Client or business name" error={errors.company_name} className="sm:col-span-2">{(p) => <input {...p} {...bind("company_name")} maxLength={120} className={inputCls} autoFocus />}</Field>
+        <Field label="Contact name" optional>{(p) => <input {...p} {...bind("owner_name")} maxLength={120} className={inputCls} />}</Field>
+        <Field label="Phone" optional>{(p) => <input {...p} {...bind("phone")} type="tel" maxLength={40} className={inputCls} />}</Field>
+        <Field label="Email" error={errors.email} hint="The client uses this address to find their invoices." className="sm:col-span-2">{(p) => <input {...p} {...bind("email")} type="email" maxLength={255} className={inputCls} />}</Field>
+        <Field label="Address" optional className="sm:col-span-2">{(p) => <textarea {...p} {...bind("address")} rows={2} maxLength={400} className={areaCls} />}</Field>
+        <Field label="Private notes" optional hint="Only you can see these." className="sm:col-span-2">{(p) => <textarea {...p} {...bind("notes")} rows={2} maxLength={4000} className={areaCls} />}</Field>
+        <div className="flex justify-end gap-2 sm:col-span-2">
+          <Button type="button" variant="quiet" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="submit" variant="ink" disabled={save.isPending}>{save.isPending ? "Saving…" : client ? "Save changes" : "Add client"}</Button>
+        </div>
+      </form>
+    </FormDialog>
+  );
+}

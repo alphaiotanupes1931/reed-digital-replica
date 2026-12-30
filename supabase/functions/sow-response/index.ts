@@ -16,7 +16,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { email, action, message, status, comment_index, maintenance_plan, signed_name } = await req.json();
+    const { email, action, message, status, comment_index, maintenance_plan, signed_name, client_id } = await req.json();
     if (!email) throw new Error("Email required");
 
     const supabase = createClient(
@@ -24,8 +24,10 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const { data: client, error: cErr } = await supabase
-      .from("clients").select("*").eq("email", email).maybeSingle();
+    // The same person can be a client of more than one business, so the id picks the record.
+    let lookup = supabase.from("clients").select("*").eq("email", String(email).toLowerCase().trim());
+    if (client_id) lookup = lookup.eq("id", client_id);
+    const { data: client, error: cErr } = await lookup.maybeSingle();
     if (cErr) throw cErr;
     if (!client) throw new Error("Client not found");
 

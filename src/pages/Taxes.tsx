@@ -1,705 +1,381 @@
-import { useEffect, useMemo, useState } from"react";
-import { useNavigate } from"react-router-dom";
-import BackLink from"@/components/BackLink";
-import { motion } from"framer-motion";
-import { supabase } from"@/integrations/supabase/client";
-import Header from"@/components/Header";
-import Footer from"@/components/Footer";
-import { toast } from"sonner";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { callFunction, fetchAll, must, useAccount, useInvoices, useSave } from "@/hooks/use-home-office";
+import { billedAmount, formatDate, formatMoney, formatMonth, friendlyError, daysInMonth, addMonths, sumMoney, todayISO, toISODate } from "@/lib/home-office";
+import { Choice, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stat, Stepper, useConfirm } from "@/components/home-office/ui";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 
-type IncomeRow = { id: string; entry_date: string; source: string; amount: number; notes: string | null; invoice_id: string | null; date_precision:"day" |"month" };
-type W2DocRow = { id: string; year: number; employer: string; file_path: string; file_name: string; mime_type: string | null; size_bytes: number | null; notes: string | null; created_at: string };
-type ExpenseRow = { id: string; entry_date: string; category: string; description: string; amount: number; receipt_note: string | null };
-type MileageRow = { id: string; entry_date: string; purpose: string; miles: number; gas_amount: number; vehicle: string | null };
-type ReminderRow = { id: string; title: string; amount: number; due_date: string | null; paid: boolean; notes: string | null };
-type InvoiceRow = { id: string; service: string; price: number; status: string; due_date: string; paid_at: string | null; client_id: string };
+type Income = Tables<"tax_income_entries">;
+type Expense = Tables<"tax_expenses">;
+type Mileage = Tables<"tax_mileage_entries">;
+type Reminder = Tables<"tax_reminders">;
+type W2 = Tables<"tax_w2_documents">;
+type TableName = "tax_income_entries" | "tax_expenses" | "tax_mileage_entries" | "tax_reminders";
 
-const EXPENSE_CATEGORIES = ["Equipment","Software","Office","Meals","Travel","Utilities","Marketing","Other"];
-const TABS = ["Income","W-2 Forms","Expenses","Mileage","Reminders","Calendar"] as const;
-type Tab = typeof TABS[number];
+/** IRS standard business mileage rates, dollars per mile. */
+const MILEAGE_RATE: Record<string, number> = { "2024": 0.67, "2025": 0.7, "2026": 0.725 };
+const LATEST_RATE = 0.725;
+const TABS = ["Income", "Expenses", "Mileage", "W-2 forms", "Reminders", "Calendar"] as const;
+type Tab = (typeof TABS)[number];
+const EXPENSE_CATEGORIES = ["Equipment", "Software", "Office", "Meals", "Travel", "Utilities", "Marketing", "Other"];
 
-const fmt = (n: number) => `$${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const todayISO = () => new Date().toISOString().slice(0, 10);
-const todayMonthISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,"0")}-01`; };
-const monthLabel = (iso: string) => { const [y, m] = iso.split("-").map(Number); return new Date(y, (m || 1) - 1, 1).toLocaleString(undefined, { month:"long", year:"numeric" }); };
-const formatEntryDate = (iso: string, precision:"day" |"month") => precision ==="month" ? monthLabel(iso) : iso;
-const yearStart = () => `${new Date().getFullYear()}-01-01`;
-const yearEnd = () => `${new Date().getFullYear()}-12-31`;
+function useTaxData() {
+  const { userId } = useAccount();
+  return useQuery({
+    queryKey: ["ho", userId, "taxes"],
+    queryFn: async () => {
+      await must(supabase.rpc("sync_invoice_income", { _tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York" }));
+      const all = <T,>(table: TableName | "tax_w2_documents", order: string, ascending = false) =>
+        fetchAll<T>((a, b) => supabase.from(table).select("*", { count: "exact" }).eq("owner_user_id", userId).order(order as "id", { ascending }).order("id").range(a, b) as never);
+      const [income, expenses, mileage, reminders, w2] = await Promise.all([
+        all<Income>("tax_income_entries", "entry_date"), all<Expense>("tax_expenses", "entry_date"), all<Mileage>("tax_mileage_entries", "entry_date"),
+        all<Reminder>("tax_reminders", "due_date", true), all<W2>("tax_w2_documents", "year"),
+      ]);
+      return { income, expenses, mileage, reminders, w2 };
+    },
+  });
+}
 
 export default function Taxes() {
-  const navigate = useNavigate();
-  const [userId, setUserId] = useState<string>("");
-  const [profile, setProfile] = useState<{ full_name: string | null; business_name: string | null; accountant_email: string | null; accountant_name: string | null; last_accountant_notified_at: string | null; stripe_income_choice: string | null; stripe_income_key: string | null; linked_accountant_id: string | null } | null>(null);
-  const [linkedAcctName, setLinkedAcctName] = useState<string>("");
-  const [linkStatus, setLinkStatus] = useState<string>("");
-  const [income, setIncome] = useState<IncomeRow[]>([]);
-  const [w2Docs, setW2Docs] = useState<W2DocRow[]>([]);
-  const [expenses, setExpenses] = useState<ExpenseRow[]>([]);
-  const [mileage, setMileage] = useState<MileageRow[]>([]);
-  const [reminders, setReminders] = useState<ReminderRow[]>([]);
-  const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
+  const { userId, profile } = useAccount();
+  const qc = useQueryClient();
+  const data = useTaxData();
+  const invoices = useInvoices();
+  const thisYear = todayISO().slice(0, 4);
+  const [year, setYear] = useState(thisYear);
   const [tab, setTab] = useState<Tab>("Income");
-  const [loading, setLoading] = useState(true);
-  const [showAccountantModal, setShowAccountantModal] = useState(false);
-  const [accountantIdInput, setAccountantIdInput] = useState("");
-  const [showStripeModal, setShowStripeModal] = useState(false);
-  const [stripeKeyInput, setStripeKeyInput] = useState("");
-  const [savingStripe, setSavingStripe] = useState(false);
+  const [stripeOpen, setStripeOpen] = useState(false);
 
+  const pulled = useRef(false);
+  const usesStripe = profile?.stripe_income_choice === "stripe";
+  const [pullError, setPullError] = useState("");
   useEffect(() => {
-    (async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) { navigate("/home-office/login"); return; }
-      setUserId(auth.user.id);
-      await Promise.all([loadProfile(auth.user.id), loadAll(auth.user.id)]);
-      setLoading(false);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!usesStripe || pulled.current) return;
+    pulled.current = true;
+    callFunction<{ inserted?: number }>("stripe-income-pull")
+      .then((r) => { if (r.inserted) qc.invalidateQueries({ queryKey: ["ho", userId, "taxes"] }); })
+      .catch((e) => setPullError(friendlyError(e)));
+  }, [usesStripe, qc, userId]);
 
-  const loadProfile = async (uid: string) => {
-    const { data } = await supabase.from("profiles").select("full_name, business_name, accountant_email, accountant_name, last_accountant_notified_at, stripe_income_choice, stripe_income_key, linked_accountant_id").eq("user_id", uid).maybeSingle();
-    if (data) {
-      setProfile(data as any);
-      const linkedId = (data as any).linked_accountant_id as string | null;
-      if (linkedId) {
-        const [{ data: link }, { data: acct }] = await Promise.all([
-          supabase.from("accountant_clients").select("status").eq("accountant_user_id", linkedId).eq("client_user_id", uid).maybeSingle(),
-          supabase.from("profiles").select("full_name, business_name").eq("user_id", linkedId).maybeSingle(),
-        ]);
-        setLinkStatus(link?.status ||"");
-        setLinkedAcctName((acct as any)?.business_name || (acct as any)?.full_name ||"Accountant");
-      }
-      // Trigger automatic Stripe income pull if connected
-      if ((data as any).stripe_income_choice ==="stripe" && (data as any).stripe_income_key) {
-        supabase.functions.invoke("stripe-income-pull").then(() => loadAll(uid));
-      }
-      // Tax-season notification (April 1–April 15 window, once per year per user)
-      maybeQueueTaxSeasonNotice(uid);
-    }
-  };
-
-  const maybeQueueTaxSeasonNotice = async (uid: string) => {
-    const now = new Date();
-    const year = now.getFullYear();
-    // Deadline April 15. Notify starting April 8 (1 week prior).
-    const deadline = new Date(year, 3, 15);
-    const windowStart = new Date(year, 3, 8);
-    if (now < windowStart || now > deadline) return;
-    const { data: prof } = await supabase.from("profiles").select("tax_season_notified_year").eq("user_id", uid).maybeSingle();
-    if ((prof as any)?.tax_season_notified_year === year) return;
-    await supabase.from("system_notifications").insert({
-      user_id: uid,
-      kind:"tax_season",
-      title: `Tax season starts ${deadline.toLocaleDateString(undefined, { month:"long", day:"numeric" })}`,
-      body: `You have one week. Make sure your income, expenses and W-2 forms are up to date.`,
-      cta_url:"/home-office/taxes",
-    } as any);
-    await supabase.from("profiles").update({ tax_season_notified_year: year } as any).eq("user_id", uid);
-  };
-
-  const loadAll = async (uid: string) => {
-    const [i, w, e, m, r, inv] = await Promise.all([
-      supabase.from("tax_income_entries").select("*").eq("owner_user_id", uid).order("entry_date", { ascending: false }),
-      supabase.from("tax_w2_documents").select("*").eq("owner_user_id", uid).order("year", { ascending: false }),
-      supabase.from("tax_expenses").select("*").eq("owner_user_id", uid).order("entry_date", { ascending: false }),
-      supabase.from("tax_mileage_entries").select("*").eq("owner_user_id", uid).order("entry_date", { ascending: false }),
-      supabase.from("tax_reminders").select("*").eq("owner_user_id", uid).order("due_date", { ascending: true }),
-      supabase.from("invoices").select("id, service, price, status, due_date, paid_at, client_id").eq("owner_user_id", uid),
-    ]);
-    if (i.data) setIncome(i.data as any);
-    if (w.data) setW2Docs(w.data as any);
-    if (e.data) setExpenses(e.data as any);
-    if (m.data) setMileage(m.data as any);
-    if (r.data) setReminders(r.data as any);
-    if (inv.data) {
-      setInvoices(inv.data as any);
-      // Auto-import any newly paid invoices that haven't been pulled yet
-      const importedIds = new Set((i.data as any[] | null)?.map((r) => r.invoice_id).filter(Boolean) ?? []);
-      const newPaid = (inv.data as any[]).filter((p) => p.status ==="paid" && !importedIds.has(p.id));
-      if (newPaid.length > 0) {
-        const rows = newPaid.map((p) => ({
-          owner_user_id: uid,
-          entry_date: (p.paid_at || p.due_date || todayISO()).slice(0, 10),
-          date_precision:"day",
-          source: `Invoice: ${p.service}`,
-          amount: Number(p.price),
-          invoice_id: p.id,
-        }));
-        await supabase.from("tax_income_entries").insert(rows as any);
-        const { data: refreshed } = await supabase.from("tax_income_entries").select("*").eq("owner_user_id", uid).order("entry_date", { ascending: false });
-        if (refreshed) setIncome(refreshed as any);
+  const choose = useSave(async ({ choice, key }: { choice: "stripe" | "manual"; key?: string }) => {
+    await must(supabase.from("profiles").update({
+      stripe_income_choice: choice, stripe_income_key: choice === "stripe" ? key : null,
+      stripe_income_connected_at: choice === "stripe" ? new Date().toISOString() : null, stripe_income_last_synced_at: null,
+    }).eq("user_id", userId).select("user_id").single());
+    if (choice === "stripe") {
+      try { await callFunction("stripe-income-pull"); } catch (e) {
+        await must(supabase.from("profiles").update({ stripe_income_choice: null, stripe_income_key: null, stripe_income_connected_at: null }).eq("user_id", userId).select("user_id").single());
+        throw e;
       }
     }
-  };
+    await qc.invalidateQueries({ queryKey: ["account"] });
+  }, { success: (v) => (v.choice === "stripe" ? "Stripe connected" : "You'll add income yourself"), onSuccess: () => { setPullError(""); setStripeOpen(false); } });
 
-  const totals = useMemo(() => {
-    const inYear = (d: string | null) => !!d && d >= yearStart() && d <= yearEnd();
-    const bizIncome = income.filter(i => inYear(i.entry_date)).reduce((s, i) => s + Number(i.amount), 0);
-    const w2Count = w2Docs.filter(w => w.year === new Date().getFullYear()).length;
-    const exp = expenses.filter(e => inYear(e.entry_date)).reduce((s, e) => s + Number(e.amount), 0);
-    const miles = mileage.filter(m => inYear(m.entry_date)).reduce((s, m) => s + Number(m.miles), 0);
-    const gas = mileage.filter(m => inYear(m.entry_date)).reduce((s, m) => s + Number(m.gas_amount), 0);
-    const deductible = exp + miles * 0.67;
-    return { bizIncome, w2Count, exp, miles, gas, deductible };
-  }, [income, w2Docs, expenses, mileage]);
-
-  const saveAccountantById = async () => {
-    const code = accountantIdInput.trim();
-    if (!code) return;
-    const { error } = await supabase.rpc("connect_accountant_by_id" as any, { _accountant_id: code } as any);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Request sent to your accountant.");
-    setAccountantIdInput("");
-    setShowAccountantModal(false);
-    await loadProfile(userId);
-  };
-
-  const notifyAccountant = async () => {
-    if (!profile?.linked_accountant_id || linkStatus !=="active") {
-      setShowAccountantModal(true);
-      return;
-    }
-    const { error } = await supabase.rpc("notify_my_accountant" as any, { _message: `YTD: income ${fmt(totals.bizIncome)} · expenses ${fmt(totals.exp)} · ${totals.miles.toFixed(0)} mi · ${totals.w2Count} W-2 on file.` } as any);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Accountant notified.");
-    await supabase.from("profiles").update({ last_accountant_notified_at: new Date().toISOString() } as any).eq("user_id", userId);
-    await loadProfile(userId);
-  };
-
-  const saveStripeChoice = async (choice:"stripe" |"manual", key?: string) => {
-    setSavingStripe(true);
-    try {
-      const updates: any = { stripe_income_choice: choice };
-      if (choice ==="stripe") {
-        if (!key || !key.startsWith("sk_")) { toast.error("That doesn't look like a Stripe secret key (starts with sk_)"); return; }
-        updates.stripe_income_key = key;
-        updates.stripe_income_connected_at = new Date().toISOString();
-      } else {
-        updates.stripe_income_key = null;
-      }
-      const { error } = await supabase.from("profiles").update(updates).eq("user_id", userId);
-      if (error) throw error;
-      toast.success(choice ==="stripe" ?"Stripe connected. Pulling charges…" :"Got it — Zelle/Cash App entered manually.");
-      setShowStripeModal(false);
-      setStripeKeyInput("");
-      await loadProfile(userId);
-      if (choice ==="stripe") {
-        await supabase.functions.invoke("stripe-income-pull");
-        await loadAll(userId);
-      }
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setSavingStripe(false);
-    }
-  };
-
-  if (loading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted-foreground">Loading…</div>;
-  }
+  const d = data.data;
+  const inYear = <T extends { entry_date: string }>(rows: T[] = []) => rows.filter((r) => r.entry_date.startsWith(year));
+  const income = inYear(d?.income), expenses = inYear(d?.expenses), mileage = inYear(d?.mileage);
+  const reminders = (d?.reminders ?? []).filter((r) => !r.due_date || r.due_date.startsWith(year));
+  const w2 = (d?.w2 ?? []).filter((w) => String(w.year) === year);
+  const rate = MILEAGE_RATE[year] ?? LATEST_RATE;
+  const miles = mileage.reduce((s, m) => s + Number(m.miles), 0);
+  const spent = sumMoney(expenses.map((e) => Number(e.amount)));
+  const totals = { income: sumMoney(income.map((i) => Number(i.amount))), deductible: sumMoney([spent, miles * rate]) };
+  const years = Array.from({ length: 5 }, (_, i) => String(Number(thisYear) - i));
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="fixed top-0 left-0 right-0 h-1 bg-brand rounded-full z-[60]" />
-      <Header />
-      <main className="pt-28 pb-20">
-        <div className="container max-w-6xl mx-auto px-6">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-            <BackLink />
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight mt-3">Taxes</h1>
-            <p className="text-6xl md:text-7xl font-bold tracking-tight text-brand mt-1">{new Date().getFullYear()}</p>
-            <p className="text-sm text-muted-foreground mt-2">Keep your accountant in the loop. Update once, notify with one click.</p>
-          </motion.div>
-
-          {!profile?.stripe_income_choice && (
-            <div className="mt-8 border-2 border-brand bg-brand rounded-full/10 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <p className="text-[10px] uppercase tracking-widest text-brand">Action required</p>
-                <h2 className="text-lg font-bold mt-1">Do you use Stripe to collect business income?</h2>
-                <p className="text-xs text-muted-foreground mt-1">If yes, connect Stripe and we'll auto-pull every charge into your income. Zelle, Cash App, and cash always have to be entered manually.</p>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => saveStripeChoice("manual")} className="text-[10px] uppercase tracking-widest border border-border rounded-2xl px-4 py-2">No, manual only</button>
-                <button onClick={() => setShowStripeModal(true)} className="text-[10px] uppercase tracking-widest bg-foreground text-background rounded-full px-4 py-2">Yes, connect Stripe</button>
-              </div>
-            </div>
-          )}
-
-          <div className="mt-10 grid grid-cols-2 md:grid-cols-5 border border-border">
-            {[
-              { label:"Business Income", value: fmt(totals.bizIncome) },
-              { label:"W-2 Forms", value: `${totals.w2Count} on file` },
-              { label:"Expenses", value: fmt(totals.exp) },
-              { label:"Mileage", value: `${totals.miles.toFixed(0)} mi` },
-              { label:"Est. Deductible", value: fmt(totals.deductible) },
-            ].map((s, idx) => (
-              <div key={s.label} className={`p-5 ${idx > 0 ?"md:border-l-2 border-foreground" :""} ${idx >= 2 ?"border-t-2 md:border-t-0 border-foreground" :""} ${idx === 4 ?"col-span-2 md:col-span-1 bg-brand/5" :""}`}>
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{s.label}</p>
-                <p className="text-xl md:text-2xl font-bold mt-2">{s.value}</p>
-              </div>
-            ))}
+    <>
+      <PageHeader title={<>Taxes <span className="text-brand-ink">{year}</span></>} description="Keep the year's records in one place, ready for your accountant."
+        actions={<Choice aria-label="Tax year" value={year} onChange={setYear} options={years} className="h-10 w-28 rounded-full" />} />
+      {!profile?.stripe_income_choice && (
+        <Panel className="mb-6" title="Do you take business payments with Stripe?" description="Connect it and every charge is added to your income. Zelle, Cash App and cash are always added by you.">
+          <div className="flex flex-wrap gap-2"><Button variant="ink" onClick={() => setStripeOpen(true)}>Connect Stripe</Button><Button variant="soft" disabled={choose.isPending} onClick={() => choose.mutate({ choice: "manual" })}>No, I'll add income myself</Button></div>
+        </Panel>
+      )}
+      {pullError && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-3.5 text-sm"><span>Stripe income couldn't be updated. {pullError}</span><Button variant="soft" className="h-8 text-[13px]" onClick={() => setStripeOpen(true)}>Update key</Button></div>}
+      {data.isError ? <Panel><ErrorState error={data.error} retry={() => data.refetch()} /></Panel> : (
+        <>
+          <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Stat label="Business income" value={d ? formatMoney(totals.income) : "…"} />
+            <Stat label="Expenses" value={d ? formatMoney(spent) : "…"} />
+            <Stat label="Mileage" value={d ? `${miles.toLocaleString("en-US", { maximumFractionDigits: 1 })} mi` : "…"} detail={`${(rate * 100).toFixed(1).replace(".0", "")}¢ per mile`} />
+            <Stat label="Estimated deductions" value={d ? formatMoney(totals.deductible) : "…"} detail="Expenses plus mileage" />
           </div>
-
-          <div className="mt-6 flex flex-wrap items-center gap-4 border-2 border-border p-5">
-            <div className="flex-1 min-w-[200px]">
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Accountant</p>
-              <p className="text-sm font-semibold mt-1">
-                {profile?.linked_accountant_id ? `${linkedAcctName} ${linkStatus ==="pending" ?"· awaiting acceptance" :""}` :"Not set"}
-              </p>
-              {profile?.last_accountant_notified_at && (
-                <p className="text-[10px] text-muted-foreground mt-1">Last notified {new Date(profile.last_accountant_notified_at).toLocaleString()}</p>
+          <AccountantPanel message={`${year} so far: income ${formatMoney(totals.income)}, expenses ${formatMoney(spent)}, ${miles.toFixed(0)} miles, ${w2.length} W-2 on file.`} />
+          <div className="mb-4 mt-8"><Segmented label="Tax records" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t, label: t }))} /></div>
+          {!d ? <Panel flush><ListSkeleton /></Panel> : (
+            <>
+              {tab === "Income" && (
+                <Records table="tax_income_entries" title="Business income" noun="income" rows={income} empty="Paid invoices are added for you. Add anything else you were paid."
+                  headerAction={profile?.stripe_income_choice && <Button variant="quiet" className="h-8 text-[13px]" onClick={() => (usesStripe ? choose.mutate({ choice: "manual" }) : setStripeOpen(true))}>{usesStripe ? "Disconnect Stripe" : "Connect Stripe"}</Button>}
+                  fields={[{ key: "source", label: "Source", required: true, wide: true }, { key: "amount", label: "Amount", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "date_precision", label: "Date is", type: "choice", options: [{ value: "day", label: "Exact day" }, { value: "month", label: "Month only" }], initial: "day" }, { key: "notes", label: "Notes" }]}
+                  line={(r) => ({ title: r.source, detail: [r.date_precision === "month" ? formatMonth(r.entry_date.slice(0, 7)) : formatDate(r.entry_date), r.invoice_id ? "From an invoice" : r.stripe_charge_id ? "From Stripe" : null, r.notes?.startsWith("http") ? null : r.notes], value: formatMoney(r.amount) })} />
               )}
-            </div>
-            <button onClick={() => setShowAccountantModal(true)} className="text-[10px] uppercase tracking-widest border border-border rounded-2xl px-3 py-2 hover:border-brand hover:text-brand">
-              {profile?.linked_accountant_id ?"Change" :"Set Accountant"}
-            </button>
-            <button onClick={notifyAccountant} disabled={linkStatus !=="active"} className="text-[10px] uppercase tracking-widest bg-brand text-brand-foreground rounded-full border-2 border-brand px-4 py-2 hover:bg-brand/90 disabled:opacity-50">
-              Notify Accountant
-            </button>
-          </div>
-
-          <div className="mt-10 flex flex-wrap gap-0 border-b-2 border-border">
-            {TABS.map(t => (
-              <button key={t} onClick={() => setTab(t)} className={`px-5 py-3 text-xs uppercase tracking-widest border-b-2 -mb-[2px] ${tab === t ?"border-brand text-brand" :"border-transparent text-muted-foreground hover:text-foreground"}`}>
-                {t}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-8">
-            {tab ==="Income" && <IncomeTab userId={userId} rows={income} reload={() => loadAll(userId)} />}
-            {tab ==="W-2 Forms" && <W2DocsTab userId={userId} rows={w2Docs} reload={() => loadAll(userId)} />}
-            {tab ==="Expenses" && <ExpensesTab userId={userId} rows={expenses} reload={() => loadAll(userId)} />}
-            {tab ==="Mileage" && <MileageTab userId={userId} rows={mileage} reload={() => loadAll(userId)} />}
-            {tab ==="Reminders" && <RemindersTab userId={userId} rows={reminders} reload={() => loadAll(userId)} />}
-            {tab ==="Calendar" && <CalendarTab reminders={reminders} invoices={invoices} />}
-          </div>
-        </div>
-      </main>
-      <Footer />
-
-      {showAccountantModal && (
-        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-6" onClick={() => setShowAccountantModal(false)}>
-          <div className="bg-background border border-border rounded-2xl p-8 max-w-md w-full" onClick={e => e.stopPropagation()}>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Connect Accountant</p>
-            <h2 className="text-2xl font-bold mt-2">Enter your accountant's ID</h2>
-            <p className="text-xs text-muted-foreground mt-2">Ask them for their Accountant ID (starts with <code>A-</code>). When they accept, you can notify them with one click.</p>
-            <div className="mt-6 space-y-3">
-              <input value={accountantIdInput} onChange={e => setAccountantIdInput(e.target.value.toUpperCase())} placeholder="A-XXXXXX" className="w-full border-2 border-border px-3 py-2 text-sm bg-background tracking-widest" autoFocus />
-            </div>
-            <div className="mt-6 flex gap-3">
-              <button onClick={() => setShowAccountantModal(false)} className="flex-1 text-[10px] uppercase tracking-widest border border-border rounded-2xl px-3 py-2">Cancel</button>
-              <button onClick={saveAccountantById} className="flex-1 text-[10px] uppercase tracking-widest bg-foreground text-background rounded-full px-3 py-2">Send request</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showStripeModal && (
-        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-6" onClick={() => setShowStripeModal(false)}>
-          <div className="bg-background border border-border rounded-2xl p-8 max-w-md w-full" onClick={e => e.stopPropagation()}>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Connect Stripe</p>
-            <h2 className="text-2xl font-bold mt-2">Paste your Stripe secret key</h2>
-            <ol className="text-xs text-muted-foreground mt-3 space-y-2 list-decimal pl-4">
-              <li>Open <span className="text-foreground">dashboard.stripe.com/apikeys</span></li>
-              <li>Click <span className="text-foreground">+ Create restricted key</span></li>
-              <li>Give it Read access to <span className="text-foreground">Charges</span></li>
-              <li>Copy and paste the <code>sk_…</code> key below</li>
-            </ol>
-            <div className="mt-4 space-y-3">
-              <input value={stripeKeyInput} onChange={e => setStripeKeyInput(e.target.value)} placeholder="sk_live_… or rk_live_…" type="password" className="w-full border-2 border-border px-3 py-2 text-sm bg-background" autoFocus />
-              <p className="text-[10px] text-muted-foreground">Stored encrypted at rest. Used only to read your charges. Revoke any time in your Stripe dashboard.</p>
-            </div>
-            <div className="mt-6 flex gap-3">
-              <button onClick={() => setShowStripeModal(false)} className="flex-1 text-[10px] uppercase tracking-widest border border-border rounded-2xl px-3 py-2">Cancel</button>
-              <button disabled={savingStripe} onClick={() => saveStripeChoice("stripe", stripeKeyInput)} className="flex-1 text-[10px] uppercase tracking-widest bg-foreground text-background rounded-full px-3 py-2 disabled:opacity-50">{savingStripe ?"Connecting…" :"Connect"}</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function TableShell({ children, header, action }: { children: React.ReactNode; header: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{header}</div>
-        {action}
-      </div>
-      <div className="border-2 border-border overflow-x-auto">{children}</div>
-    </div>
-  );
-}
-
-function EmptyRow({ cols, text }: { cols: number; text: string }) {
-  return <tr><td colSpan={cols} className="text-center text-xs text-muted-foreground py-10">{text}</td></tr>;
-}
-
-function IncomeTab({ userId, rows, reload }: { userId: string; rows: IncomeRow[]; reload: () => Promise<void> }) {
-  const [form, setForm] = useState({ entry_date: todayISO(), source:"", amount:"", notes:"", precision:"day" as"day" |"month", month_value: new Date().toISOString().slice(0, 7) });
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.source) return;
-    const entry_date = form.precision ==="month" ? `${form.month_value}-01` : form.entry_date;
-    const { error } = await supabase.from("tax_income_entries").insert({ owner_user_id: userId, entry_date, date_precision: form.precision, source: form.source, amount: parseFloat(form.amount ||"0"), notes: form.notes || null } as any);
-    if (error) return toast.error(error.message);
-    setForm({ entry_date: todayISO(), source:"", amount:"", notes:"", precision:"day", month_value: new Date().toISOString().slice(0, 7) });
-    reload();
-  };
-  const remove = async (id: string) => { await supabase.from("tax_income_entries").delete().eq("id", id); reload(); };
-  return (
-    <TableShell header={`Business income · ${rows.length} rows · auto-imported from invoices & Stripe`}>
-      <div className="p-3 border-b-2 border-border bg-muted/30 space-y-2">
-        <div className="flex gap-1 text-[10px] uppercase tracking-widest">
-          <button type="button" onClick={() => setForm(s => ({ ...s, precision:"day" }))} className={`px-3 py-1 border ${form.precision ==="day" ?"bg-foreground text-background border-foreground" :"border-border text-muted-foreground hover:text-foreground"}`}>Exact day</button>
-          <button type="button" onClick={() => setForm(s => ({ ...s, precision:"month" }))} className={`px-3 py-1 border ${form.precision ==="month" ?"bg-foreground text-background border-foreground" :"border-border text-muted-foreground hover:text-foreground"}`}>Month only</button>
-        </div>
-        <form onSubmit={add} className="grid grid-cols-1 md:grid-cols-[160px,2fr,1fr,2fr,auto] gap-2">
-          {form.precision ==="day" ? (
-            <input type="date" value={form.entry_date} onChange={e => setForm(s => ({ ...s, entry_date: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-          ) : (
-            <input type="month" value={form.month_value} onChange={e => setForm(s => ({ ...s, month_value: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
+              {tab === "Expenses" && (
+                <Records table="tax_expenses" title="Expenses and write-offs" noun="expense" rows={expenses} empty="Record what you spend on the business as you go."
+                  fields={[{ key: "description", label: "What was it?", required: true, wide: true }, { key: "amount", label: "Amount", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "category", label: "Category", type: "choice", options: EXPENSE_CATEGORIES.map((v) => ({ value: v, label: v })), initial: "Equipment" }, { key: "receipt_note", label: "Receipt note" }]}
+                  line={(r) => ({ title: r.description, detail: [formatDate(r.entry_date), r.category, r.receipt_note], value: formatMoney(r.amount) })} />
+              )}
+              {tab === "Mileage" && (
+                <Records table="tax_mileage_entries" title="Mileage" noun="trip" rows={mileage} empty="Log business trips. Commuting doesn't count."
+                  fields={[{ key: "purpose", label: "Purpose", required: true, wide: true }, { key: "miles", label: "Miles", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "gas_amount", label: "Gas", type: "number" }, { key: "vehicle", label: "Vehicle" }]}
+                  line={(r) => ({ title: r.purpose, detail: [formatDate(r.entry_date), r.vehicle, Number(r.gas_amount) ? `${formatMoney(r.gas_amount)} gas` : null], value: `${Number(r.miles).toFixed(1)} mi` })} />
+              )}
+              {tab === "W-2 forms" && <W2Forms rows={w2} year={year} />}
+              {tab === "Reminders" && (
+                <Records table="tax_reminders" title="Tax reminders" noun="reminder" rows={reminders} empty="Add quarterly estimates and other tax dates."
+                  fields={[{ key: "title", label: "What's due", required: true, wide: true }, { key: "amount", label: "Amount", type: "number" }, { key: "due_date", label: "Due date", type: "date" }, { key: "notes", label: "Notes", wide: true }]}
+                  line={(r) => ({ title: r.title, detail: [r.paid ? "Paid" : r.due_date && r.due_date < todayISO() ? "Past due" : null, r.due_date ? formatDate(r.due_date) : "No date", r.notes], value: formatMoney(r.amount), done: r.paid })} />
+              )}
+              {tab === "Calendar" && (invoices.isError ? <Panel><ErrorState error={invoices.error} retry={() => invoices.refetch()} /></Panel> : <TaxCalendar year={year} events={[
+                ...d.reminders.filter((r) => r.due_date).map((r) => ({ date: r.due_date!, kind: r.paid ? "Tax paid" : "Tax due", label: r.title, amount: Number(r.amount), to: "" })),
+                ...(invoices.data ?? []).filter((i) => i.status !== "draft" && !i.deactivated).map((i) => i.status === "paid" && i.paid_at
+                  ? { date: toISODate(new Date(i.paid_at)), kind: "Invoice paid", label: `${i.invoice_number} · ${i.clients?.company_name ?? i.service}`, amount: billedAmount(i), to: `/home-office/invoices/${i.id}` }
+                  : { date: i.due_date, kind: "Invoice due", label: `${i.invoice_number} · ${i.clients?.company_name ?? i.service}`, amount: billedAmount(i), to: `/home-office/invoices/${i.id}` }),
+              ]} />)}
+            </>
           )}
-          <input placeholder="Source (client, gig, etc.)" value={form.source} onChange={e => setForm(s => ({ ...s, source: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-          <input type="number" step="0.01" placeholder="Amount" value={form.amount} onChange={e => setForm(s => ({ ...s, amount: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-          <input placeholder="Notes (optional)" value={form.notes} onChange={e => setForm(s => ({ ...s, notes: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-          <button className="bg-foreground text-background rounded-full px-4 py-1.5 text-[10px] uppercase tracking-widest">Add</button>
+        </>
+      )}
+      <StripeDialog open={stripeOpen} onOpenChange={setStripeOpen} busy={choose.isPending} onSave={(key) => choose.mutate({ choice: "stripe", key })} />
+    </>
+  );
+}
+
+function StripeDialog({ open, onOpenChange, busy, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; busy: boolean; onSave: (key: string) => void }) {
+  const [key, setKey] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => { if (!open) { setKey(""); setError(""); } }, [open]);
+  return (
+    <FormDialog open={open} onOpenChange={onOpenChange} title="Connect Stripe" description="A restricted key lets the Home Office read your charges and nothing else.">
+      <ol className="mt-1 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
+        <li>Open <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-4">your Stripe API keys</a>.</li>
+        <li>Create a restricted key with Read access to Charges.</li>
+        <li>Copy the key and paste it here.</li>
+      </ol>
+      <form noValidate className="mt-3 grid gap-5" onSubmit={(e) => { e.preventDefault(); if (!/^(sk|rk)_(live|test)_\w+$/.test(key.trim())) return setError("A Stripe key starts with rk_ or sk_."); setError(""); onSave(key.trim()); }}>
+        <Field label="Stripe key" error={error} hint="You can revoke it in Stripe at any time.">{(p) => <input {...p} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} className={inputCls} />}</Field>
+        <div className="flex justify-end gap-2"><Button type="button" variant="quiet" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" variant="ink" disabled={busy}>{busy ? "Connecting…" : "Connect"}</Button></div>
+      </form>
+    </FormDialog>
+  );
+}
+
+function AccountantPanel({ message }: { message: string }) {
+  const { userId, profile } = useAccount();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const linked = profile?.linked_accountant_id;
+  const link = useQuery({
+    queryKey: ["ho", userId, "accountant", linked], enabled: !!linked,
+    queryFn: async () => {
+      const [row, names] = await Promise.all([
+        must(supabase.from("accountant_clients").select("status").eq("accountant_user_id", linked!).eq("client_user_id", userId).maybeSingle()),
+        must(supabase.rpc("linked_profile_names")),
+      ]);
+      const who = names?.find((n) => n.user_id === linked);
+      return { status: row?.status ?? "removed", name: who?.business_name || who?.full_name || "Your accountant" };
+    },
+  });
+  const connect = useSave(async () => { await must(supabase.rpc("connect_accountant_by_id", { _accountant_id: code.trim() })); await qc.invalidateQueries({ queryKey: ["account"] }); }, { success: "Request sent", onSuccess: () => { setOpen(false); setCode(""); } });
+  const notify = useSave(async () => {
+    await must(supabase.rpc("notify_my_accountant", { _message: message }));
+    await must(supabase.from("profiles").update({ last_accountant_notified_at: new Date().toISOString() }).eq("user_id", userId).select("user_id").single());
+    await qc.invalidateQueries({ queryKey: ["account"] });
+  }, { success: "Your accountant has been notified" });
+  const status = link.data?.status;
+  return (
+    <Panel>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-[15px] font-medium">{!linked ? "No accountant connected" : link.isPending ? "Checking…" : link.isError ? "Accountant unavailable" : link.data.name}</p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">{!linked ? "Connect with the ID your accountant gives you." : status === "pending" ? "Waiting for them to accept" : status === "active" ? (profile?.last_accountant_notified_at ? `Last notified ${formatDate(profile.last_accountant_notified_at)}` : "Connected, not notified yet") : status ? "No longer connected" : ""}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="quiet" asChild><Link to="/home-office/accounting">Share records</Link></Button>
+          <Button variant="soft" onClick={() => setOpen(true)}>{linked ? "Change" : "Connect accountant"}</Button>
+          {status === "active" && <Button variant="ink" disabled={notify.isPending} onClick={() => notify.mutate()}>{notify.isPending ? "Sending…" : "Notify accountant"}</Button>}
+        </div>
+      </div>
+      <FormDialog open={open} onOpenChange={setOpen} title="Connect your accountant" description="Ask for their accountant ID. It starts with A-.">
+        <form className="mt-2 grid gap-5" onSubmit={(e) => { e.preventDefault(); if (code.trim()) connect.mutate(); }}>
+          <Field label="Accountant ID">{(p) => <input {...p} value={code} maxLength={12} placeholder="A-XXXXXX" autoFocus onChange={(e) => setCode(e.target.value.toUpperCase())} className={inputCls} />}</Field>
+          <div className="flex justify-end gap-2"><Button type="button" variant="quiet" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="ink" disabled={connect.isPending || !code.trim()}>{connect.isPending ? "Sending…" : "Send request"}</Button></div>
         </form>
-      </div>
-      <table className="w-full text-sm">
-        <thead className="bg-muted/20">
-          <tr className="text-left text-[10px] uppercase tracking-widest text-muted-foreground">
-            <th className="px-3 py-2">Date</th><th className="px-3 py-2">Source</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2">Notes</th><th className="px-3 py-2"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && <EmptyRow cols={5} text="No income logged yet. Add a row above or pull from invoices." />}
-          {rows.map(r => (
-            <tr key={r.id} className="border-t border-border">
-              <td className="px-3 py-2 text-muted-foreground">{formatEntryDate(r.entry_date, r.date_precision ||"day")}</td>
-              <td className="px-3 py-2">{r.source}{r.invoice_id && <span className="ml-2 text-[10px] text-brand uppercase">invoice</span>}</td>
-              <td className="px-3 py-2 text-right font-semibold">{fmt(r.amount)}</td>
-              <td className="px-3 py-2 text-muted-foreground">{r.notes ||"—"}</td>
-              <td className="px-3 py-2 text-right"><button onClick={() => remove(r.id)} className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-destructive">Delete</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableShell>
+      </FormDialog>
+    </Panel>
   );
 }
 
-function W2DocsTab({ userId, rows, reload }: { userId: string; rows: W2DocRow[]; reload: () => Promise<void> }) {
-  const [form, setForm] = useState({ year: String(new Date().getFullYear()), employer:"", notes:"" });
-  const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+interface RecordField { key: string; label: string; type?: "text" | "number" | "date" | "choice"; required?: boolean; wide?: boolean; options?: { value: string; label: string }[]; initial?: string }
+interface Line { title: string; detail: (string | null | undefined | false)[]; value: string; done?: boolean }
+type AnyRow = Income | Expense | Mileage | Reminder;
 
-  const upload = async (e: React.FormEvent) => {
+function Records<T extends AnyRow>({ table, title, noun, rows, fields, line, empty, headerAction }: { table: TableName; title: string; noun: string; rows: T[]; fields: RecordField[]; line: (r: T) => Line; empty: string; headerAction?: ReactNode }) {
+  const { userId } = useAccount();
+  const confirm = useConfirm();
+  const [editing, setEditing] = useState<T | "new" | null>(null);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const open = (row: T | "new") => {
+    setErrors({});
+    setForm(Object.fromEntries(fields.map((f) => [f.key, row === "new" ? f.initial ?? (f.type === "date" && f.required ? todayISO() : "") : String((row as Record<string, unknown>)[f.key] ?? "")])));
+    setEditing(row);
+  };
+  const save = useSave(async () => {
+    const values = Object.fromEntries(fields.map((f) => [f.key, f.type === "number" ? Number(form[f.key] || 0) : form[f.key].trim() || null]));
+    if (editing === "new") await must(supabase.from(table).insert({ ...values, owner_user_id: userId } as never));
+    else await must(supabase.from(table).update(values as never).eq("id", editing!.id).eq("owner_user_id", userId).select("id").single());
+  }, { success: editing === "new" ? "Added" : "Changes saved", onSuccess: () => setEditing(null) });
+  const togglePaid = useSave((r: Reminder) => must(supabase.from("tax_reminders").update({ paid: !r.paid }).eq("id", r.id).eq("owner_user_id", userId).select("id").single()));
+  const remove = useSave(async (r: T) => {
+    // Income that came from an invoice would be added again unless the invoice is told to stay out.
+    if ("invoice_id" in r && r.invoice_id) await must(supabase.from("invoices").update({ tax_excluded: true }).eq("id", r.invoice_id).eq("owner_user_id", userId));
+    await must(supabase.from(table).delete().eq("id", r.id).eq("owner_user_id", userId));
+  }, { success: "Deleted" });
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!file) { toast.error("Pick a W-2 file first."); return; }
-    if (!form.employer.trim()) { toast.error("Employer is required."); return; }
-    if (file.size > 15 * 1024 * 1024) { toast.error("File too large (15MB max)."); return; }
-    setUploading(true);
-    try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-      const path = `${userId}/${form.year}/${Date.now()}-${safeName}`;
-      const up = await supabase.storage.from("w2-forms").upload(path, file, { contentType: file.type, upsert: false });
-      if (up.error) throw up.error;
-      const { error } = await supabase.from("tax_w2_documents").insert({
-        owner_user_id: userId, year: parseInt(form.year), employer: form.employer.trim(),
-        file_path: path, file_name: file.name, mime_type: file.type || null, size_bytes: file.size,
-        notes: form.notes.trim() || null,
-      } as any);
-      if (error) throw error;
-      toast.success("W-2 uploaded. Your accountant can now download it.");
-      setForm({ year: String(new Date().getFullYear()), employer:"", notes:"" });
-      setFile(null);
-      (document.getElementById("w2-file-input") as HTMLInputElement | null)?.value && ((document.getElementById("w2-file-input") as HTMLInputElement).value ="");
-      reload();
-    } catch (err: any) {
-      toast.error(err.message ||"Upload failed");
-    } finally {
-      setUploading(false);
+    const next: Record<string, string> = {};
+    for (const f of fields) {
+      if (f.required && !form[f.key].trim()) next[f.key] = "This is required.";
+      else if (f.type === "number" && form[f.key] && !(Number(form[f.key]) >= 0)) next[f.key] = "Enter 0 or more.";
     }
+    setErrors(next);
+    if (!Object.keys(next).length) save.mutate();
   };
-
-  const download = async (r: W2DocRow) => {
-    const { data, error } = await supabase.storage.from("w2-forms").createSignedUrl(r.file_path, 60);
-    if (error || !data) { toast.error(error?.message ||"Could not get download link"); return; }
-    window.open(data.signedUrl,"_blank");
-  };
-
-  const remove = async (r: W2DocRow) => {
-    if (!confirm(`Delete W-2 from ${r.employer} (${r.year})?`)) return;
-    await supabase.storage.from("w2-forms").remove([r.file_path]);
-    await supabase.from("tax_w2_documents").delete().eq("id", r.id);
-    reload();
-  };
-
   return (
-    <TableShell header={`W-2 forms on file · ${rows.length}`}>
-      <form onSubmit={upload} className="p-4 border-b-2 border-border bg-muted/30 space-y-3">
-        <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Upload your W-2 PDF or image so your accountant can download it directly.</p>
-        <div className="grid grid-cols-1 md:grid-cols-[90px,2fr,2fr] gap-2">
-          <input placeholder="Year" value={form.year} onChange={e => setForm(s => ({ ...s, year: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-          <input placeholder="Employer" value={form.employer} onChange={e => setForm(s => ({ ...s, employer: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-          <input placeholder="Notes (optional)" value={form.notes} onChange={e => setForm(s => ({ ...s, notes: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <input id="w2-file-input" type="file" accept="application/pdf,image/*" onChange={e => setFile(e.target.files?.[0] || null)} className="text-sm" />
-          <button disabled={uploading} className="bg-foreground text-background rounded-full px-4 py-1.5 text-[10px] uppercase tracking-widest disabled:opacity-50">{uploading ?"Uploading…" :"Upload W-2"}</button>
-        </div>
-      </form>
-      <table className="w-full text-sm">
-        <thead className="bg-muted/20">
-          <tr className="text-left text-[10px] uppercase tracking-widest text-muted-foreground">
-            <th className="px-3 py-2">Year</th><th className="px-3 py-2">Employer</th><th className="px-3 py-2">File</th><th className="px-3 py-2">Notes</th><th className="px-3 py-2"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && <EmptyRow cols={5} text="No W-2 forms uploaded yet." />}
-          {rows.map(r => (
-            <tr key={r.id} className="border-t border-border">
-              <td className="px-3 py-2 text-muted-foreground">{r.year}</td>
-              <td className="px-3 py-2">{r.employer}</td>
-              <td className="px-3 py-2 text-muted-foreground truncate max-w-[240px]">{r.file_name}</td>
-              <td className="px-3 py-2 text-muted-foreground">{r.notes ||"—"}</td>
-              <td className="px-3 py-2 text-right whitespace-nowrap">
-                <button onClick={() => download(r)} className="text-[10px] uppercase tracking-widest border border-border rounded-2xl px-3 py-1 hover:border-brand hover:text-brand mr-1">Download</button>
-                <button onClick={() => remove(r)} className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-destructive">Delete</button>
-              </td>
-            </tr>
+    <Panel flush title={title} action={<div className="flex gap-1.5">{headerAction}<Button variant="soft" className="h-8 text-[13px]" onClick={() => open("new")}>Add {noun}</Button></div>}>
+      {rows.length === 0 ? <EmptyState title={`No ${title.toLowerCase()} for this year`} body={empty} action={<Button variant="ink" onClick={() => open("new")}>Add {noun}</Button>} /> : (
+        <ul className="divide-y divide-border/70">
+          {rows.map((r) => {
+            const l = line(r);
+            return (
+              <li key={r.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-5 py-4 md:px-6">
+                {table === "tax_reminders" && <Checkbox className="mt-0.5 h-5 w-5 rounded-md border-input data-[state=checked]:border-success data-[state=checked]:bg-success data-[state=checked]:text-background" checked={l.done} disabled={togglePaid.isPending} aria-label={`${l.title} paid`} onCheckedChange={() => togglePaid.mutate(r as Reminder)} />}
+                <div className="min-w-0 flex-1 basis-40"><p className={cn("break-words text-[15px] font-medium", l.done && "text-muted-foreground line-through")}>{l.title}</p><p className="mt-0.5 text-[13px] text-muted-foreground">{l.detail.filter(Boolean).join(" · ")}</p></div>
+                <p className="text-[15px] font-medium tabular-nums">{l.value}</p>
+                <div className="flex w-full justify-end sm:w-auto">
+                  <Button variant="quiet" className="h-8 px-3 text-[13px]" aria-label={`Edit ${l.title}`} onClick={() => open(r)}>Edit</Button>
+                  <Button variant="danger" className="h-8 px-3 text-[13px]" aria-label={`Delete ${l.title}`} disabled={remove.isPending} onClick={async () => { if (await confirm({ title: `Delete ${l.title}?`, body: "invoice_id" in r && r.invoice_id ? "It comes out of your tax records. The invoice itself isn't changed." : "This can't be undone.", confirm: "Delete" })) remove.mutate(r); }}>Delete</Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <FormDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing === "new" ? `Add ${noun}` : `Edit ${noun}`} description="Saved to your tax records.">
+        <form onSubmit={submit} noValidate className="mt-2 grid gap-4 sm:grid-cols-2">
+          {fields.map((f, n) => (
+            <Field key={f.key} label={f.label} optional={!f.required && f.type !== "choice"} error={errors[f.key]} className={f.wide ? "sm:col-span-2" : undefined}>
+              {(p) => f.type === "choice" ? <Choice {...p} value={form[f.key]} onChange={(v) => setForm({ ...form, [f.key]: v })} options={f.options!} />
+                : <input {...p} type={f.type ?? "text"} min={f.type === "number" ? 0 : undefined} step={f.type === "number" ? "0.01" : undefined} maxLength={300} autoFocus={n === 0} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} className={inputCls} />}
+            </Field>
           ))}
-        </tbody>
-      </table>
-    </TableShell>
+          <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="quiet" onClick={() => setEditing(null)}>Cancel</Button><Button type="submit" variant="ink" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button></div>
+        </form>
+      </FormDialog>
+    </Panel>
   );
 }
 
-function ExpensesTab({ userId, rows, reload }: { userId: string; rows: ExpenseRow[]; reload: () => Promise<void> }) {
-  const [form, setForm] = useState({ entry_date: todayISO(), category:"Equipment", description:"", amount:"", receipt_note:"" });
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.description) return;
-    const { error } = await supabase.from("tax_expenses").insert({ owner_user_id: userId, entry_date: form.entry_date, category: form.category, description: form.description, amount: parseFloat(form.amount ||"0"), receipt_note: form.receipt_note || null } as any);
-    if (error) return toast.error(error.message);
-    setForm({ entry_date: todayISO(), category:"Equipment", description:"", amount:"", receipt_note:"" });
-    reload();
+function W2Forms({ rows, year }: { rows: W2[]; year: string }) {
+  const { userId } = useAccount();
+  const confirm = useConfirm();
+  const [open, setOpen] = useState(false);
+  const [employer, setEmployer] = useState("");
+  const [notes, setNotes] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const upload = useSave(async () => {
+    const path = `${userId}/${year}/${Date.now()}-${file!.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const up = await supabase.storage.from("w2-forms").upload(path, file!, { contentType: file!.type });
+    if (up.error) throw up.error;
+    try {
+      await must(supabase.from("tax_w2_documents").insert({ owner_user_id: userId, year: Number(year), employer: employer.trim(), notes: notes.trim() || null, file_path: path, file_name: file!.name, mime_type: file!.type || null, size_bytes: file!.size }));
+    } catch (e) { await supabase.storage.from("w2-forms").remove([path]); throw e; }
+  }, { success: "W-2 uploaded", onSuccess: () => { setOpen(false); setEmployer(""); setNotes(""); setFile(null); } });
+  const remove = useSave(async (r: W2) => {
+    await must(supabase.from("tax_w2_documents").delete().eq("id", r.id).eq("owner_user_id", userId).select("id").single());
+    const { error } = await supabase.storage.from("w2-forms").remove([r.file_path]);
+    if (error) throw error;
+  }, { success: "W-2 deleted" });
+  const download = async (r: W2) => {
+    const { data, error } = await supabase.storage.from("w2-forms").createSignedUrl(r.file_path, 60, { download: r.file_name });
+    if (error) return toast.error("That file couldn't be opened. Please try again.");
+    const a = document.createElement("a");
+    a.href = data.signedUrl;
+    a.click();
   };
-  const remove = async (id: string) => { await supabase.from("tax_expenses").delete().eq("id", id); reload(); };
   return (
-    <TableShell header={`Expenses & write-offs · ${rows.length} rows`}>
-      <form onSubmit={add} className="grid grid-cols-2 md:grid-cols-[130px,140px,2fr,1fr,1fr,auto] gap-2 p-3 border-b-2 border-border bg-muted/30">
-        <input type="date" value={form.entry_date} onChange={e => setForm(s => ({ ...s, entry_date: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <select value={form.category} onChange={e => setForm(s => ({ ...s, category: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm">
-          {EXPENSE_CATEGORIES.map(c => <option key={c}>{c}</option>)}
-        </select>
-        <input placeholder="What did you buy?" value={form.description} onChange={e => setForm(s => ({ ...s, description: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <input type="number" step="0.01" placeholder="Amount" value={form.amount} onChange={e => setForm(s => ({ ...s, amount: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <input placeholder="Receipt note" value={form.receipt_note} onChange={e => setForm(s => ({ ...s, receipt_note: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <button className="bg-foreground text-background rounded-full px-4 py-1.5 text-[10px] uppercase tracking-widest">Add</button>
-      </form>
-      <table className="w-full text-sm">
-        <thead className="bg-muted/20">
-          <tr className="text-left text-[10px] uppercase tracking-widest text-muted-foreground">
-            <th className="px-3 py-2">Date</th><th className="px-3 py-2">Category</th><th className="px-3 py-2">Description</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2">Receipt</th><th className="px-3 py-2"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && <EmptyRow cols={6} text="No expenses logged yet." />}
-          {rows.map(r => (
-            <tr key={r.id} className="border-t border-border">
-              <td className="px-3 py-2 text-muted-foreground">{r.entry_date}</td>
-              <td className="px-3 py-2"><span className="text-[10px] uppercase tracking-widest border border-border rounded-2xl px-2 py-0.5">{r.category}</span></td>
-              <td className="px-3 py-2">{r.description}</td>
-              <td className="px-3 py-2 text-right font-semibold">{fmt(r.amount)}</td>
-              <td className="px-3 py-2 text-muted-foreground">{r.receipt_note ||"—"}</td>
-              <td className="px-3 py-2 text-right"><button onClick={() => remove(r.id)} className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-destructive">Delete</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableShell>
+    <Panel flush title={`W-2 forms for ${year}`} action={<Button variant="soft" className="h-8 text-[13px]" onClick={() => setOpen(true)}>Upload W-2</Button>}>
+      {rows.length === 0 ? <EmptyState title="No W-2 forms on file" body="Upload a PDF or photo and it's ready for your accountant." action={<Button variant="ink" onClick={() => setOpen(true)}>Upload W-2</Button>} /> : (
+        <ul className="divide-y divide-border/70">{rows.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-4 md:px-6">
+            <div className="min-w-0 flex-1 basis-48"><p className="text-[15px] font-medium">{r.employer}</p><p className="truncate text-[13px] text-muted-foreground">{[r.file_name, r.notes].filter(Boolean).join(" · ")}</p></div>
+            <Button variant="quiet" className="h-8 text-[13px]" onClick={() => download(r)}>Download</Button>
+            <Button variant="danger" className="h-8 text-[13px]" onClick={async () => { if (await confirm({ title: `Delete the ${r.employer} W-2?`, body: "The file is removed for you and your accountant.", confirm: "Delete" })) remove.mutate(r); }}>Delete</Button>
+          </li>))}</ul>
+      )}
+      <FormDialog open={open} onOpenChange={setOpen} title="Upload a W-2" description={`Filed under ${year}. Change the tax year at the top of the page if it's for another one.`}>
+        <form noValidate className="mt-2 grid gap-4" onSubmit={(e) => {
+          e.preventDefault();
+          const next: Record<string, string> = {};
+          if (!employer.trim()) next.employer = "Enter the employer.";
+          if (!file) next.file = "Choose a file.";
+          else if (file.size > 15 * 1024 * 1024) next.file = "Use a file smaller than 15 MB.";
+          setErrors(next);
+          if (!Object.keys(next).length) upload.mutate();
+        }}>
+          <Field label="Employer" error={errors.employer}>{(p) => <input {...p} value={employer} maxLength={120} onChange={(e) => setEmployer(e.target.value)} className={inputCls} autoFocus />}</Field>
+          <Field label="File" error={errors.file} hint="PDF or image, up to 15 MB.">{(p) => <input {...p} type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={cn(inputCls, "h-auto py-2.5 file:mr-3 file:rounded-full file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-[13px]")} />}</Field>
+          <Field label="Notes" optional>{(p) => <input {...p} value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} className={inputCls} />}</Field>
+          <div className="flex justify-end gap-2"><Button type="button" variant="quiet" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="ink" disabled={upload.isPending}>{upload.isPending ? "Uploading…" : "Upload"}</Button></div>
+        </form>
+      </FormDialog>
+    </Panel>
   );
 }
 
-function MileageTab({ userId, rows, reload }: { userId: string; rows: MileageRow[]; reload: () => Promise<void> }) {
-  const [form, setForm] = useState({ entry_date: todayISO(), purpose:"", miles:"", gas_amount:"", vehicle:"" });
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.purpose) return;
-    const { error } = await supabase.from("tax_mileage_entries").insert({ owner_user_id: userId, entry_date: form.entry_date, purpose: form.purpose, miles: parseFloat(form.miles ||"0"), gas_amount: parseFloat(form.gas_amount ||"0"), vehicle: form.vehicle || null } as any);
-    if (error) return toast.error(error.message);
-    setForm({ entry_date: todayISO(), purpose:"", miles:"", gas_amount:"", vehicle:"" });
-    reload();
-  };
-  const remove = async (id: string) => { await supabase.from("tax_mileage_entries").delete().eq("id", id); reload(); };
-  const totalMiles = rows.reduce((s, r) => s + Number(r.miles), 0);
-  return (
-    <TableShell header={`Mileage & gas · ${rows.length} rows · ${totalMiles.toFixed(0)} mi total`}>
-      <form onSubmit={add} className="grid grid-cols-2 md:grid-cols-[140px,2fr,1fr,1fr,1fr,auto] gap-2 p-3 border-b-2 border-border bg-muted/30">
-        <input type="date" value={form.entry_date} onChange={e => setForm(s => ({ ...s, entry_date: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <input placeholder="Purpose (client meeting, etc.)" value={form.purpose} onChange={e => setForm(s => ({ ...s, purpose: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <input type="number" step="0.1" placeholder="Miles" value={form.miles} onChange={e => setForm(s => ({ ...s, miles: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <input type="number" step="0.01" placeholder="Gas $" value={form.gas_amount} onChange={e => setForm(s => ({ ...s, gas_amount: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <input placeholder="Vehicle" value={form.vehicle} onChange={e => setForm(s => ({ ...s, vehicle: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <button className="bg-foreground text-background rounded-full px-4 py-1.5 text-[10px] uppercase tracking-widest">Add</button>
-      </form>
-      <table className="w-full text-sm">
-        <thead className="bg-muted/20">
-          <tr className="text-left text-[10px] uppercase tracking-widest text-muted-foreground">
-            <th className="px-3 py-2">Date</th><th className="px-3 py-2">Purpose</th><th className="px-3 py-2 text-right">Miles</th><th className="px-3 py-2 text-right">Gas</th><th className="px-3 py-2">Vehicle</th><th className="px-3 py-2"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && <EmptyRow cols={6} text="No mileage logged yet." />}
-          {rows.map(r => (
-            <tr key={r.id} className="border-t border-border">
-              <td className="px-3 py-2 text-muted-foreground">{r.entry_date}</td>
-              <td className="px-3 py-2">{r.purpose}</td>
-              <td className="px-3 py-2 text-right font-semibold">{Number(r.miles).toFixed(1)}</td>
-              <td className="px-3 py-2 text-right">{fmt(r.gas_amount)}</td>
-              <td className="px-3 py-2 text-muted-foreground">{r.vehicle ||"—"}</td>
-              <td className="px-3 py-2 text-right"><button onClick={() => remove(r.id)} className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-destructive">Delete</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableShell>
-  );
-}
-
-function RemindersTab({ userId, rows, reload }: { userId: string; rows: ReminderRow[]; reload: () => Promise<void> }) {
-  const [form, setForm] = useState({ title:"", amount:"", due_date:"", notes:"" });
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.title) return;
-    const { error } = await supabase.from("tax_reminders").insert({ owner_user_id: userId, title: form.title, amount: parseFloat(form.amount ||"0"), due_date: form.due_date || null, notes: form.notes || null } as any);
-    if (error) return toast.error(error.message);
-    setForm({ title:"", amount:"", due_date:"", notes:"" });
-    reload();
-  };
-  const togglePaid = async (r: ReminderRow) => { await supabase.from("tax_reminders").update({ paid: !r.paid } as any).eq("id", r.id); reload(); };
-  const remove = async (id: string) => { await supabase.from("tax_reminders").delete().eq("id", id); reload(); };
-  return (
-    <TableShell header={`Tax reminders · ${rows.length}`}>
-      <form onSubmit={add} className="grid grid-cols-1 md:grid-cols-[2fr,1fr,150px,2fr,auto] gap-2 p-3 border-b-2 border-border bg-muted/30">
-        <input placeholder="e.g. Q3 federal estimate" value={form.title} onChange={e => setForm(s => ({ ...s, title: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <input type="number" step="0.01" placeholder="Amount" value={form.amount} onChange={e => setForm(s => ({ ...s, amount: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <input type="date" value={form.due_date} onChange={e => setForm(s => ({ ...s, due_date: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <input placeholder="Notes" value={form.notes} onChange={e => setForm(s => ({ ...s, notes: e.target.value }))} className="border border-border bg-background px-2 py-1.5 text-sm" />
-        <button className="bg-foreground text-background rounded-full px-4 py-1.5 text-[10px] uppercase tracking-widest">Add</button>
-      </form>
-      <div className="divide-y divide-foreground/10">
-        {rows.length === 0 && <p className="p-10 text-center text-xs text-muted-foreground">No reminders yet.</p>}
-        {rows.map(r => (
-          <div key={r.id} className={`p-4 flex items-center justify-between ${r.paid ?"opacity-50" :""}`}>
-            <div>
-              <p className={`text-sm font-semibold ${r.paid ?"line-through" :""}`}>{r.title}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{r.due_date ||"no due date"} · {fmt(r.amount)}{r.notes ? ` · ${r.notes}` :""}</p>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => togglePaid(r)} className="text-[10px] uppercase tracking-widest border border-border rounded-2xl px-3 py-1.5 hover:border-brand hover:text-brand">{r.paid ?"Unpaid" :"Paid"}</button>
-              <button onClick={() => remove(r.id)} className="text-[10px] uppercase tracking-widest border border-border rounded-2xl px-3 py-1.5 hover:border-destructive hover:text-destructive">Delete</button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </TableShell>
-  );
-}
-
-function CalendarTab({ reminders, invoices }: { reminders: ReminderRow[]; invoices: InvoiceRow[] }) {
-  const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d; });
+function TaxCalendar({ events, year }: { year: string; events: { date: string; kind: string; label: string; amount: number; to: string }[] }) {
+  const today = todayISO();
+  const [month, setMonth] = useState(today.startsWith(year) ? today.slice(0, 7) : `${year}-01`);
   const [selected, setSelected] = useState<string | null>(null);
-  const year = cursor.getFullYear();
-  const month = cursor.getMonth();
-  const monthLabel = cursor.toLocaleString(undefined, { month:"long", year:"numeric" });
-  const firstDow = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  type Event = { type:"reminder" |"invoice_due" |"invoice_paid"; label: string; amount: number };
-  const eventsByDate = useMemo(() => {
-    const map: Record<string, Event[]> = {};
-    const push = (date: string, ev: Event) => { (map[date] ||= []).push(ev); };
-    reminders.forEach(r => { if (r.due_date) push(r.due_date, { type:"reminder", label: r.title, amount: Number(r.amount) }); });
-    invoices.forEach(i => {
-      if (i.due_date && i.status !=="paid") push(i.due_date, { type:"invoice_due", label: i.service, amount: Number(i.price) });
-      if (i.paid_at) push(i.paid_at.slice(0, 10), { type:"invoice_paid", label: i.service, amount: Number(i.price) });
-    });
-    return map;
-  }, [reminders, invoices]);
-
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < firstDow; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  while (cells.length % 7 !== 0) cells.push(null);
-
-  const todayIso = todayISO();
-  const selectedEvents = selected ? eventsByDate[selected] || [] : [];
-
+  const byDate = useMemo(() => {
+    const m = new Map<string, typeof events>();
+    for (const e of events) m.set(e.date, [...(m.get(e.date) ?? []), e]);
+    return m;
+  }, [events]);
+  const [y, m] = month.split("-").map(Number);
+  const lead = new Date(y, m - 1, 1).getDay();
+  const cells = [...Array<null>(lead).fill(null), ...Array.from({ length: daysInMonth(month) }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
+  const listed = selected ? byDate.get(selected) ?? [] : events.filter((e) => e.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Tax calendar</div>
-        <div className="flex items-center gap-3">
-          <button onClick={() => setCursor(new Date(year, month - 1, 1))} className="text-[10px] uppercase tracking-widest border border-border rounded-2xl px-2 py-1">←</button>
-          <span className="text-sm font-semibold w-44 text-center">{monthLabel}</span>
-          <button onClick={() => setCursor(new Date(year, month + 1, 1))} className="text-[10px] uppercase tracking-widest border border-border rounded-2xl px-2 py-1">→</button>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <Panel>
+        <div className="mb-4 flex justify-center"><Stepper unit="month" label={formatMonth(month)} onPrev={() => { setMonth(addMonths(month, -1)); setSelected(null); }} onNext={() => { setMonth(addMonths(month, 1)); setSelected(null); }} /></div>
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <span key={d} className="pb-2 text-xs text-muted-foreground">{d}</span>)}
+          {cells.map((d, n) => d === null ? <span key={n} /> : (
+            <button key={d} type="button" aria-pressed={selected === d} aria-label={`${formatDate(d)}, ${byDate.get(d)?.length ?? 0} items`} onClick={() => setSelected(selected === d ? null : d)}
+              className={cn("flex h-12 flex-col items-center justify-center rounded-xl text-sm tabular-nums transition-colors sm:h-16", selected === d ? "bg-foreground text-background" : "hover:bg-accent", d === today && selected !== d && "font-semibold text-brand-ink")}>
+              {Number(d.slice(8))}<span aria-hidden className={cn("mt-1 h-1.5 w-1.5 rounded-full", byDate.has(d) ? "bg-brand" : "bg-transparent")} />
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-[2fr,1fr] gap-6">
-        <div className="border-2 border-border">
-          <div className="grid grid-cols-7 text-[10px] uppercase tracking-widest text-muted-foreground border-b-2 border-border">
-            {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => <div key={d} className="px-2 py-2 text-center">{d}</div>)}
-          </div>
-          <div className="grid grid-cols-7">
-            {cells.map((d, idx) => {
-              if (d === null) return <div key={idx} className="border-t border-l border-border min-h-[80px] bg-muted/10" />;
-              const iso = `${year}-${String(month + 1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-              const evs = eventsByDate[iso] || [];
-              const isToday = iso === todayIso;
-              const isSelected = iso === selected;
-              return (
-                <button key={idx} onClick={() => setSelected(iso)} className={`border-t border-l border-border min-h-[80px] p-2 text-left hover:bg-brand/5 ${isSelected ?"bg-brand/10" :""} ${isToday ?"ring-2 ring-brand ring-inset" :""}`}>
-                  <div className="text-xs font-semibold">{d}</div>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {evs.slice(0, 3).map((e, i) => (
-                      <span key={i} className={`inline-block w-2 h-2 rounded-full ${e.type ==="reminder" ?"bg-brand" : e.type ==="invoice_paid" ?"bg-foreground" :"border border-foreground"}`} />
-                    ))}
-                    {evs.length > 3 && <span className="text-[9px] text-muted-foreground">+{evs.length - 3}</span>}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap gap-4 p-3 border-t-2 border-border text-[10px] uppercase tracking-widest text-muted-foreground">
-            <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-brand" />Reminder</span>
-            <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-foreground" />Invoice Paid</span>
-            <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full border border-foreground" />Invoice Due</span>
-          </div>
-        </div>
-
-        <div className="border-2 border-border p-5">
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{selected ||"Select a day"}</p>
-          {selectedEvents.length === 0 ? (
-            <p className="text-sm text-muted-foreground mt-4">{selected ?"Nothing scheduled." :"Click any day to see what's on it."}</p>
-          ) : (
-            <ul className="mt-4 space-y-3">
-              {selectedEvents.map((e, i) => (
-                <li key={i} className="border border-border rounded-2xl p-3">
-                  <p className="text-[10px] uppercase tracking-widest text-brand">{e.type.replace("_","")}</p>
-                  <p className="text-sm font-semibold mt-1">{e.label}</p>
-                  <p className="text-xs text-muted-foreground">{fmt(e.amount)}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+      </Panel>
+      <Panel title={selected ? formatDate(selected) : formatMonth(month)}>
+        {listed.length === 0 ? <p className="text-sm text-muted-foreground">Nothing on the calendar.</p> : (
+          <ul className="space-y-4">{listed.map((e, n) => (
+            <li key={n} className="text-sm"><p className="text-[13px] text-muted-foreground">{formatDate(e.date, { month: "short", day: "numeric" })} · {e.kind}</p><p className="flex justify-between gap-3 font-medium">{e.to ? <Link to={e.to} className="min-w-0 truncate underline-offset-4 hover:underline">{e.label}</Link> : <span className="min-w-0 truncate">{e.label}</span>}<span className="tabular-nums">{formatMoney(e.amount)}</span></p></li>
+          ))}</ul>
+        )}
+      </Panel>
     </div>
   );
 }

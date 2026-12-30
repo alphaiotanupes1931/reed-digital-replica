@@ -32,21 +32,38 @@ serve(async (req) => {
 
     const stripe = new Stripe(profile.stripe_income_key, { apiVersion: "2025-08-27.basil" as any });
 
-    // Pull charges since last sync (or year start). Cap to 100 newest.
-    const sinceTs = profile.stripe_income_last_synced_at
+    // Pull charges since the last sync, or from the start of the year when nothing was imported yet.
+    const { count: importedCount } = await admin
+      .from("tax_income_entries")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_user_id", userId)
+      .not("stripe_charge_id", "is", null);
+    const sinceTs = profile.stripe_income_last_synced_at && importedCount
       ? Math.floor(new Date(profile.stripe_income_last_synced_at).getTime() / 1000)
       : Math.floor(new Date(`${new Date().getFullYear()}-01-01T00:00:00Z`).getTime() / 1000);
 
     let charges: Stripe.Charge[] = [];
     try {
-      const res = await stripe.charges.list({ limit: 100, created: { gte: sinceTs } });
-      charges = res.data;
+      charges = await stripe.charges
+        .list({ limit: 100, created: { gte: sinceTs } })
+        .autoPagingToArray({ limit: 2000 });
     } catch (err: any) {
       return new Response(JSON.stringify({ error: `Stripe error: ${err.message}` }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const successful = charges.filter((c) => c.status === "succeeded" && !c.refunded);
+    // Paid invoices are already counted as income, so skip the charges that paid them.
+    const { data: invoicePayments } = await admin
+      .from("invoices")
+      .select("stripe_payment_intent_id")
+      .eq("owner_user_id", userId)
+      .not("stripe_payment_intent_id", "is", null);
+    const counted = new Set((invoicePayments ?? []).map((i) => i.stripe_payment_intent_id));
+
+    const successful = charges.filter(
+      (c) => c.status === "succeeded" && !c.refunded && !counted.has(c.payment_intent as string),
+    );
     let inserted = 0;
+    let failed = 0;
     for (const c of successful) {
       const amount = (c.amount_captured ?? c.amount) / 100;
       const date = new Date(c.created * 1000).toISOString().slice(0, 10);
@@ -60,8 +77,10 @@ serve(async (req) => {
         notes: c.receipt_url || null,
         stripe_charge_id: c.id,
       } as any, { onConflict: "owner_user_id,stripe_charge_id", ignoreDuplicates: true });
-      if (!error) inserted++;
+      if (error) { failed++; console.error("income import failed", error.message); }
+      else inserted++;
     }
+    if (failed) throw new Error("Some Stripe charges could not be saved. Please try again.");
 
     await admin.from("profiles").update({ stripe_income_last_synced_at: new Date().toISOString() } as any).eq("user_id", userId);
 

@@ -47,7 +47,7 @@ serve(async (req) => {
     if (invoice.status === "paid") throw new Error("Invoice already paid");
 
     const client = invoice.clients;
-    const origin = req.headers.get("origin") || "https://lovable.dev";
+    const origin = req.headers.get("origin") || "https://reeddigitalgroup.com";
     const BRAND = "Reed Digital Group LLC";
     const LOGO_URL = "https://reeddigitalgroup.com/__l5e/assets-v1/b584cfee-989d-4ca0-af68-af931da8ce8f/rdg-header-logo.png";
 

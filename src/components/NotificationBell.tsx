@@ -1,80 +1,58 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
-
-type Notif = { id: string; kind: string; title: string; body: string | null; cta_url: string | null; created_at: string; read_at: string | null };
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { must, useAccount, useSave } from "@/hooks/use-home-office";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/home-office";
 
 export default function NotificationBell() {
-  const [items, setItems] = useState<Notif[]>([]);
+  const { userId } = useAccount();
   const [open, setOpen] = useState(false);
-
-  const load = async () => {
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return;
-    const { data } = await supabase
-      .from("system_notifications")
-      .select("id, kind, title, body, cta_url, created_at, read_at")
-      .is("dismissed_at", null)
-      .order("created_at", { ascending: false })
-      .limit(20);
-    if (data) setItems(data as Notif[]);
-  };
-
-  useEffect(() => {
-    load();
-    const t = setInterval(load, 60_000);
-    return () => clearInterval(t);
-  }, []);
-
+  const { data: items = [], isError } = useQuery({
+    queryKey: ["ho", userId, "notifications"],
+    refetchInterval: 60_000,
+    queryFn: async () =>
+      (await must(supabase.from("system_notifications").select("id, title, body, cta_url, created_at, read_at")
+        .eq("user_id", userId).is("dismissed_at", null).order("created_at", { ascending: false }).limit(20))) ?? [],
+  });
+  const now = () => new Date().toISOString();
+  const markRead = useSave(
+    () => must(supabase.from("system_notifications").update({ read_at: now() }).eq("user_id", userId).is("read_at", null)), { quiet: true });
+  const dismiss = useSave((id: string) => must(supabase.from("system_notifications").update({ dismissed_at: now() }).eq("id", id)));
   const unread = items.filter((i) => !i.read_at).length;
 
-  const markAllRead = async () => {
-    const ids = items.filter((i) => !i.read_at).map((i) => i.id);
-    if (ids.length === 0) return;
-    await supabase.from("system_notifications").update({ read_at: new Date().toISOString() } as any).in("id", ids);
-    load();
-  };
-
-  const dismiss = async (id: string) => {
-    await supabase.from("system_notifications").update({ dismissed_at: new Date().toISOString() } as any).eq("id", id);
-    load();
-  };
-
   return (
-    <div className="relative">
-      <button
-        onClick={() => { setOpen((o) => !o); if (!open) markAllRead(); }}
-        className="relative text-[10px] uppercase tracking-[0.3em] rounded-full px-3 py-2 border border-foreground/15 hover:border-foreground/40 transition-colors"
-        aria-label="Notifications"
-      >
-        Inbox
-        {unread > 0 && (
-          <span className="absolute -top-1 -right-1 bg-brand text-brand-foreground text-[9px] font-bold rounded-full h-4 min-w-4 px-1 flex items-center justify-center">
-            {unread}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto bg-background border border-foreground/15 z-50 shadow-xl">
-          <div className="px-4 py-3 border-b border-foreground/10 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Notifications</div>
-          {items.length === 0 ? (
-            <div className="p-6 text-center text-xs text-muted-foreground">All clear.</div>
-          ) : items.map((n) => (
-            <div key={n.id} className="px-4 py-3 border-b border-foreground/10 last:border-b-0">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold">{n.title}</p>
-                  {n.body && <p className="text-xs text-muted-foreground mt-1">{n.body}</p>}
-                  {n.cta_url && (
-                    <Link to={n.cta_url} onClick={() => setOpen(false)} className="text-[10px] uppercase tracking-widest text-brand mt-2 inline-block">Open →</Link>
-                  )}
+    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o && unread) markRead.mutate(); }}>
+      <PopoverTrigger asChild>
+        <Button variant="quiet" className="h-9 px-3" aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"}>
+          Inbox
+          {unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-[11px] font-semibold text-background">{unread}</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="max-h-96 w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl p-0 shadow-float">
+        <p className="border-b border-border px-5 py-3.5 text-sm font-semibold">Inbox</p>
+        {isError ? (
+          <p role="alert" className="px-5 py-8 text-center text-sm text-destructive">Notifications couldn't be loaded.</p>
+        ) : items.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-muted-foreground">You're all caught up.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {items.map((n) => (
+              <li key={n.id} className="px-5 py-4">
+                <p className="text-sm font-medium">{n.title}</p>
+                {n.body && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{n.body}</p>}
+                <div className="mt-2 flex items-center gap-4 text-[13px]">
+                  {n.cta_url && <Link to={n.cta_url} onClick={() => setOpen(false)} className="font-medium text-brand-ink hover:underline">Open</Link>}
+                  <button type="button" onClick={() => dismiss.mutate(n.id)} className="text-muted-foreground hover:text-foreground">Dismiss</button>
+                  <span className="ml-auto text-muted-foreground">{formatDate(n.created_at, { month: "short", day: "numeric" })}</span>
                 </div>
-                <button onClick={() => dismiss(n.id)} className="text-[10px] text-muted-foreground hover:text-destructive">×</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

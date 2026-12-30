@@ -76,13 +76,15 @@ serve(async (req) => {
       const { data: bills } = await supabase
         .from("monthly_bills")
         .select("id, company_name, price, notes, created_at")
-        .eq("owner_user_id", ownerId);
+        .eq("owner_user_id", ownerId)
+        .eq("recurring", true)
+        .eq("hidden", false);
       result.bills = bills ?? [];
     }
     if (settings.show_invoices) {
       const { data: invoices } = await supabase
         .from("invoices")
-        .select("id, amount, status, paid_at, created_at, description, client_id")
+        .select("id, amount:price, status, paid_at, created_at, description:service, client_id")
         .eq("owner_user_id", ownerId)
         .order("created_at", { ascending: false });
       result.invoices = invoices ?? [];
@@ -90,15 +92,20 @@ serve(async (req) => {
     if (settings.show_notes) {
       const { data: notes } = await supabase
         .from("daily_notes")
-        .select("id, content, note_type, note_date, created_at")
+        .select("id, title, content, note_type, note_date, created_at")
         .eq("owner_user_id", ownerId)
         .order("note_date", { ascending: false })
         .limit(200);
       result.notes = notes ?? [];
     }
     if (settings.show_writeoffs) {
-      // Phase 3 will add bank_transactions; placeholder for now
-      result.writeoffs = [];
+      const { data: writeoffs } = await supabase
+        .from("bank_transactions")
+        .select("id, name, merchant_name, amount, category, txn_date")
+        .eq("owner_user_id", ownerId)
+        .eq("is_write_off", true)
+        .order("txn_date", { ascending: false });
+      result.writeoffs = writeoffs ?? [];
     }
 
     if (settings.show_taxes ?? true) {

@@ -1,192 +1,62 @@
 import { useMemo, useState } from "react";
+import { addMonths, billedAmount, daysInMonth, formatDate, formatMoney, formatMonth, InvoiceLike, sumMoney, todayISO, toISODate } from "@/lib/home-office";
+import { Panel, Segmented, Stepper } from "@/components/home-office/ui";
+import { cn } from "@/lib/utils";
 
-interface PaidInvoice {
-  id: string;
-  price: number;
-  paid_at?: string | null;
-  service: string;
-  clients?: { company_name: string } | null;
-}
+type PaidInvoice = InvoiceLike & { id: string; paid_at?: string | null; clients?: { company_name: string } | null };
+const compact = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
 
-const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const DOW = ["S","M","T","W","T","F","S"];
-
+/** Paid invoices by the day the money came in. */
 export default function RevenueCalendar({ invoices }: { invoices: PaidInvoice[] }) {
+  const today = todayISO();
   const [view, setView] = useState<"month" | "year">("month");
-  const today = new Date();
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth());
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
-
-  const paid = useMemo(
-    () => invoices.filter((i) => i.paid_at),
-    [invoices]
-  );
-
-  // Group by YYYY-MM-DD
-  const byDay = useMemo(() => {
-    const m = new Map<string, { total: number; items: PaidInvoice[] }>();
-    for (const i of paid) {
-      const d = new Date(i.paid_at!);
-      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      if (!m.has(k)) m.set(k, { total: 0, items: [] });
-      const e = m.get(k)!;
-      e.total += Number(i.price) || 0;
-      e.items.push(i);
-    }
-    return m;
-  }, [paid]);
-
-  const byMonth = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const i of paid) {
-      const d = new Date(i.paid_at!);
-      const k = `${d.getFullYear()}-${d.getMonth()}`;
-      m.set(k, (m.get(k) || 0) + (Number(i.price) || 0));
-    }
-    return m;
-  }, [paid]);
-
-  const yearTotal = useMemo(
-    () => paid.filter((i) => new Date(i.paid_at!).getFullYear() === year).reduce((s, i) => s + Number(i.price), 0),
-    [paid, year]
-  );
-
-  const monthTotal = useMemo(() => {
-    let t = 0;
-    for (const [k, v] of byDay) {
-      const [y, mo] = k.split("-").map(Number);
-      if (y === year && mo - 1 === month) t += v.total;
-    }
-    return t;
-  }, [byDay, year, month]);
-
-  const fmt = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-
-  // Month grid
-  const firstDow = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < firstDow; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  while (cells.length % 7 !== 0) cells.push(null);
-
-  const selectedItems = selectedDay ? byDay.get(selectedDay)?.items ?? [] : [];
-  const selectedTotal = selectedDay ? byDay.get(selectedDay)?.total ?? 0 : 0;
-
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [selected, setSelected] = useState<string | null>(null);
+  const paid = useMemo(() => invoices.filter((i) => i.status === "paid" && i.paid_at).map((i) => ({ ...i, day: toISODate(new Date(i.paid_at!)) })), [invoices]);
+  const within = (prefix: string) => paid.filter((p) => p.day.startsWith(prefix));
+  const total = (prefix: string) => sumMoney(within(prefix).map(billedAmount));
+  const year = month.slice(0, 4);
+  const prefix = view === "month" ? month : year;
+  const move = (n: number) => { setMonth(addMonths(month, view === "month" ? n : n * 12)); setSelected(null); };
+  const [y, m] = month.split("-").map(Number);
+  const cells = [...Array<null>(new Date(y, m - 1, 1).getDay()).fill(null), ...Array.from({ length: daysInMonth(month) }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
+  const listed = within(selected ?? prefix).sort((a, b) => b.day.localeCompare(a.day));
   return (
-    <div className="border border-border mb-8">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-foreground/20 px-5 py-3">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => {
-              if (view === "month") {
-                const d = new Date(year, month - 1, 1);
-                setYear(d.getFullYear()); setMonth(d.getMonth());
-              } else setYear(year - 1);
-              setSelectedDay(null);
-            }}
-            className="text-xs rounded-full px-2 py-1 border border-border hover:border-foreground"
-          >‹</button>
-          <p className="text-sm uppercase tracking-widest font-bold">
-            {view === "month" ? `${MONTHS[month]} ${year}` : year}
-          </p>
-          <button
-            onClick={() => {
-              if (view === "month") {
-                const d = new Date(year, month + 1, 1);
-                setYear(d.getFullYear()); setMonth(d.getMonth());
-              } else setYear(year + 1);
-              setSelectedDay(null);
-            }}
-            className="text-xs rounded-full px-2 py-1 border border-border hover:border-foreground"
-          >›</button>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <Panel>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <Stepper unit={view} label={view === "month" ? formatMonth(month) : year} onPrev={() => move(-1)} onNext={() => move(1)} />
+          <Segmented label="Calendar range" value={view} onChange={(v) => { setView(v); setSelected(null); }} options={[{ value: "month", label: "Month" }, { value: "year", label: "Year" }]} />
         </div>
-        <div className="flex items-center gap-4">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">
-            {view === "month" ? "Month" : "Year"}: <span className="text-brand font-bold">{fmt(view === "month" ? monthTotal : yearTotal)}</span>
-          </p>
-          <div className="flex border border-border">
-            <button
-              onClick={() => { setView("month"); setSelectedDay(null); }}
-              className={`text-[10px] uppercase tracking-widest px-3 py-1 ${view === "month" ? "bg-foreground text-background" : ""}`}
-            >Month</button>
-            <button
-              onClick={() => { setView("year"); setSelectedDay(null); }}
-              className={`text-[10px] uppercase tracking-widest px-3 py-1 ${view === "year" ? "bg-foreground text-background" : ""}`}
-            >Year</button>
-          </div>
-        </div>
-      </div>
-
-      {/* Body */}
-      {view === "month" ? (
-        <div className="p-4">
-          <div className="grid grid-cols-7 gap-px bg-foreground/10 border border-foreground/10">
-            {DOW.map((d, i) => (
-              <div key={i} className="bg-background text-center text-[10px] uppercase tracking-widest text-muted-foreground py-1">{d}</div>
-            ))}
-            {cells.map((d, idx) => {
-              if (d === null) return <div key={idx} className="bg-background h-20" />;
-              const k = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-              const entry = byDay.get(k);
-              const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === d;
-              const isSelected = selectedDay === k;
+        {view === "month" ? (
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <span key={d} className="pb-2 text-xs text-muted-foreground">{d}</span>)}
+            {cells.map((d, n) => {
+              if (!d) return <span key={n} />;
+              const t = total(d);
               return (
-                <button
-                  key={idx}
-                  onClick={() => entry && setSelectedDay(isSelected ? null : k)}
-                  className={`bg-background h-20 p-2 text-left transition-colors ${entry ? "hover:bg-brand/10 cursor-pointer" : "cursor-default"} ${isSelected ? "bg-brand/20" : ""}`}
-                >
-                  <div className={`text-xs ${isToday ? "text-brand font-bold" : ""}`}>{d}</div>
-                  {entry && (
-                    <div className="mt-1">
-                      <div className="text-[11px] font-bold text-brand">{fmt(entry.total)}</div>
-                      <div className="text-[9px] text-muted-foreground uppercase tracking-widest">{entry.items.length} pmt</div>
-                    </div>
-                  )}
+                <button key={d} type="button" disabled={!t} aria-pressed={selected === d} aria-label={`${formatDate(d)}, ${formatMoney(t)}`} onClick={() => setSelected(selected === d ? null : d)}
+                  className={cn("flex h-14 flex-col items-center justify-center rounded-xl text-sm tabular-nums transition-colors sm:h-16", selected === d ? "bg-foreground text-background" : t ? "bg-brand/10 hover:bg-brand/20" : "text-muted-foreground", d === today && selected !== d && "font-semibold text-brand-ink")}>
+                  {Number(d.slice(8))}{t > 0 && <span className="text-[11px] font-medium">{compact(t)}</span>}
                 </button>
               );
             })}
           </div>
-
-          {selectedDay && (
-            <div className="mt-4 border-t border-foreground/20 pt-4">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
-                {selectedDay} · <span className="text-brand font-bold">{fmt(selectedTotal)}</span>
-              </p>
-              <div className="space-y-2">
-                {selectedItems.map((it) => (
-                  <div key={it.id} className="flex justify-between items-center border-b border-border py-2">
-                    <div>
-                      <p className="text-sm font-bold">{it.clients?.company_name || "Client"}</p>
-                      <p className="text-[11px] text-muted-foreground">{it.service} · {new Date(it.paid_at!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
-                    </div>
-                    <p className="text-sm font-bold text-brand">{fmt(Number(it.price))}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-px bg-foreground/10 border border-foreground/10">
-          {MONTHS.map((m, i) => {
-            const total = byMonth.get(`${year}-${i}`) || 0;
-            return (
-              <button
-                key={i}
-                onClick={() => { setView("month"); setMonth(i); setSelectedDay(null); }}
-                className="bg-background p-4 text-left hover:bg-brand/10 transition-colors"
-              >
-                <div className="text-xs uppercase tracking-widest text-muted-foreground">{m}</div>
-                <div className="text-lg font-bold mt-1 text-brand">{fmt(total)}</div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`).map((k) => (
+              <button key={k} type="button" onClick={() => { setMonth(k); setView("month"); }} className="rounded-xl border border-border/80 p-3.5 text-left transition-colors hover:bg-accent">
+                <span className="block text-[13px] text-muted-foreground">{formatDate(`${k}-01`, { month: "long" })}</span><span className="mt-1 block font-display text-lg font-semibold tabular-nums">{compact(total(k))}</span>
               </button>
-            );
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </Panel>
+      <Panel title={selected ? formatDate(selected) : view === "month" ? formatMonth(month) : year} description={`${formatMoney(total(selected ?? prefix))} received`}>
+        {listed.length === 0 ? <p className="text-sm text-muted-foreground">No payments in this period.</p> : (
+          <ul className="space-y-4">{listed.map((i) => <li key={i.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0"><span className="block truncate font-medium">{i.clients?.company_name || "Client"}</span><span className="text-[13px] text-muted-foreground">{i.service} · {formatDate(i.day, { month: "short", day: "numeric" })}</span></span><span className="font-medium tabular-nums">{formatMoney(billedAmount(i))}</span></li>)}</ul>
+        )}
+      </Panel>
     </div>
   );
 }

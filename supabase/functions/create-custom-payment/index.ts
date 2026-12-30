@@ -39,7 +39,7 @@ serve(async (req) => {
     const FEE_FLAT = 1.30;
     const total = Math.round((amt + amt * FEE_RATE + FEE_FLAT) * 100) / 100;
 
-    const origin = req.headers.get("origin") || "https://lovable.dev";
+    const origin = req.headers.get("origin") || "https://reeddigitalgroup.com";
     const cleanNote = (note || "").toString().slice(0, 200);
 
     const session = await stripe.checkout.sessions.create({
