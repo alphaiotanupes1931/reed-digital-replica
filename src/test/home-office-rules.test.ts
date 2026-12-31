@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  BudgetEntry, invoiceBalance, invoiceStatus, invoiceTotals, kindOf, monthSummary, parseDate, paymentFor, processingFee, appliesToMonth, dueInMonth, todayISO, toISODate,
+  BudgetEntry, depositDue, dueSoon, invoiceBalance, invoiceStatus, invoiceTotals, nextRepeat, paidBusinessExpenses, kindOf, monthSummary, parseDate, paymentFor, processingFee, appliesToMonth, dueInMonth, todayISO, toISODate,
 } from "@/lib/home-office";
 
 const entry = (over: Partial<BudgetEntry>): BudgetEntry => ({
@@ -70,5 +70,33 @@ describe("Home Office rules", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 30, 22, 30));
     expect(todayISO()).toBe("2026-12-30");
+  });
+});
+
+describe("part payments, repeats and what is due", () => {
+  const inv = { service: "Roof", price: 100, status: "sent", due_date: "2026-12-20" };
+  it("takes deposits and part payments off what is owed, and stops asking for a deposit once money has come in", () => {
+    expect(invoiceBalance({ ...inv, deposit_required: true, deposit_amount: 20, deposit_paid: true, amount_paid: 30.5 })).toBe(49.5);
+    expect(depositDue({ ...inv, deposit_required: true, deposit_amount: 20 })).toBe(20);
+    expect(depositDue({ ...inv, deposit_required: true, deposit_amount: 20, amount_paid: 5 })).toBe(0);
+  });
+  it("calls a part paid invoice part paid until its day passes, then late", () => {
+    expect(invoiceStatus({ ...inv, amount_paid: 10 }, "2026-12-20")).toBe("part");
+    expect(invoiceStatus({ ...inv, amount_paid: 10 }, "2026-12-21")).toBe("overdue");
+  });
+  it("repeats on the same day each month, or the last day of a short one", () => {
+    expect(nextRepeat({ issue_date: "2026-01-31" })).toBe("2026-02-28");
+    expect(nextRepeat({ issue_date: "2026-02-28", repeat_day: 31 })).toBe("2026-03-31");
+  });
+
+  const bill = (o: Partial<BudgetEntry>): BudgetEntry => ({ id: "b", table: "monthly_bills", side: "personal", kind: "bill", name: "Rent", amount: 10, category: "Housing", notes: null, due_date: "2026-01-02", recurring: true, ends_on: null, hidden: false, created_at: "2026-01-01T12:00:00Z", ...o });
+  it("lists bills due in the next 7 days across the end of a year, and leaves out paid ones", () => {
+    const paid = [{ id: "p", bill_id: "b", income_id: null, month: "2026-12-01", amount: 10 }];
+    expect(dueSoon([bill({}), bill({ id: "c", name: "Phone", due_date: "2026-01-20" })], paid, "2026-12-30").map((x) => [x.entry.name, x.due])).toEqual([["Phone", "2026-12-20"], ["Rent", "2027-01-02"]]);
+  });
+  it("copies only business expenses ticked as paid that year to Taxes, each with its own key", () => {
+    const cost = bill({ id: "x", table: "extra_income", side: "business", kind: "expense", name: "Ads", category: "Marketing", due_date: "2026-11-05" });
+    const pay = (month: string) => ({ id: month, bill_id: null, income_id: "x", month: `${month}-01`, amount: 25 });
+    expect(paidBusinessExpenses([cost, bill({})], [pay("2026-12"), pay("2027-01")], "2026")).toEqual([{ entry_date: "2026-12-05", category: "Marketing", description: "Ads", amount: 25, source_key: "x:2026-12" }]);
   });
 });

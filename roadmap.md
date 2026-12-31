@@ -51,3 +51,14 @@
 
 - [x] Print layout with page margins and paper text sizes, on the invoice, share and payment pages.
 - [x] Only the sender's own business details on every invoice and receipt.
+
+# Home Office: Competitor Pass (every tab)
+
+- [x] Invoices: estimates to invoice, part payments, repeat monthly, reminders, late fee, one-press email, PDF, pay from the link, earlier items.
+- [x] Clients: private client page with steps, waiting list, files, messages, questions, contract, invoices.
+- [x] Bill trackers: due soon, photo of a bill, totals by kind, spreadsheet and print.
+- [x] Notes checklists; planner repeating tasks and unfinished list.
+- [x] Dashboard "needs you" list; year summary for taxes; expenses copied to Taxes; export my data; step-by-step help.
+- [x] Resets cover every new kind of saved data. Tests, browser walkthrough, deploy.
+- [ ] Automatic reminder emails with nobody pressing send (waits on the owner's yes; needs a daily job).
+- [ ] Card payments for other businesses, not only Reed Digital Group (waits on the owner; it is a new payment path).

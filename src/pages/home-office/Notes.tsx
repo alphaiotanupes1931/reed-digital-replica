@@ -6,9 +6,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchAll, must, Note, useAccount, useSave } from "@/hooks/use-home-office";
 import { addDays, addMonths, daysInMonth, formatDate, formatMonth, parseDate, todayISO } from "@/lib/home-office";
 import { NoteDraft, NoteSaver, readDraft, recoverDrafts, SaveState, settled, toDraft } from "@/lib/note-autosave";
+import { CheckItem, joinNote, splitNote } from "@/lib/checklist";
 import { likeTerm } from "@/components/home-office/GlobalSearch";
-import { copyText, EmptyState, ErrorState, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stepper, useConfirm } from "@/components/home-office/ui";
+import { copyText, EmptyState, ErrorState, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stepper, tickCls, useConfirm } from "@/components/home-office/ui";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 const PAGE = 50;
@@ -157,6 +159,9 @@ function NoteEditor({ id, note, onClose }: { id: string; note: Note | null; onCl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const { text, items } = splitNote(draft.content);
+  const [listing, setListing] = useState(false);
+  const withList = listing || items.length > 0;
   const change = (patch: Partial<NoteDraft>) => { const next = { ...draft, ...patch }; setDraft(next); saver.current?.change(next); };
   const pin = useSave(async (value: boolean) => {
     await saver.current?.flush();
@@ -180,9 +185,36 @@ function NoteEditor({ id, note, onClose }: { id: string; note: Note | null; onCl
       </div>
       <input aria-label="Title" placeholder="Title" value={draft.title} maxLength={200} autoFocus={!note} onChange={(e) => change({ title: e.target.value })}
         className="w-full bg-transparent px-5 pt-6 font-display text-2xl font-semibold tracking-tight placeholder:text-muted-foreground/50 focus:outline-none md:px-8" />
-      <textarea aria-label="Note" placeholder="Type your note here" value={draft.content} onChange={(e) => change({ content: e.target.value })}
-        className="min-h-[45svh] w-full flex-1 resize-none bg-transparent px-5 pb-8 pt-3 text-lg leading-7 placeholder:text-muted-foreground/60 focus:outline-none md:px-8" />
+      <textarea aria-label="Note" placeholder="Type your note here" value={text} onChange={(e) => change({ content: joinNote(e.target.value, items) })}
+        rows={withList ? Math.min(18, text.split("\n").length + 3) : undefined}
+        className={cn("w-full resize-none bg-transparent px-5 pb-8 pt-3 text-lg leading-7 placeholder:text-muted-foreground/60 focus:outline-none md:px-8", !withList && "min-h-[30svh] flex-1")} />
+      <Checklist items={items} open={withList} onOpen={() => setListing(true)} onChange={(next) => change({ content: joinNote(text, next) })} />
     </Panel>
+  );
+}
+
+function Checklist({ items, open, onOpen, onChange }: { items: CheckItem[]; open: boolean; onOpen: () => void; onChange: (items: CheckItem[]) => void }) {
+  const [next, setNext] = useState("");
+  const patch = (n: number, p: Partial<CheckItem>) => onChange(items.map((i, x) => (x === n ? { ...i, ...p } : i)));
+  const add = () => { if (next.trim()) { onChange([...items, { done: false, text: next.trim() }]); setNext(""); } };
+  if (!open) return <div className="border-t border-border px-5 py-4 md:px-8"><Button variant="soft" onClick={onOpen}>Add a checklist</Button></div>;
+  return (
+    <section aria-label="Checklist" className="border-t border-border px-5 py-5 md:px-8">
+      <h2 className="mb-2 text-lg font-medium">Checklist</h2>
+      <ul>
+        {items.map((i, n) => (
+          <li key={n} className="flex min-h-14 items-center gap-3">
+            <Checkbox className={cn(tickCls, "shrink-0")} checked={i.done} aria-label={`Done: ${i.text}`} onCheckedChange={(v) => patch(n, { done: v === true })} />
+            <input aria-label={`Checklist item ${n + 1}`} value={i.text} maxLength={300} onChange={(e) => patch(n, { text: e.target.value })} className={cn("h-12 min-w-0 flex-1 bg-transparent text-lg focus:outline-none focus-visible:underline", i.done && "text-foreground/70 line-through")} />
+            <Button variant="quiet" className="px-2" aria-label={`Remove ${i.text}`} onClick={() => onChange(items.filter((_, x) => x !== n))}>Remove</Button>
+          </li>
+        ))}
+      </ul>
+      <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <input aria-label="New checklist item" placeholder="Type the next thing" value={next} maxLength={300} autoFocus={!items.length} onChange={(e) => setNext(e.target.value)} className={inputCls} />
+        <Button type="submit" variant="soft" disabled={!next.trim()}>Add</Button>
+      </form>
+    </section>
   );
 }
 

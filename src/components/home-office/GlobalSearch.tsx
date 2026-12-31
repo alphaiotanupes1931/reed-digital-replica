@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { must, useAccount, useInvoices } from "@/hooks/use-home-office";
+import { must, useAccount, useEstimates, useInvoices } from "@/hooks/use-home-office";
 import { formatDate, formatMoney, billedAmount, friendlyError } from "@/lib/home-office";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
@@ -17,6 +17,7 @@ export default function GlobalSearch({ open, onOpenChange }: { open: boolean; on
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const invoices = useInvoices();
+  const estimates = useEstimates();
 
   useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 200); return () => clearTimeout(t); }, [q]);
   useEffect(() => { if (!open) setQ(""); }, [open]);
@@ -43,6 +44,9 @@ export default function GlobalSearch({ open, onOpenChange }: { open: boolean; on
   const matches = needle.length > 1
     ? (invoices.data ?? []).filter((i) => [i.invoice_number, i.service, i.clients?.company_name, i.clients?.email].some((v) => v?.toLowerCase().includes(needle))).slice(0, 6)
     : [];
+  const prices = needle.length > 1
+    ? (estimates.data ?? []).filter((e) => [e.estimate_number, e.service, e.clients?.company_name].some((v) => v?.toLowerCase().includes(needle))).slice(0, 6)
+    : [];
   const { clients, notes, tasks } = results.data ?? { clients: [], notes: [], tasks: [] };
   const go = (to: string) => { onOpenChange(false); navigate(to); };
 
@@ -67,6 +71,16 @@ export default function GlobalSearch({ open, onOpenChange }: { open: boolean; on
                   <CommandItem key={i.id} value={`invoice-${i.id}`} className={rowCls} onSelect={() => go(`/home-office/invoices/${i.id}`)}>
                     <span className="font-medium">{i.invoice_number} · {i.service}</span>
                     <span className="text-base text-foreground/70">{i.clients?.company_name} · {formatMoney(billedAmount(i))}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {prices.length > 0 && (
+              <CommandGroup heading="Estimates">
+                {prices.map((e) => (
+                  <CommandItem key={e.id} value={`estimate-${e.id}`} className={rowCls} onSelect={() => go(`/home-office/estimates/${e.id}`)}>
+                    <span className="font-medium">{e.estimate_number} · {e.service}</span>
+                    <span className="text-base text-foreground/70">{e.clients?.company_name} · {formatMoney(e.price)}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

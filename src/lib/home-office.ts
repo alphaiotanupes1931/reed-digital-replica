@@ -63,6 +63,7 @@ export interface InvoiceLike {
   deposit_required?: boolean | null;
   deposit_amount?: number | null;
   deposit_paid?: boolean | null;
+  amount_paid?: number | null;
   deactivated?: boolean | null;
 }
 
@@ -78,19 +79,50 @@ export const itemsOf = (inv: InvoiceLike): LineItem[] =>
       }))
     : [{ description: inv.service, quantity: 1, unit_price: billedAmount(inv) }];
 
-export type InvoiceStatus = "draft" | "sent" | "overdue" | "paid" | "archived";
+export type InvoiceStatus = "draft" | "sent" | "part" | "overdue" | "paid" | "archived";
 export function invoiceStatus(inv: InvoiceLike, today = todayISO()): InvoiceStatus {
   if (inv.status === "paid") return "paid";
   if (inv.deactivated) return "archived";
   if (inv.status === "draft") return "draft";
-  return inv.due_date && inv.due_date < today ? "overdue" : "sent";
+  if (inv.due_date && inv.due_date < today) return "overdue";
+  return paidSoFar(inv) > 0 ? "part" : "sent";
 }
+
+/** The deposit, once it is paid, and any part payments. */
+export const paidSoFar = (inv: InvoiceLike) =>
+  round2((inv.deposit_required && inv.deposit_paid ? Number(inv.deposit_amount || 0) : 0) + Number(inv.amount_paid || 0));
+
+/** A deposit is only asked for before any money has come in. */
+export const depositDue = (inv: InvoiceLike) =>
+  inv.deposit_required && !inv.deposit_paid && !Number(inv.amount_paid || 0) && inv.status !== "paid" ? Number(inv.deposit_amount || 0) : 0;
 
 /** What the client still owes; drafts, archived and paid invoices owe nothing. */
 export function invoiceBalance(inv: InvoiceLike) {
   if (inv.status === "paid" || inv.status === "draft" || inv.deactivated) return 0;
-  const deposit = inv.deposit_required && inv.deposit_paid ? Number(inv.deposit_amount || 0) : 0;
-  return Math.max(round2(billedAmount(inv) - deposit), 0);
+  return Math.max(round2(billedAmount(inv) - paidSoFar(inv)), 0);
+}
+
+/** The day a repeating invoice comes round again; the 31st falls on the last day of shorter months. */
+export function nextRepeat(inv: { issue_date?: string | null; repeat_day?: number | null }) {
+  if (!inv.issue_date) return null;
+  const month = addMonths(inv.issue_date.slice(0, 7), 1);
+  return `${month}-${pad(Math.min(inv.repeat_day ?? Number(inv.issue_date.slice(8, 10)), daysInMonth(month)))}`;
+}
+
+/** Card payments go through Reed Digital Group's own Stripe account, so only that business can take them. */
+export const takesCards = (businessName?: string | null) => /reed digital group/i.test(businessName ?? "");
+export const PAY_LABELS: Record<string, string> = { stripe: "Card", zelle: "Zelle", cashapp: "Cash App", cash: "Cash or check" };
+
+/** Things charged for before, newest price first, so they don't have to be typed again. */
+export function earlierItems(invoices: InvoiceLike[]) {
+  const seen = new Map<string, { description: string; unit_price: number }>();
+  for (const inv of invoices) {
+    for (const i of itemsOf(inv)) {
+      const key = i.description.trim().toLowerCase();
+      if (key && key !== "late fee" && !seen.has(key)) seen.set(key, { description: i.description.trim(), unit_price: i.unit_price });
+    }
+  }
+  return [...seen.values()];
 }
 
 // ── Monthly budget ───────────────────────────────────────────────────────
@@ -109,6 +141,8 @@ export interface BudgetEntry {
   recurring: boolean;
   ends_on: string | null;
   hidden: boolean;
+  receipt_path?: string | null;
+  receipt_name?: string | null;
   created_at: string;
 }
 export interface EntryPayment { id: string; bill_id: string | null; income_id: string | null; month: string; amount: number }
@@ -153,6 +187,38 @@ export function monthSummary(entries: BudgetEntry[], payments: EntryPayment[], m
   };
 }
 
+/** Unpaid bills that are late this month or due within the next few days, soonest first. */
+export function dueSoon(entries: BudgetEntry[], payments: EntryPayment[], today = todayISO(), days = 7) {
+  const until = addDays(today, days);
+  const months = [...new Set([today.slice(0, 7), until.slice(0, 7)])];
+  return months.flatMap((month) => entries
+    .filter((e) => e.kind !== "income" && !e.hidden && e.due_date && appliesToMonth(e, month) && !paymentFor(e, payments, month))
+    .map((entry) => ({ entry, month, due: dueInMonth(entry, month)! })))
+    .filter((x) => x.due <= until)
+    .sort((a, b) => a.due.localeCompare(b.due) || a.entry.name.localeCompare(b.entry.name));
+}
+
+/** Adds up amounts under each name, biggest first. */
+export function totalsBy<T>(rows: T[], name: (r: T) => string, amount: (r: T) => number) {
+  const m = new Map<string, number[]>();
+  for (const r of rows) m.set(name(r), [...(m.get(name(r)) ?? []), amount(r)]);
+  return [...m].map(([label, values]) => ({ label, total: sumMoney(values) })).sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
+}
+
+/** One row for each month an entry counted in, up to this month. */
+export function yearRows(entries: BudgetEntry[], payments: EntryPayment[], year: string, today = todayISO()) {
+  return Array.from({ length: 12 }, (_, i) => `${year}-${pad(i + 1)}`).filter((m) => m <= today.slice(0, 7)).flatMap((month) => entries
+    .filter((e) => !e.hidden && appliesToMonth(e, month))
+    .map((entry) => ({ entry, month, due: dueInMonth(entry, month), amount: amountInMonth(entry, payments, month), paid: !!paymentFor(entry, payments, month) }))
+    .sort((a, b) => (a.due ?? month).localeCompare(b.due ?? month) || a.entry.name.localeCompare(b.entry.name)));
+}
+
+/** Business expenses ticked as paid in a year, ready to copy to Taxes. The key stops one being copied twice. */
+export const paidBusinessExpenses = (entries: BudgetEntry[], payments: EntryPayment[], year: string) =>
+  yearRows(entries.filter((e) => e.side === "business" && e.kind === "expense"), payments, year, `${year}-12-31`)
+    .filter((r) => r.paid)
+    .map(({ entry, month, due, amount }) => ({ entry_date: due ?? `${month}-01`, category: entry.category, description: entry.name, amount, source_key: `${entry.id}:${month}` }));
+
 // ── Errors ───────────────────────────────────────────────────────────────
 export function friendlyError(e: unknown): string {
   const err = e as { message?: string; code?: string } | null;
@@ -161,6 +227,8 @@ export function friendlyError(e: unknown): string {
   if (/jwt|not authenticated|auth session missing/i.test(msg)) return "Your session has ended. Sign in again to continue.";
   if (err?.code === "23505" && /clients_owner_email/.test(msg)) return "You already have a client with that email address.";
   if (err?.code === "42501") return "You don't have access to change this record.";
+  if (/exceeded the maximum allowed size|payload too large/i.test(msg)) return "That file is too big. Pick one smaller than 20 MB.";
+  if (/mime type/i.test(msg)) return "That kind of file can't be saved here. Use a photo, PDF, Word or Excel file.";
   if (/non-2xx/i.test(msg)) return "That didn't go through. Please try again in a moment.";
   return msg || "Something went wrong. Please try again.";
 }

@@ -1,4 +1,4 @@
-import { billedAmount, formatDate, formatMoney, invoiceTotals, InvoiceLike, itemsOf, lineTotal } from "@/lib/home-office";
+import { billedAmount, depositDue, formatDate, formatMoney, invoiceTotals, InvoiceLike, itemsOf, lineTotal, paidSoFar, PAY_LABELS } from "@/lib/home-office";
 
 export interface DocumentInvoice extends InvoiceLike {
   id: string;
@@ -32,15 +32,15 @@ export interface DocumentOptions {
 
 const esc = (v: unknown) =>
   String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-const lines = (v?: string | null) => (v ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join("");
 const longDate = (v?: string | null) => formatDate(v, { month: "long", day: "numeric", year: "numeric" });
 
 const methodLabel = (v?: string | null) =>
   (v || "").split(",").map((m) => m.trim().toLowerCase()).filter(Boolean)
-    .map((m) => (m === "stripe" ? "Card" : m === "zelle" ? "Zelle" : m === "cashapp" ? "Cash App" : m)).join(" or ");
+    .map((m) => PAY_LABELS[m] ?? m).join(" or ");
 
-export const documentTitle = (inv: DocumentInvoice, type: "invoice" | "receipt") =>
-  `${type === "receipt" ? "Receipt" : "Invoice"} ${inv.invoice_number || inv.id.slice(0, 8).toUpperCase()}`;
+export type DocumentType = "invoice" | "receipt" | "estimate";
+export const documentTitle = (inv: DocumentInvoice, type: DocumentType) =>
+  `${type === "receipt" ? "Receipt" : type === "estimate" ? "Estimate" : "Invoice"} ${inv.invoice_number || inv.id.slice(0, 8).toUpperCase()}`;
 
 export const SHEET_CSS = `
 .inv { font-family:'Figtree',-apple-system,BlinkMacSystemFont,system-ui,sans-serif; color:#171512; background:#fff; padding:56px; font-size:13px; line-height:1.65; container-type:inline-size; }
@@ -92,63 +92,82 @@ export const SHEET_CSS = `
 }
 `;
 
-/** The one invoice/receipt layout, used on screen, on the share page and in print. Every value is escaped. */
-export function sheetHtml(opts: DocumentOptions, type: "invoice" | "receipt"): string {
-  const { invoice: inv, clientName, clientEmail, clientAddress } = opts;
+/** Everything the document says, worked out once for the page, the printer and the PDF. */
+export function documentParts(opts: DocumentOptions, type: DocumentType) {
+  const { invoice: inv } = opts;
   // Only ever the sender's own details; anything they have not filled in is left out.
   const business: BusinessDetails = opts.business ?? { name: "" };
-  const isReceipt = type === "receipt";
+  const isReceipt = type === "receipt", isEstimate = type === "estimate";
   const monthly = inv.payment_plan === "monthly";
   const items = itemsOf(inv);
   const itemised = Array.isArray(inv.line_items) && inv.line_items.length > 0;
   const t = itemised ? invoiceTotals(items, Number(inv.discount || 0), Number(inv.tax_rate || 0)) : null;
   const total = billedAmount(inv);
-  const number = inv.invoice_number || inv.id.slice(0, 8).toUpperCase();
-  const issued = longDate(inv.issue_date || inv.created_at);
   const paidOn = longDate(inv.paid_at || inv.created_at);
-  const deposit = inv.deposit_required ? Number(inv.deposit_amount || 0) : 0;
-  const depositPaid = inv.deposit_paid && inv.status !== "paid" ? deposit : 0;
-  const due = Math.max(total - depositPaid, 0);
-  const settled = !isReceipt && inv.status === "paid";
-  const perMonth = monthly ? " per month" : "";
+  const settled = isReceipt || inv.status === "paid";
+  const before = settled || isEstimate ? 0 : paidSoFar(inv);
+  const depositPart = before && inv.deposit_required && inv.deposit_paid ? Number(inv.deposit_amount || 0) : 0;
+  const due = Math.max(total - before, 0);
+  const deposit = settled || isEstimate ? 0 : depositDue(inv);
+  const split = (v?: string | null) => (v ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const totals: [string, string][] = [];
+  if (t && (t.discount || t.tax)) totals.push(["Subtotal", formatMoney(t.subtotal)]);
+  if (t?.discount) totals.push(["Discount", `−${formatMoney(t.discount)}`]);
+  if (t?.tax) totals.push([`Tax (${Number(inv.tax_rate)}%)`, formatMoney(t.tax)]);
+  if (before) totals.push(["Total", formatMoney(total)]);
+  if (depositPart) totals.push(["Deposit paid", `−${formatMoney(depositPart)}`]);
+  if (before > depositPart) totals.push(["Already paid", `−${formatMoney(before - depositPart)}`]);
+  return {
+    title: isReceipt ? "Receipt" : isEstimate ? "Estimate" : "Invoice",
+    number: inv.invoice_number || inv.id.slice(0, 8).toUpperCase(),
+    business,
+    from: [business.name, ...split(business.address), ...split(business.email), ...split(business.phone)].filter(Boolean),
+    to: [opts.clientName || "Client", ...split(opts.clientAddress), ...split(opts.clientEmail)],
+    details: [
+      isEstimate ? `Made ${longDate(inv.issue_date || inv.created_at)}` : `Issued ${longDate(inv.issue_date || inv.created_at)}`,
+      isReceipt ? `Paid ${paidOn}` : isEstimate ? `Good until ${longDate(inv.due_date)}` : `Due ${longDate(inv.due_date)}`,
+      ...(monthly ? [`Monthly from ${longDate(inv.plan_start_date)}`, inv.plan_months ? `${inv.plan_months} payments` : "Until cancelled"] : []),
+      ...(type === "invoice" && inv.payment_method ? [`Pay by ${methodLabel(inv.payment_method).toLowerCase()}`] : []),
+    ],
+    headline: settled ? { amount: formatMoney(total), rest: ` paid on ${paidOn}` }
+      : isEstimate ? { amount: formatMoney(total), rest: ` good until ${longDate(inv.due_date)}` }
+      : { amount: formatMoney(due), rest: `${monthly ? " per month" : ""} due ${longDate(inv.due_date)}` },
+    rows: items.map((i) => ({ description: i.description, quantity: String(i.quantity), price: formatMoney(i.unit_price), amount: formatMoney(lineTotal(i)) })),
+    totals,
+    final: [settled ? "Amount paid" : isEstimate ? "Total" : monthly ? "Due each month" : "Amount due", formatMoney(settled ? total : due)] as [string, string],
+    deposit: deposit ? [`Deposit due ${longDate(inv.deposit_due_date)}`, formatMoney(deposit)] as [string, string] : null,
+    message: inv.message ?? "",
+    history: isReceipt ? { method: methodLabel(inv.payment_method) || "Payment", date: paidOn, amount: formatMoney(total) } : null,
+    footer: `${business.name ? `${business.name} · ` : ""}Thank you for your business.`,
+  };
+}
 
+/** The one invoice, receipt and estimate layout, used on screen, on the share page and in print. Every value is escaped. */
+export function sheetHtml(opts: DocumentOptions, type: DocumentType): string {
+  const d = documentParts(opts, type);
+  const col = (title: string, rows: string[]) => `<div><h3>${title}</h3>${rows.map((l) => `<div>${esc(l)}</div>`).join("")}</div>`;
+  const row = ([label, value]: [string, string], cls = "") => `<div${cls && ` class="${cls}"`}><span>${esc(label)}</span><span>${esc(value)}</span></div>`;
   return `<div class="inv">
     <div class="inv-top">
-      <div><h2>${isReceipt ? "Receipt" : "Invoice"}</h2><div class="inv-muted" style="margin-top:6px">${esc(number)}</div></div>
-      ${business.logo_url ? `<img class="inv-logo" src="${esc(business.logo_url)}" alt="${esc(business.name)}">` : `<h3 class="inv-name">${esc(business.name)}</h3>`}
+      <div><h2>${d.title}</h2><div class="inv-muted" style="margin-top:6px">${esc(d.number)}</div></div>
+      ${d.business.logo_url ? `<img class="inv-logo" src="${esc(d.business.logo_url)}" alt="${esc(d.business.name)}">` : `<h3 class="inv-name">${esc(d.business.name)}</h3>`}
     </div>
-    <div class="inv-cols">
-      <div><h3>From</h3><div>${esc(business.name)}</div>${lines(business.address)}${lines(business.email)}${lines(business.phone)}</div>
-      <div><h3>Bill to</h3><div>${esc(clientName || "Client")}</div>${lines(clientAddress)}${lines(clientEmail)}</div>
-      <div><h3>Details</h3>
-        <div>Issued ${esc(issued)}</div>
-        <div>${isReceipt ? `Paid ${esc(paidOn)}` : `Due ${esc(longDate(inv.due_date))}`}</div>
-        ${monthly ? `<div>Monthly from ${esc(longDate(inv.plan_start_date))}</div><div>${inv.plan_months ? `${inv.plan_months} payments` : "Until cancelled"}</div>` : ""}
-        ${!isReceipt && inv.payment_method ? `<div>Pay by ${esc(methodLabel(inv.payment_method).toLowerCase())}</div>` : ""}
-      </div>
-    </div>
-    <div class="inv-amount">${isReceipt || settled ? `<span>${formatMoney(total)}</span> paid on ${esc(paidOn)}` : `<span>${formatMoney(due)}</span>${perMonth} due ${esc(longDate(inv.due_date))}`}</div>
+    <div class="inv-cols">${col("From", d.from)}${col(type === "estimate" ? "For" : "Bill to", d.to)}${col("Details", d.details)}</div>
+    <div class="inv-amount"><span>${esc(d.headline.amount)}</span>${esc(d.headline.rest)}</div>
     <table>
       <thead><tr><th>Description</th><th class="num">Qty</th><th class="num unit">Unit price</th><th class="num">Amount</th></tr></thead>
-      <tbody>${items.map((i) => `<tr><td>${esc(i.description)}</td><td class="num">${esc(i.quantity)}</td><td class="num unit">${formatMoney(i.unit_price)}</td><td class="num">${formatMoney(lineTotal(i))}</td></tr>`).join("")}</tbody>
+      <tbody>${d.rows.map((i) => `<tr><td>${esc(i.description)}</td><td class="num">${esc(i.quantity)}</td><td class="num unit">${esc(i.price)}</td><td class="num">${esc(i.amount)}</td></tr>`).join("")}</tbody>
     </table>
-    <div class="inv-totals">
-      ${t && (t.discount || t.tax) ? `<div><span>Subtotal</span><span>${formatMoney(t.subtotal)}</span></div>` : ""}
-      ${t?.discount ? `<div><span>Discount</span><span>−${formatMoney(t.discount)}</span></div>` : ""}
-      ${t?.tax ? `<div><span>Tax (${esc(Number(inv.tax_rate))}%)</span><span>${formatMoney(t.tax)}</span></div>` : ""}
-      ${depositPaid ? `<div><span>Total</span><span>${formatMoney(total)}</span></div><div><span>Deposit paid</span><span>−${formatMoney(depositPaid)}</span></div>` : ""}
-      <div class="due"><span>${isReceipt || settled ? "Amount paid" : monthly ? "Due each month" : "Amount due"}</span><span>${formatMoney(isReceipt ? total : due)}</span></div>
-      ${!isReceipt && deposit && !inv.deposit_paid ? `<div class="inv-muted"><span>Deposit due ${esc(longDate(inv.deposit_due_date))}</span><span>${formatMoney(deposit)}</span></div>` : ""}
-    </div>
-    ${inv.message ? `<div class="inv-note">${esc(inv.message)}</div>` : ""}
-    ${isReceipt ? `<div class="inv-history"><h3 class="inv-name" style="margin-bottom:12px">Payment history</h3><table>
+    <div class="inv-totals">${d.totals.map((t) => row(t)).join("")}${row(d.final, "due")}${d.deposit ? row(d.deposit, "inv-muted") : ""}</div>
+    ${d.message ? `<div class="inv-note">${esc(d.message)}</div>` : ""}
+    ${d.history ? `<div class="inv-history"><h3 class="inv-name" style="margin-bottom:12px">Payment history</h3><table>
       <thead><tr><th>Payment method</th><th>Date</th><th class="num">Amount paid</th></tr></thead>
-      <tbody><tr><td>${esc(methodLabel(inv.payment_method) || "Payment")}</td><td>${esc(paidOn)}</td><td class="num">${formatMoney(total)}</td></tr></tbody></table></div>` : ""}
-    <div class="inv-foot">${business.name ? `${esc(business.name)} · ` : ""}Thank you for your business.</div>
+      <tbody><tr><td>${esc(d.history.method)}</td><td>${esc(d.history.date)}</td><td class="num">${esc(d.history.amount)}</td></tr></tbody></table></div>` : ""}
+    <div class="inv-foot">${esc(d.footer)}</div>
   </div>`;
 }
 
-function printDocument(opts: DocumentOptions, type: "invoice" | "receipt"): boolean {
+export function printDocument(opts: DocumentOptions, type: DocumentType): boolean {
   const w = window.open("", "_blank", "width=900,height=1100");
   if (!w) return false;
   w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=816">

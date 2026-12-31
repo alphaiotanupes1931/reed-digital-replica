@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { callFunction, useClients, useInvoices } from "@/hooks/use-home-office";
+import { callFunction, useClients, useEstimates, useInvoices, useSendEmail } from "@/hooks/use-home-office";
 import { billedAmount, formatDate, formatMoney, invoiceBalance, invoiceStatus, sumMoney, toISODate, todayISO } from "@/lib/home-office";
-import { Choice, EmptyState, ErrorState, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stat, StatusPill } from "@/components/home-office/ui";
+import { estimateState } from "@/lib/estimates";
+import { Choice, EmptyState, ErrorState, EstimatePill, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stat, StatusPill } from "@/components/home-office/ui";
 import RevenueCalendar from "@/components/RevenueCalendar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const FILTERS = [
   { value: "all", label: "All invoices" }, { value: "draft", label: "Not sent" }, { value: "sent", label: "Sent, not paid yet" },
-  { value: "overdue", label: "Late" }, { value: "paid", label: "Paid" }, { value: "archived", label: "Put away" },
+  { value: "part", label: "Part paid" }, { value: "overdue", label: "Late" }, { value: "paid", label: "Paid" }, { value: "archived", label: "Put away" },
 ];
 
 export default function Invoices() {
@@ -35,6 +36,7 @@ export default function Invoices() {
       .catch((e) => console.warn("Payment check skipped:", e.message));
   }, [waiting, qc]);
 
+  const email = useSendEmail();
   const all = useMemo(() => invoices.data ?? [], [invoices.data]);
   const stats = useMemo(() => {
     const year = todayISO().slice(0, 4);
@@ -47,6 +49,7 @@ export default function Invoices() {
     };
   }, [all]);
 
+  const late = all.filter((i) => invoiceStatus(i) === "overdue").sort((a, b) => a.due_date.localeCompare(b.due_date));
   const needle = q.trim().toLowerCase();
   const shown = all.filter((i) => {
     const s = invoiceStatus(i);
@@ -57,7 +60,7 @@ export default function Invoices() {
   return (
     <>
       <PageHeader title="Invoices" description="Bills you send to your clients."
-        actions={<Button variant="ink" asChild><Link to="/home-office/invoices/new">Make an invoice</Link></Button>} />
+        actions={<><Button variant="soft" asChild><Link to="/home-office/estimates/new">Make an estimate</Link></Button><Button variant="ink" asChild><Link to="/home-office/invoices/new">Make an invoice</Link></Button></>} />
       {invoices.isError ? <Panel><ErrorState error={invoices.error} retry={() => invoices.refetch()} /></Panel> : (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-3">
@@ -66,7 +69,7 @@ export default function Invoices() {
             <Stat label={`Paid in ${stats.year}`} value={invoices.isPending ? "…" : formatMoney(stats.paidYear)} />
           </div>
           <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <Segmented label="View" value={view} onChange={(v) => set("view", v === "list" ? "" : v)} options={[{ value: "list", label: "List" }, { value: "calendar", label: "Calendar of payments" }]} />
+            <Segmented label="View" value={view} onChange={(v) => set("view", v === "list" ? "" : v)} options={[{ value: "list", label: "Invoices" }, { value: "estimates", label: "Estimates" }, { value: "calendar", label: "Calendar of payments" }]} />
             {view === "list" && (
               <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
                 <Choice aria-label="Which invoices to show" value={filter} onChange={(v) => set("status", v === "all" ? "" : v)} options={FILTERS} className="lg:w-60" />
@@ -74,7 +77,24 @@ export default function Invoices() {
               </div>
             )}
           </div>
-          {view === "calendar" ? <RevenueCalendar invoices={all} /> : (
+          {view === "list" && filter === "all" && !needle && late.length > 0 && (
+            <Panel flush className="mb-6 border-destructive/40" title="Late" description="These clients should have paid by now.">
+              <ul className="divide-y divide-border">
+                {late.slice(0, 5).map((i) => (
+                  <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4 md:px-7">
+                    <Link to={`/home-office/invoices/${i.id}`} className="min-w-0 flex-1 basis-48">
+                      <span className="block truncate text-lg font-medium underline underline-offset-4">{i.clients?.company_name ?? "Client"}</span>
+                      <span className="block text-base text-foreground/70">Was due {formatDate(i.due_date)}{i.last_reminder_at && ` · Reminded ${formatDate(i.last_reminder_at, { month: "short", day: "numeric" })}`}</span>
+                    </Link>
+                    <span className="text-lg font-medium tabular-nums">{formatMoney(invoiceBalance(i))}</span>
+                    <Button variant="soft" disabled={email.isPending || i.hidden_from_client} aria-label={`Send a reminder to ${i.clients?.company_name ?? "client"}`} onClick={() => email.mutate({ kind: "reminder", id: i.id })}>Send a reminder</Button>
+                  </li>
+                ))}
+                {late.length > 5 && <li className="px-5 py-4 md:px-7"><Button variant="quiet" onClick={() => set("status", "overdue")}>See all {late.length} late invoices</Button></li>}
+              </ul>
+            </Panel>
+          )}
+          {view === "estimates" ? <Estimates /> : view === "calendar" ? <RevenueCalendar invoices={all} /> : (
             <Panel flush>
               {invoices.isPending ? <ListSkeleton /> : shown.length === 0 ? (
                 all.length === 0 ? (
@@ -104,5 +124,28 @@ export default function Invoices() {
         </>
       )}
     </>
+  );
+}
+
+function Estimates() {
+  const estimates = useEstimates();
+  return (
+    <Panel flush>
+      {estimates.isError ? <ErrorState error={estimates.error} retry={() => estimates.refetch()} /> : estimates.isPending ? <ListSkeleton /> : estimates.data.length === 0
+        ? <EmptyState title="No estimates yet" body="An estimate tells a client what a job will cost. When they say yes, one press turns it into an invoice." action={<Button variant="ink" asChild><Link to="/home-office/estimates/new">Make an estimate</Link></Button>} />
+        : (
+          <ul className="divide-y divide-border">
+            {estimates.data.map((e) => (
+              <li key={e.id}>
+                <Link to={`/home-office/estimates/${e.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 hover:bg-secondary focus-visible:outline-offset-[-2px] md:px-7">
+                  <span className="min-w-0 flex-1 basis-48"><span className="block truncate text-lg font-medium">{e.clients?.company_name ?? "Client"}</span><span className="block truncate text-base text-foreground/70">{e.service}</span></span>
+                  <EstimatePill state={estimateState(e)} />
+                  <span className="text-lg font-medium tabular-nums">{formatMoney(e.price)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+    </Panel>
   );
 }

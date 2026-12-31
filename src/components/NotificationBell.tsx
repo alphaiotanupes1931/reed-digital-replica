@@ -26,17 +26,17 @@ export default function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o && unread) markRead.mutate(); }}>
       <PopoverTrigger asChild>
-        <Button variant="quiet" className="px-3" aria-label={unread ? `Messages, ${unread} new` : "Messages"}>
-          Messages
+        <Button variant="quiet" className="px-3" aria-label={unread ? `Updates, ${unread} new` : "Updates"}>
+          Updates
           {unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-sm font-semibold text-background">{unread}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-96 w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-sm p-0 shadow-lg">
-        <p className="border-b border-border px-5 py-5 text-base font-semibold">Messages</p>
+        <p className="border-b border-border px-5 py-5 text-base font-semibold">Updates</p>
         {isError ? (
-          <p role="alert" className="px-5 py-8 text-center text-base text-destructive">Your messages didn't open. Please try again.</p>
+          <p role="alert" className="px-5 py-8 text-center text-base text-destructive">Your updates didn't open. Please try again.</p>
         ) : items.length === 0 ? (
-          <p className="px-5 py-8 text-center text-base text-foreground/70">No new messages.</p>
+          <p className="px-5 py-8 text-center text-base text-foreground/70">Nothing new.</p>
         ) : (
           <ul className="divide-y divide-border">
             {items.map((n) => (

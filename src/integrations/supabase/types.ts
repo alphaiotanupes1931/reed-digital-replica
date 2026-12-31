@@ -197,6 +197,123 @@ export type Database = {
           },
         ]
       }
+      client_files: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          name: string
+          owner_user_id: string
+          path: string
+          size_bytes: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          name: string
+          owner_user_id: string
+          path: string
+          size_bytes?: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          owner_user_id?: string
+          path?: string
+          size_bytes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_files_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_messages: {
+        Row: {
+          author: string
+          body: string
+          client_id: string
+          created_at: string
+          id: string
+          owner_user_id: string
+          read_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          body: string
+          client_id: string
+          created_at?: string
+          id?: string
+          owner_user_id: string
+          read_at?: string | null
+        }
+        Update: {
+          author?: string
+          body?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          owner_user_id?: string
+          read_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_messages_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_questions: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          client_id: string
+          created_at: string
+          id: string
+          owner_user_id: string
+          question: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          client_id: string
+          created_at?: string
+          id?: string
+          owner_user_id: string
+          question: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          client_id?: string
+          created_at?: string
+          id?: string
+          owner_user_id?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_questions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
           address: string | null
@@ -214,6 +331,7 @@ export type Database = {
           owner_user_id: string | null
           phases: NonNullable<Json>
           phone: string | null
+          portal_token: string
           project_build_cost: string | null
           project_estimated_total: string | null
           project_maintenance_cost: string | null
@@ -241,6 +359,7 @@ export type Database = {
           owner_user_id?: string | null
           phases?: NonNullable<Json>
           phone?: string | null
+          portal_token?: string
           project_build_cost?: string | null
           project_estimated_total?: string | null
           project_maintenance_cost?: string | null
@@ -267,6 +386,7 @@ export type Database = {
           owner_user_id?: string | null
           phases?: NonNullable<Json>
           phone?: string | null
+          portal_token?: string
           project_build_cost?: string | null
           project_estimated_total?: string | null
           project_maintenance_cost?: string | null
@@ -452,6 +572,85 @@ export type Database = {
           },
         ]
       }
+      estimates: {
+        Row: {
+          client_id: string
+          created_at: string
+          discount: number
+          estimate_number: string | null
+          id: string
+          invoice_id: string | null
+          issue_date: string
+          line_items: NonNullable<Json>
+          message: string | null
+          owner_user_id: string
+          price: number
+          responded_at: string | null
+          service: string
+          share_token: string
+          status: string
+          tax_rate: number
+          updated_at: string
+          valid_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          discount?: number
+          estimate_number?: string | null
+          id?: string
+          invoice_id?: string | null
+          issue_date?: string
+          line_items?: NonNullable<Json>
+          message?: string | null
+          owner_user_id: string
+          price?: number
+          responded_at?: string | null
+          service: string
+          share_token?: string
+          status?: string
+          tax_rate?: number
+          updated_at?: string
+          valid_until: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          discount?: number
+          estimate_number?: string | null
+          id?: string
+          invoice_id?: string | null
+          issue_date?: string
+          line_items?: NonNullable<Json>
+          message?: string | null
+          owner_user_id?: string
+          price?: number
+          responded_at?: string | null
+          service?: string
+          share_token?: string
+          status?: string
+          tax_rate?: number
+          updated_at?: string
+          valid_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estimates_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estimates_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       extra_income: {
         Row: {
           category: string
@@ -464,6 +663,8 @@ export type Database = {
           notes: string | null
           owner_user_id: string | null
           price: number
+          receipt_name: string | null
+          receipt_path: string | null
           recurring: boolean
           side: string | null
           source: string
@@ -481,6 +682,8 @@ export type Database = {
           notes?: string | null
           owner_user_id?: string | null
           price?: number
+          receipt_name?: string | null
+          receipt_path?: string | null
           recurring?: boolean
           side?: string | null
           source: string
@@ -497,6 +700,8 @@ export type Database = {
           notes?: string | null
           owner_user_id?: string | null
           price?: number
+          receipt_name?: string | null
+          receipt_path?: string | null
           recurring?: boolean
           side?: string | null
           source?: string
@@ -535,8 +740,45 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          invoice_id: string
+          owner_user_id: string
+          paid_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          invoice_id: string
+          owner_user_id: string
+          paid_on: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          owner_user_id?: string
+          paid_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
+          amount_paid: number
           client_id: string
           created_at: string
           deactivated: boolean
@@ -551,6 +793,7 @@ export type Database = {
           id: string
           invoice_number: string | null
           issue_date: string | null
+          last_reminder_at: string | null
           line_items: NonNullable<Json>
           message: string | null
           owner_user_id: string | null
@@ -563,6 +806,8 @@ export type Database = {
           plan_months: number | null
           plan_start_date: string | null
           price: number
+          repeat_day: number | null
+          repeat_monthly: boolean
           service: string
           share_token: string
           status: Database["public"]["Enums"]["invoice_status"]
@@ -575,6 +820,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          amount_paid?: number
           client_id: string
           created_at?: string
           deactivated?: boolean
@@ -589,6 +835,7 @@ export type Database = {
           id?: string
           invoice_number?: string | null
           issue_date?: string | null
+          last_reminder_at?: string | null
           line_items?: NonNullable<Json>
           message?: string | null
           owner_user_id?: string | null
@@ -601,6 +848,8 @@ export type Database = {
           plan_months?: number | null
           plan_start_date?: string | null
           price: number
+          repeat_day?: number | null
+          repeat_monthly?: boolean
           service: string
           share_token?: string
           status?: Database["public"]["Enums"]["invoice_status"]
@@ -612,6 +861,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          amount_paid?: number
           client_id?: string
           created_at?: string
           deactivated?: boolean
@@ -626,6 +876,7 @@ export type Database = {
           id?: string
           invoice_number?: string | null
           issue_date?: string | null
+          last_reminder_at?: string | null
           line_items?: NonNullable<Json>
           message?: string | null
           owner_user_id?: string | null
@@ -638,6 +889,8 @@ export type Database = {
           plan_months?: number | null
           plan_start_date?: string | null
           price?: number
+          repeat_day?: number | null
+          repeat_monthly?: boolean
           service?: string
           share_token?: string
           status?: Database["public"]["Enums"]["invoice_status"]
@@ -704,6 +957,8 @@ export type Database = {
           other_reason: string | null
           owner_user_id: string | null
           price: number
+          receipt_name: string | null
+          receipt_path: string | null
           recurring: boolean
           saves_money: boolean
           saves_time: boolean
@@ -725,6 +980,8 @@ export type Database = {
           other_reason?: string | null
           owner_user_id?: string | null
           price?: number
+          receipt_name?: string | null
+          receipt_path?: string | null
           recurring?: boolean
           saves_money?: boolean
           saves_time?: boolean
@@ -745,6 +1002,8 @@ export type Database = {
           other_reason?: string | null
           owner_user_id?: string | null
           price?: number
+          receipt_name?: string | null
+          receipt_path?: string | null
           recurring?: boolean
           saves_money?: boolean
           saves_time?: boolean
@@ -797,6 +1056,8 @@ export type Database = {
           created_at: string
           id: string
           owner_user_id: string
+          repeat: string | null
+          repeat_from: string | null
           task_date: string
           task_time: string | null
           title: string
@@ -809,6 +1070,8 @@ export type Database = {
           created_at?: string
           id?: string
           owner_user_id: string
+          repeat?: string | null
+          repeat_from?: string | null
           task_date: string
           task_time?: string | null
           title: string
@@ -820,6 +1083,8 @@ export type Database = {
           created_at?: string
           id?: string
           owner_user_id?: string
+          repeat?: string | null
+          repeat_from?: string | null
           task_date?: string
           task_time?: string | null
           title?: string
@@ -1028,7 +1293,10 @@ export type Database = {
           entry_date: string
           id: string
           owner_user_id: string
+          receipt_name: string | null
           receipt_note: string | null
+          receipt_path: string | null
+          source_key: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1040,7 +1308,10 @@ export type Database = {
           entry_date?: string
           id?: string
           owner_user_id: string
+          receipt_name?: string | null
           receipt_note?: string | null
+          receipt_path?: string | null
+          source_key?: string | null
           updated_at?: string
         }
         Update: {
@@ -1051,7 +1322,10 @@ export type Database = {
           entry_date?: string
           id?: string
           owner_user_id?: string
+          receipt_name?: string | null
           receipt_note?: string | null
+          receipt_path?: string | null
+          source_key?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1261,6 +1535,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      answer_estimate: {
+        Args: { p_accept: boolean; p_token: string }
+        Returns: undefined
+      }
+      client_page_answer: {
+        Args: { p_answer: string; p_question: string; p_token: string }
+        Returns: undefined
+      }
+      client_page_message: {
+        Args: { p_body: string; p_token: string }
+        Returns: undefined
+      }
+      client_page_sign: {
+        Args: { p_name: string; p_token: string }
+        Returns: undefined
+      }
       connect_accountant_by_id: {
         Args: { _accountant_id: string }
         Returns: string
@@ -1277,8 +1567,13 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      estimate_to_invoice: {
+        Args: { _id: string; _methods: string; _today: string }
+        Returns: string
+      }
       gen_accountant_id: { Args: Record<PropertyKey, never>; Returns: string }
       gen_business_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_client_page: { Args: { p_token: string }; Returns: Json }
       get_portal_client: {
         Args: { p_email: string; p_owner: string }
         Returns: {
@@ -1296,6 +1591,7 @@ export type Database = {
         Args: { p_email: string; p_owner: string }
         Returns: Json
       }
+      get_shared_estimate: { Args: { p_token: string }; Returns: Json }
       get_shared_invoice: { Args: { p_token: string }; Returns: Json }
       invoice_business: { Args: { _owner: string }; Returns: Json }
       linked_profile_names: {
@@ -1330,6 +1626,7 @@ export type Database = {
           zelle_handle: string
         }[]
       }
+      make_repeat_invoices: { Args: { _today: string }; Returns: number }
       move_to_dlq: {
         Args: {
           dlq_name: string
@@ -1353,6 +1650,16 @@ export type Database = {
         Returns: undefined
       }
       sync_invoice_income: { Args: { _tz?: string }; Returns: undefined }
+      tell_owner: {
+        Args: {
+          _body: string
+          _kind: string
+          _owner: string
+          _title: string
+          _url: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       account_type: "owner" | "accountant"

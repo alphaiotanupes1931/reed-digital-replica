@@ -7,7 +7,7 @@ import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/rdg-header-logo.png";
 import Header from "@/components/Header";
-import { ACCOUNTANT_NAV, HOME, OWNER_NAV } from "@/components/home-office/nav";
+import { ACCOUNTANT_NAV, HOME, isAt, OWNER_NAV } from "@/components/home-office/nav";
 import { Account, AccountContext, fetchProfile, must } from "@/hooks/use-home-office";
 import { todayISO } from "@/lib/home-office";
 import { ConfirmProvider, ErrorState, ListSkeleton } from "@/components/home-office/ui";
@@ -48,7 +48,7 @@ function AppSidebar({ account }: { account: Account }) {
               <SidebarGroupContent>
                 <SidebarMenu className="gap-0.5">
                   {g.items.map(([label, to]) => {
-                    const active = to === HOME ? pathname === HOME : pathname === to || pathname.startsWith(`${to}/`);
+                    const active = isAt(pathname, to);
                     return (
                       <SidebarMenuItem key={to}>
                         <NavLink to={to} end={to === HOME} onClick={() => setOpenMobile(false)}
@@ -99,10 +99,23 @@ function useTaxSeasonNotice({ userId, profile, isAccountant }: Account) {
   }, [userId, profile, isAccountant, qc]);
 }
 
+/** Monthly invoices are made when their day comes and the Home Office is opened. They wait there until they are sent. */
+function useRepeatInvoices({ userId, isAccountant }: Account) {
+  const qc = useQueryClient();
+  const today = todayISO();
+  useEffect(() => {
+    if (isAccountant) return;
+    must(supabase.rpc("make_repeat_invoices", { _today: today }))
+      .then((made) => { if (made) qc.invalidateQueries({ queryKey: ["ho", userId] }); })
+      .catch((e) => console.warn("Monthly invoices will be made next time:", e.message));
+  }, [userId, isAccountant, today, qc]);
+}
+
 function Shell({ account }: { account: Account }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const { pathname } = useLocation();
   useTaxSeasonNotice(account);
+  useRepeatInvoices(account);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -115,7 +128,7 @@ function Shell({ account }: { account: Account }) {
   useEffect(() => {
     window.scrollTo(0, 0);
     const items = [...OWNER_NAV, ...ACCOUNTANT_NAV].flatMap((g) => g.items);
-    const current = items.filter(([, to]) => pathname === to || pathname.startsWith(`${to}/`)).sort((a, b) => b[1].length - a[1].length)[0];
+    const current = items.find(([, to]) => isAt(pathname, to));
     document.title = `${current?.[0] ?? "Home Office"} | Reed Digital Group`;
   }, [pathname]);
 

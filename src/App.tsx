@@ -45,11 +45,14 @@ import Unsubscribe from "./pages/Unsubscribe";
 import NotFound from "./pages/NotFound";
 import HomeOfficeLayout from "./components/home-office/HomeOfficeLayout";
 import SharedInvoice from "./pages/home-office/SharedInvoice";
+import SharedEstimate from "./pages/home-office/SharedEstimate";
+import ClientPage from "./pages/home-office/ClientPage";
 
 const Dashboard = lazy(() => import("./pages/HomeOffice"));
 const Invoices = lazy(() => import("./pages/home-office/Invoices"));
 const InvoiceEditor = lazy(() => import("./pages/home-office/InvoiceEditor"));
 const InvoiceDetail = lazy(() => import("./pages/home-office/InvoiceDetail"));
+const EstimateDetail = lazy(() => import("./pages/home-office/EstimateDetail"));
 const Clients = lazy(() => import("./pages/home-office/Clients"));
 const ClientDetail = lazy(() => import("./pages/home-office/ClientDetail"));
 const Bills = lazy(() => import("./pages/home-office/Bills"));
@@ -107,9 +110,13 @@ const App = () => (
             <Route path="/home-office" element={<HomeOfficeLayout />}>
               <Route index element={<Dashboard />} />
               <Route path="invoices" element={<Invoices />} />
-              <Route path="invoices/new" element={<InvoiceEditor />} />
+              <Route path="invoices/new" element={<InvoiceEditor key="invoice" />} />
               <Route path="invoices/:id" element={<InvoiceDetail />} />
               <Route path="invoices/:id/edit" element={<InvoiceEditor />} />
+              <Route path="estimates" element={<Navigate to="/home-office/invoices?view=estimates" replace />} />
+              <Route path="estimates/new" element={<InvoiceEditor key="estimate" kind="estimate" />} />
+              <Route path="estimates/:id" element={<EstimateDetail />} />
+              <Route path="estimates/:id/edit" element={<InvoiceEditor key="estimate-edit" kind="estimate" />} />
               <Route path="clients" element={<Clients />} />
               <Route path="clients/:id" element={<ClientDetail />} />
               <Route path="bills" element={<Bills key="personal" side="personal" />} />
@@ -134,6 +141,8 @@ const App = () => (
             <Route path="/apps/admin/taxes" element={<Navigate to="/home-office/taxes" replace />} />
             <Route path="/apps/client/portal" element={<Navigate to="/portal" replace />} />
             <Route path="/i/:token" element={<SharedInvoice />} />
+            <Route path="/e/:token" element={<SharedEstimate />} />
+            <Route path="/c/:token" element={<ClientPage />} />
             <Route path="/accountant/:token" element={<AccountantView />} />
             <Route path="/apps/login" element={<AppsLogin />} />
             <Route path="/apps/reset-password" element={<AppsResetPassword />} />

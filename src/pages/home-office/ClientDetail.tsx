@@ -1,36 +1,44 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, TablesUpdate } from "@/integrations/supabase/types";
-import { callFunction, Client, must, useAccount, useClients, useInvoices, useSave } from "@/hooks/use-home-office";
-import { billedAmount, formatDate, formatMoney, invoiceBalance, invoiceStatus, sumMoney } from "@/lib/home-office";
+import { callFunction, Client, must, useAccount, useClients, useInvoices, useSave, useUnreadMessages } from "@/hooks/use-home-office";
+import { billedAmount, formatDate, formatMoney, invoiceBalance, invoiceStatus, paidSoFar, sumMoney, takesCards } from "@/lib/home-office";
+import { removeFiles } from "@/lib/files";
 import { areaCls, Choice, EmptyState, ErrorState, Field, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stat, StatusPill, useConfirm, useUnsavedGuard } from "@/components/home-office/ui";
+import { Files, Messages, TheirPage } from "@/components/home-office/ClientRoom";
 import ClientDialog from "@/components/home-office/ClientDialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type PhaseStatus = "pending" | "in_progress" | "complete";
 interface Phase { name: string; status: PhaseStatus }
-interface Comment { author: string; message: string; created_at: string }
 const PHASES: Phase[] = ["Planning", "Design", "Building", "Launch"].map((name) => ({ name, status: "pending" }));
 const PHASE_OPTIONS = [{ value: "pending", label: "Not started" }, { value: "in_progress", label: "In progress" }, { value: "complete", label: "Done" }];
-const TABS = [{ value: "invoices", label: "Invoices" }, { value: "project", label: "Their project" }, { value: "contract", label: "Contract" }, { value: "payments", label: "Card payments" }] as const;
+const TABS = [{ value: "invoices", label: "Invoices" }, { value: "messages", label: "Messages" }, { value: "files", label: "Files" }, { value: "project", label: "Their project" }, { value: "contract", label: "Contract" }, { value: "payments", label: "Card payments" }] as const;
 
 export default function ClientDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const confirm = useConfirm();
-  const { userId } = useAccount();
+  const { userId, profile } = useAccount();
+  const [params, setParams] = useSearchParams();
+  const unread = useUnreadMessages();
   const clients = useClients();
   const invoices = useInvoices();
-  const [tab, setTab] = useState<(typeof TABS)[number]["value"]>("invoices");
+  const tab = TABS.find((t) => t.value === params.get("tab"))?.value ?? "invoices";
+  const setTab = (next: typeof tab) => setParams(next === "invoices" ? {} : { tab: next }, { replace: true });
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty);
   const client = clients.data?.find((c) => c.id === id);
-  const remove = useSave(() => must(supabase.from("clients").delete().eq("id", id!).eq("owner_user_id", userId).select("id").single()), {
+  const remove = useSave(async () => {
+    const files = await must(supabase.from("client_files").select("path").eq("client_id", id!).eq("owner_user_id", userId));
+    await must(supabase.from("clients").delete().eq("id", id!).eq("owner_user_id", userId).select("id").single());
+    await removeFiles((files ?? []).map((f) => f.path));
+  }, {
     success: "Client deleted", onSuccess: () => navigate("/home-office/clients", { replace: true }),
   });
 
@@ -40,7 +48,8 @@ export default function ClientDetail() {
   if (!client) return <Panel><EmptyState title="Client not found" body="They may have been deleted." action={<Button variant="ink" asChild><Link to="/home-office/clients">All clients</Link></Button>} /></Panel>;
 
   const theirs = invoices.data.filter((i) => i.client_id === client.id);
-  const paid = theirs.filter((i) => i.status === "paid");
+  const news = (unread.data ?? []).filter((m) => m.client_id === client.id).length;
+  const tabs = TABS.filter((t) => t.value !== "payments" || takesCards(profile?.business_name)).map((t) => (t.value === "messages" && news ? { ...t, label: `Messages (${news} new)` } : t));
   const phases = (Array.isArray(client.phases) ? client.phases : []) as unknown as Phase[];
   const changeTab = async (next: typeof tab) => {
     if (dirty && !(await confirm({ title: "Leave without saving?", body: "What you typed is not saved yet.", confirm: "Leave without saving" }))) return;
@@ -55,11 +64,12 @@ export default function ClientDetail() {
         actions={<><Button variant="soft" onClick={() => setEditing(true)}>Change details</Button><Button variant="ink" asChild><Link to={`/home-office/invoices/new?client=${client.id}`}>Make an invoice</Link></Button></>} />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Stat label="They owe you" value={formatMoney(sumMoney(theirs.map(invoiceBalance)))} />
-        <Stat label="They have paid you" value={formatMoney(sumMoney(paid.map(billedAmount)))} />
+        <Stat label="They have paid you" value={formatMoney(sumMoney(theirs.map((i) => (i.status === "paid" ? billedAmount(i) : paidSoFar(i)))))} />
         <Stat label="Project steps done" value={phases.length ? `${phases.filter((p) => p.status === "complete").length} of ${phases.length}` : "None yet"} />
       </div>
       {client.notes && <Panel className="mb-6" title="Private notes"><p className="whitespace-pre-wrap text-base leading-relaxed">{client.notes}</p></Panel>}
-      <div className="mb-4"><Segmented label="Client section" value={tab} onChange={changeTab} options={[...TABS]} /></div>
+      <TheirPage client={client} />
+      <div className="mb-4"><Segmented label="Client section" value={tab} onChange={changeTab} options={tabs} /></div>
 
       {tab === "invoices" && (
         <Panel flush>
@@ -77,13 +87,15 @@ export default function ClientDetail() {
           )}
         </Panel>
       )}
+      {tab === "messages" && <Messages client={client} />}
+      {tab === "files" && <Files client={client} />}
       {tab === "project" && <Project key={client.id} client={client} onDirty={setDirty} />}
       {tab === "contract" && <Contract key={client.id} client={client} onDirty={setDirty} />}
       {tab === "payments" && <Payments clientId={client.id} />}
 
       <div className="mt-10 flex justify-end">
         <Button variant="danger" disabled={remove.isPending} onClick={async () => {
-          if (await confirm({ title: `Delete ${client.company_name}?`, body: theirs.length ? `This also deletes their ${theirs.length} ${theirs.length === 1 ? "invoice" : "invoices"}, project and contract. It can't be undone.` : "Their project and contract are deleted too. This can't be undone.", confirm: "Yes, delete this client" })) remove.mutate();
+          if (await confirm({ title: `Delete ${client.company_name}?`, body: theirs.length ? `This also deletes their ${theirs.length} ${theirs.length === 1 ? "invoice" : "invoices"}, project, contract, messages and files. It can't be undone.` : "Their estimates, project, contract, messages and files are deleted too. This can't be undone.", confirm: "Yes, delete this client" })) remove.mutate();
         }}>Delete client</Button>
       </div>
       <ClientDialog open={editing} onOpenChange={setEditing} client={client} />
@@ -110,8 +122,6 @@ function Project({ client, onDirty }: { client: Client; onDirty: (d: boolean) =>
   const stored = client.phases as unknown as Phase[];
   const [phases, setPhases] = useState<Phase[]>(Array.isArray(stored) && stored.length ? stored : PHASES);
   const save = useClientSave(client, "Project saved", () => onDirty(false));
-  const saveComments = useClientSave(client, "Comment deleted");
-  const comments = (Array.isArray(client.sow_comments) ? client.sow_comments : []) as unknown as Comment[];
   const bind = (k: keyof typeof form) => ({ value: form[k], onChange: (e: { target: { value: string } }) => { onDirty(true); setForm((f) => ({ ...f, [k]: e.target.value })); } });
   const change = (next: Phase[]) => { onDirty(true); setPhases(next); };
   const [build, upkeep] = [costRange(form.project_build_cost), costRange(form.project_maintenance_cost)];
@@ -129,7 +139,7 @@ function Project({ client, onDirty }: { client: Client; onDirty: (d: boolean) =>
         maintenance_plan: form.maintenance_plan.trim() || null, phases: kept as unknown as Json,
       });
     }}>
-      <Panel title="Steps in this project" action={<Button type="button" variant="quiet" onClick={() => change(phases.map((p) => ({ ...p, status: "complete" })))}>Mark all done</Button>}>
+      <Panel title="Steps in this project" description="Once you save, your client sees these steps on their page." action={<Button type="button" variant="quiet" onClick={() => change(phases.map((p) => ({ ...p, status: "complete" })))}>Mark all done</Button>}>
         <ol className="space-y-2.5">
           {phases.map((p, n) => (
             <li key={n} className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 rounded-lg border p-2.5 sm:grid-cols-[minmax(0,1fr)_11rem_auto]", p.status === "complete" ? "border-success/40 bg-success/5" : "border-border")}>
@@ -150,18 +160,6 @@ function Project({ client, onDirty }: { client: Client; onDirty: (d: boolean) =>
           <Field label="What you agreed to do" optional className="sm:col-span-2">{(p) => <textarea {...p} {...bind("scope_of_work")} rows={7} className={areaCls} />}</Field>
         </div>
       </Panel>
-      {comments.length > 0 && (
-        <Panel title="Client comments" flush>
-          <ul className="divide-y divide-border">
-            {comments.map((c, n) => (
-              <li key={n} className="flex items-start justify-between gap-4 px-5 py-4 text-base md:px-7">
-                <div><p className="whitespace-pre-wrap">{c.message}</p><p className="mt-1 text-base text-foreground/70">{c.author === "client" ? client.company_name : "You"} · {formatDate(c.created_at)}</p></div>
-                <Button type="button" variant="quiet" onClick={() => saveComments.mutate({ sow_comments: comments.filter((_, i) => i !== n) as unknown as Json })}>Delete</Button>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      )}
       <div className="flex justify-end"><Button type="submit" variant="ink" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save project"}</Button></div>
     </form>
   );

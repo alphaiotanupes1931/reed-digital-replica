@@ -22,6 +22,13 @@
       "when": 1798681416016,
       "tag": "0002_split_trackers_and_section_reset",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798682789139,
+      "tag": "0003_home_office_competitor_pass",
+      "breakpoints": true
     }
   ]
 }

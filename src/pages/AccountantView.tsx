@@ -1,6 +1,9 @@
 import { useEffect, useState } from"react";
 import { useParams } from"react-router-dom";
 import { motion } from"framer-motion";
+import { yearReport, yearSheets } from "@/lib/taxes";
+import { deliverFile, makeSpreadsheet } from "@/lib/files";
+import { reportPdf } from "@/lib/pdf";
 import AuthLayout, { AuthEyebrow, AuthHeader, AuthHeading, authButton, authInput } from "@/components/home-office/AuthLayout";
 
 interface BusinessEntry { id: string; name: string; price: number; recurring: boolean; due_date: string | null }
@@ -212,7 +215,7 @@ const AccountantView = () => {
                 </section>
               )}
 
-              {data.sections.taxes && data.taxes && <TaxesSection taxes={data.taxes} />}
+              {data.sections.taxes && data.taxes && <TaxesSection taxes={data.taxes} name={ownerName} />}
             </div>
           </motion.div>
         </div>
@@ -242,8 +245,19 @@ function exportCSV(filename: string, rows: Record<string, unknown>[]) {
   a.click();
 }
 
-function TaxesSection({ taxes }: { taxes: NonNullable<ViewData["taxes"]> }) {
+function TaxesSection({ taxes, name }: { taxes: NonNullable<ViewData["taxes"]>; name: string }) {
   const year = new Date().getFullYear();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const keep = async (y: number, pdf: boolean) => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      if (pdf) await deliverFile(await reportPdf(yearReport(taxes, String(y), name)), `${y} tax records.pdf`);
+      else await deliverFile(await makeSpreadsheet(yearSheets(taxes, String(y))), `${y} tax records.xlsx`);
+    } catch (e) { console.error("Year file failed:", e); setFailed(true); }
+    setBusy(false);
+  };
   const ytdIncome = taxes.income.filter((i) => i.entry_date?.startsWith(String(year))).reduce((s, i) => s + Number(i.amount), 0);
   const w2Count = taxes.w2_documents.filter((w) => w.year === year).length;
   const ytdExp = taxes.expenses.filter((e) => e.entry_date?.startsWith(String(year))).reduce((s, e) => s + Number(e.amount), 0);
@@ -263,6 +277,12 @@ function TaxesSection({ taxes }: { taxes: NonNullable<ViewData["taxes"]> }) {
   return (
     <section>
       <h2 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Taxes · YTD {year}</h2>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        {[year, year - 1].flatMap((y) => [true, false].map((pdf) => (
+          <button key={`${y}${pdf}`} type="button" disabled={busy} onClick={() => keep(y, pdf)} className="h-12 rounded-full border border-foreground/40 px-5 text-base font-medium hover:border-foreground disabled:opacity-50">{y} {pdf ? "PDF" : "Excel"}</button>
+        )))}
+        {failed && <p role="alert" className="text-base text-destructive">The file didn't save. Please try again.</p>}
+      </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 overflow-hidden rounded-lg border border-border mb-6">
         {[

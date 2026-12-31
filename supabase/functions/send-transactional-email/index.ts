@@ -25,6 +25,16 @@ function generateToken(): string {
     .join('')
 }
 
+// The caller's role, from the token the gateway has already checked.
+function callerRole(req: Request): string | null {
+  try {
+    const part = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').split('.')[1]
+    return JSON.parse(atob(part.replaceAll('-', '+').replaceAll('_', '/').padEnd(Math.ceil(part.length / 4) * 4, '='))).role ?? null
+  } catch {
+    return null
+  }
+}
+
 // Auth note: this function uses verify_jwt = true in config.toml, so Supabase's
 // gateway validates the caller's JWT (anon or service_role) before the request
 // reaches this code. No in-function auth check is needed.
@@ -55,6 +65,8 @@ Deno.serve(async (req) => {
   let idempotencyKey: string
   let messageId: string
   let templateData: Record<string, any> = {}
+  let fromName = SITE_NAME
+  let replyTo: string | undefined
   try {
     const body = await req.json()
     templateName = body.templateName || body.template_name
@@ -64,6 +76,9 @@ Deno.serve(async (req) => {
     if (body.templateData && typeof body.templateData === 'object') {
       templateData = body.templateData
     }
+    // Only read for server-sent templates, below.
+    if (typeof body.fromName === 'string') fromName = body.fromName
+    if (typeof body.replyTo === 'string') replyTo = body.replyTo
   } catch {
     return new Response(
       JSON.stringify({ error: 'Invalid JSON in request body' }),
@@ -100,6 +115,16 @@ Deno.serve(async (req) => {
     )
   }
 
+  if (template.serverOnly && callerRole(req) !== 'service_role') {
+    return new Response(
+      JSON.stringify({ error: 'Forbidden' }),
+      {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    )
+  }
+
   // Resolve effective recipient: template-level `to` takes precedence over
   // the caller-provided recipientEmail. This allows notification templates
   // to always send to a fixed address (e.g., site owner from env var).
@@ -116,6 +141,14 @@ Deno.serve(async (req) => {
       }
     )
   }
+
+  if (!template.serverOnly) {
+    fromName = SITE_NAME
+    replyTo = undefined
+  }
+  // A business name can hold characters that would break the From line.
+  fromName = fromName.replace(/[^\p{L}\p{N} .&'-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 70) || SITE_NAME
+  if (replyTo && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(replyTo)) replyTo = undefined
 
   // Create Supabase client with service role (bypasses RLS)
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
@@ -308,7 +341,8 @@ Deno.serve(async (req) => {
     payload: {
       message_id: messageId,
       to: effectiveRecipient,
-      from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
+      from: `${fromName} <noreply@${FROM_DOMAIN}>`,
+      ...(replyTo ? { reply_to: replyTo } : {}),
       sender_domain: SENDER_DOMAIN,
       subject: resolvedSubject,
       html,

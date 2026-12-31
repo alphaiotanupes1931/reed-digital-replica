@@ -11,6 +11,10 @@ export const ACCOUNTANT_NAV = [
   { label: "Settings and help", items: [["Settings", `${HOME}/settings`], ["Get Help", `${HOME}/help`]] },
 ];
 
+/** Estimates live under Invoices in the menu. */
+export const isAt = (pathname: string, to: string) =>
+  to === HOME ? pathname === HOME : [to, ...(to === `${HOME}/invoices` ? [`${HOME}/estimates`] : [])].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
 /** The menu group a page belongs to, shown above its heading. */
 export const sectionOf = (pathname: string) =>
-  [...OWNER_NAV, ...ACCOUNTANT_NAV].find((g) => g.items.some(([, to]) => pathname === to || (to !== HOME && pathname.startsWith(`${to}/`))))?.label ?? "Home Office";
+  [...OWNER_NAV, ...ACCOUNTANT_NAV].find((g) => g.items.some(([, to]) => isAt(pathname, to)))?.label ?? "Home Office";

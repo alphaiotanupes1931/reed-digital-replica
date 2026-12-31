@@ -101,13 +101,19 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 const PILL: Record<InvoiceStatus, [string, string]> = {
   draft: ["Not sent", "border-foreground/30 text-foreground/70"],
   sent: ["Sent", "border-primary/40 text-brand-ink"],
+  part: ["Part paid", "border-primary/40 text-brand-ink"],
   overdue: ["Late", "border-destructive/40 text-destructive"],
   paid: ["Paid", "border-success/40 text-success"],
   archived: ["Put away", "border-foreground/30 text-foreground/70"],
 };
-export const StatusPill = ({ status }: { status: InvoiceStatus }) => (
-  <span className={cn("inline-flex items-center whitespace-nowrap rounded-md border px-2.5 py-1 font-sans text-base font-medium leading-5 tracking-normal", PILL[status][1])}>{PILL[status][0]}</span>
-);
+const pillCls = "inline-flex items-center whitespace-nowrap rounded-md border px-2.5 py-1 font-sans text-base font-medium leading-5 tracking-normal";
+export const StatusPill = ({ status }: { status: InvoiceStatus }) => <span className={cn(pillCls, PILL[status][1])}>{PILL[status][0]}</span>;
+export type EstimateState = "draft" | "sent" | "accepted" | "declined" | "invoiced" | "expired";
+const ESTIMATE_PILL: Record<EstimateState, [string, string]> = {
+  draft: PILL.draft, sent: ["Waiting for an answer", PILL.sent[1]], accepted: ["They said yes", PILL.paid[1]], declined: ["They said no", PILL.overdue[1]],
+  invoiced: ["Now an invoice", PILL.paid[1]], expired: ["Ran out", PILL.archived[1]],
+};
+export const EstimatePill = ({ state }: { state: EstimateState }) => <span className={cn(pillCls, ESTIMATE_PILL[state][1])}>{ESTIMATE_PILL[state][0]}</span>;
 
 /** Label, control and inline message. The control receives the id and error wiring. */
 export function Field({ label, error, hint, optional, className, children }: {
@@ -157,6 +163,11 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
     </div>
   );
 }
+
+/** A choice that is on or off, for picking any that fit. */
+export const Pick = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (
+  <button type="button" aria-pressed={on} onClick={onClick} className={cn("h-12 rounded-md border px-4 text-base", on ? "border-foreground bg-foreground text-background" : "border-foreground/30 hover:border-foreground")}>{children}</button>
+);
 
 /** Keeps rarely used boxes out of the way until they're asked for, and opens when one needs fixing. */
 export function More({ label = "More choices", force, start, className, children }: { label?: string; force?: boolean; start?: boolean; className?: string; children: ReactNode }) {

@@ -128,26 +128,32 @@ serve(async (req) => {
       });
     }
 
+    // Part payments the owner has already written down come off what is charged.
+    const alreadyPaid = Number(invoice.amount_paid || 0);
+    const payDeposit = !!pay_deposit && !alreadyPaid && !invoice.deposit_paid;
+
     // Determine amount based on deposit or full payment
     let baseAmount: number;
     let description: string;
 
-    if (pay_deposit && invoice.deposit_required && invoice.deposit_amount) {
+    if (payDeposit && invoice.deposit_required && invoice.deposit_amount) {
       baseAmount = invoice.deposit_amount;
       description = `Deposit for ${invoice.service}`;
     } else if (invoice.deposit_required && invoice.deposit_paid && invoice.deposit_amount) {
-      baseAmount = invoice.price - invoice.deposit_amount;
+      baseAmount = invoice.price - invoice.deposit_amount - alreadyPaid;
       description = `Remaining balance for ${invoice.service}`;
     } else {
-      baseAmount = invoice.price;
-      description = invoice.service;
+      baseAmount = invoice.price - alreadyPaid;
+      description = alreadyPaid ? `Remaining balance for ${invoice.service}` : invoice.service;
     }
+    baseAmount = Math.round(baseAmount * 100) / 100;
+    if (!(baseAmount > 0)) throw new Error("Nothing is left to pay on this invoice");
 
     const paymentAmount = addFee(baseAmount);
 
     // Subscription mode disallows deposit-only payments and always charges full total monthly
     const isSubscription = mode === "subscription";
-    const bundled = !!include_maintenance && !pay_deposit;
+    const bundled = !!include_maintenance && !payDeposit;
     const finalUnitAmount = isSubscription && !bundled
       ? Math.round(addFee(invoice.price) * 100)
       : Math.round(paymentAmount * 100);
@@ -233,7 +239,7 @@ serve(async (req) => {
       cancel_url: `${origin}/portal?payment=cancelled`,
       metadata: {
         invoice_id: invoice.id,
-        is_deposit: pay_deposit ? "true" : "false",
+        is_deposit: payDeposit && invoice.deposit_required && invoice.deposit_amount ? "true" : "false",
         payment_type: isSubscription
           ? bundled
             ? "bundled_build_plus_subscription"

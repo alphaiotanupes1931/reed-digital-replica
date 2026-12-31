@@ -6,10 +6,13 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { fetchAll, must, Task, useAccount, useSave, useTasks } from "@/hooks/use-home-office";
 import { addDays, formatDate, parseDate, todayISO } from "@/lib/home-office";
-import { copyText, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, PageHeader, Panel, tickCls, useConfirm } from "@/components/home-office/ui";
+import { Choice, copyText, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, PageHeader, Panel, tickCls, useConfirm } from "@/components/home-office/ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+
+const REPEATS = [{ value: "none", label: "Just once" }, { value: "day", label: "Every day" }, { value: "week", label: "Every week" }, { value: "month", label: "Every month" }];
+const repeatLabel = (r: string | null) => (r ? REPEATS.find((x) => x.value === r)?.label ?? null : null);
 
 export const taskTime = (t?: string | null) => t ? new Date(2000, 0, 1, +t.slice(0, 2), +t.slice(3, 5)).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : null;
 
@@ -38,10 +41,11 @@ export default function Planner() {
   });
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("");
+  const [repeat, setRepeat] = useState("none");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Task | null>(null);
   const toggle = useToggleTask();
-  const add = useSave(() => must(supabase.from("planner_tasks").insert({ owner_user_id: userId, title: title.trim(), task_date: day, task_time: time || null })), { onSuccess: () => { setTitle(""); setTime(""); } });
+  const add = useSave(() => must(supabase.from("planner_tasks").insert({ owner_user_id: userId, title: title.trim(), task_date: day, task_time: time || null, repeat: repeat === "none" ? null : repeat })), { onSuccess: () => { setTitle(""); setTime(""); setRepeat("none"); } });
   const carry = useSave((ids: string[]) => must(supabase.from("planner_tasks").update({ task_date: today }).in("id", ids).eq("owner_user_id", userId)), { success: "Moved to today" });
 
   const list = (tasks.data ?? []).filter((t) => t.task_date === day);
@@ -72,7 +76,7 @@ export default function Planner() {
       <Checkbox className={cn(tickCls, "mt-0.5 shrink-0")} checked={shownDone(t, toggle)} aria-label={`Done: ${t.title}`} disabled={toggle.isPending} onCheckedChange={(v) => toggle.mutate({ id: t.id, completed: v === true })} />
       <div className="min-w-0 flex-1">
         <span className={cn("block break-words text-lg", shownDone(t, toggle) && "text-foreground/70 line-through")}>{t.title}</span>
-        {t.task_time && <span className="text-base text-foreground/70">{taskTime(t.task_time)}</span>}
+        {(t.task_time || t.repeat || t.task_date < day) && <span className="text-base text-foreground/70">{[t.task_date < day && `From ${formatDate(t.task_date, { weekday: "long", month: "short", day: "numeric" })}`, taskTime(t.task_time), repeatLabel(t.repeat)].filter(Boolean).join(" · ")}</span>}
       </div>
       <Button type="button" variant="soft" onClick={() => setEditing(t)} aria-label={`Change ${t.title}`}>Change</Button>
     </li>
@@ -103,16 +107,18 @@ export default function Planner() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 gap-6">
           {day === today && !!earlier.data?.length && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/40 bg-brand/5 px-5 py-5 text-base md:px-7">
-              <span>{earlier.data.length === 1 ? "1 task is" : `${earlier.data.length} tasks are`} not done from earlier days.</span>
-              <Button variant="soft" disabled={carry.isPending} onClick={() => carry.mutate(earlier.data.map((t) => t.id))}>Move to today</Button>
-            </div>
+            <Panel flush className="border-2 border-foreground" title="Not done yet" description={earlier.data.length === 1 ? "1 thing left over from before today." : `${earlier.data.length} things left over from before today.`}
+              action={<Button variant="soft" disabled={carry.isPending} onClick={() => carry.mutate(earlier.data.map((t) => t.id))}>{earlier.data.length === 1 ? "Move it to today" : "Move all to today"}</Button>}>
+              <ul className="divide-y divide-border">{earlier.data.slice(0, 10).map(row)}</ul>
+              {earlier.data.length > 10 && <p className="border-t border-border px-5 py-4 text-base text-foreground/70 md:px-7">and {earlier.data.length - 10} more</p>}
+            </Panel>
           )}
           <Panel flush>
             <form onSubmit={submit} className="border-b border-border p-4 md:px-7">
               <div className="flex flex-wrap gap-2">
                 <input aria-label="New task" aria-invalid={!!error} value={title} maxLength={300} placeholder={`What do you need to do ${day === today ? "today" : `on ${formatDate(day, { weekday: "long" })}`}?`} onChange={(e) => { setTitle(e.target.value); setError(""); }} className={cn(inputCls, "w-full flex-1 basis-52")} />
-                <input aria-label="Time, optional" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={cn(inputCls, "w-32 flex-none")} />
+                <input aria-label="Time, optional" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={cn(inputCls, "w-36 flex-none")} />
+                <div className="w-44 flex-none"><Choice aria-label="How often" value={repeat} onChange={setRepeat} options={REPEATS} /></div>
                 <Button type="submit" variant="ink" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add"}</Button>
               </div>
               {error && <p role="alert" className="mt-2 text-base text-destructive">{error}</p>}
@@ -137,18 +143,23 @@ export default function Planner() {
 function TaskDialog({ task, onClose }: { task: Task; onClose: () => void }) {
   const { userId } = useAccount();
   const confirm = useConfirm();
-  const [form, setForm] = useState({ title: task.title, task_date: task.task_date, task_time: task.task_time?.slice(0, 5) ?? "" });
+  const [form, setForm] = useState({ title: task.title, task_date: task.task_date, task_time: task.task_time?.slice(0, 5) ?? "", repeat: task.repeat ?? "none" });
   const [error, setError] = useState("");
   const save = useSave((patch: TablesUpdate<"planner_tasks">) => must(supabase.from("planner_tasks").update(patch).eq("id", task.id).eq("owner_user_id", userId).select("id").single()), { success: "Changes saved", onSuccess: onClose });
   const remove = useSave(() => must(supabase.from("planner_tasks").delete().eq("id", task.id).eq("owner_user_id", userId).select("id").single()), { success: "Task deleted", onSuccess: onClose });
   return (
     <FormDialog open onOpenChange={(o) => !o && onClose()} title="Change this task" description="Change the words, or move it to another day.">
-      <form noValidate className="mt-2 grid grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); if (!form.title.trim()) return setError("Please type what you need to do."); if (!form.task_date) return setError("Please choose a day."); save.mutate({ title: form.title.trim(), task_date: form.task_date, task_time: form.task_time || null }); }}>
+      <form noValidate className="mt-2 grid grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); if (!form.title.trim()) return setError("Please type what you need to do."); if (!form.task_date) return setError("Please choose a day."); save.mutate({
+        title: form.title.trim(), task_date: form.task_date, task_time: form.task_time || null, repeat: form.repeat === "none" ? null : form.repeat,
+        // A new day or a new "how often" starts the count again from here.
+        ...(form.task_date !== task.task_date || form.repeat !== (task.repeat ?? "none") ? { repeat_from: null } : {}),
+      }); }}>
         <Field label="What do you need to do?" error={error} className="col-span-2">{(p) => <input {...p} value={form.title} maxLength={300} onChange={(e) => setForm({ ...form, title: e.target.value })} className={inputCls} autoFocus />}</Field>
         <Field label="What day?">{(p) => <input {...p} type="date" value={form.task_date} onChange={(e) => setForm({ ...form, task_date: e.target.value })} className={inputCls} />}</Field>
         <Field label="What time?" optional>{(p) => <input {...p} type="time" value={form.task_time} onChange={(e) => setForm({ ...form, task_time: e.target.value })} className={inputCls} />}</Field>
+        <Field label="How often?" className="col-span-2">{(p) => <Choice {...p} value={form.repeat} onChange={(v) => setForm({ ...form, repeat: v })} options={REPEATS} />}</Field>
         <div className="col-span-2 flex flex-wrap justify-between gap-2">
-          <Button type="button" variant="danger" disabled={remove.isPending} onClick={async () => { if (await confirm({ title: "Delete this task?", body: task.title, confirm: "Yes, delete it" })) remove.mutate(); }}>Delete</Button>
+          <Button type="button" variant="danger" disabled={remove.isPending} onClick={async () => { if (await confirm({ title: "Delete this task?", body: task.repeat ? `“${task.title}” will stop repeating too.` : task.title, confirm: "Yes, delete it" })) remove.mutate(); }}>Delete</Button>
           <span className="flex gap-2"><Button type="button" variant="quiet" onClick={onClose}>Cancel</Button><Button type="submit" variant="ink" disabled={save.isPending}>Save</Button></span>
         </div>
       </form>

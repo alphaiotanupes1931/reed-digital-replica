@@ -11,3 +11,7 @@
 - Every tracker entry carries `side` (`personal` or `business`) and `kindOf` derives its type; never total both sides together except for the monthly goal, so home and business money stay separate.
 - Section resets go through the `reset_section` database function, which runs as the caller; one transaction under the user's own access rules can't half-delete or reach another account.
 - Use local calendar dates (`todayISO`), never `toISOString()`, for a day; UTC shifts evening entries to the next day.
+- Keep estimates in their own `estimates` table, never as a kind of invoice, so nothing that lists, totals or charges invoices can pick one up.
+- Client emails go through the `send_email` action of `invoice-admin`, which writes the words, link and address from saved rows; browser code only names what to send, so the sender can't be used to mail strangers.
+- Pages a client opens (`/i`, `/e`, `/c`) are reached only by a random token through `SECURITY DEFINER` functions; the tables stay closed to signed-out visitors.
+- Work out what an invoice, receipt or estimate says once, in `documentParts`; the page, print and PDF only draw it, so the three can't disagree.

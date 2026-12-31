@@ -8,7 +8,7 @@ import { toast } from"@/hooks/use-toast";
 import { useSearchParams, Link } from"react-router-dom";
 import logo from"@/assets/rdg-header-logo.png";
 import { BusinessDetails, printInvoice, printReceipt } from"@/lib/printReceipt";
-import { formatMoney, itemsOf, lineTotal } from"@/lib/home-office";
+import { depositDue, formatMoney, invoiceBalance, itemsOf, lineTotal, paidSoFar } from"@/lib/home-office";
 
 
 interface Invoice {
@@ -27,6 +27,7 @@ interface Invoice {
   deposit_amount: number | null;
   deposit_due_date: string | null;
   deposit_paid: boolean;
+  amount_paid?: number | null;
   created_at: string;
   message: string | null;
   deliverables: { label: string; url: string }[] | null;
@@ -55,7 +56,7 @@ const InvoiceDetailsCard = ({
   business: BusinessDetails | null;
 }) => {
   const isPaid = invoice.status ==="paid";
-  const depositPending = invoice.deposit_required && !invoice.deposit_paid && !isPaid;
+  const depositPending = depositDue(invoice) > 0;
   const basePrice = invoice.price;
   const isMonthly = invoice.payment_plan ==="monthly";
   const monthlyBase = invoice.plan_monthly_amount || invoice.price;
@@ -143,6 +144,12 @@ const InvoiceDetailsCard = ({
             {isMonthly && <span className="text-base font-normal text-muted-foreground"> / month</span>}
           </span>
         </div>
+        {!isPaid && paidSoFar(invoice) > 0 && (
+          <div className="flex justify-between items-center pt-3 text-sm text-foreground">
+            <span>Already paid {formatMoney(paidSoFar(invoice))}</span>
+            <span className="font-bold">{formatMoney(invoiceBalance(invoice))} left to pay</span>
+          </div>
+        )}
         {isMonthly && (
           <p className="text-xs text-muted-foreground mt-3">
             {invoice.plan_months
@@ -171,7 +178,7 @@ const PaymentOptions = ({
   bizMethods?: string[] | null;
 }) => {
   const isPaid = invoice.status ==="paid";
-  const depositPending = invoice.deposit_required && !invoice.deposit_paid && !isPaid;
+  const depositPending = depositDue(invoice) > 0;
 
   // Prefer the business's current profile setting so toggling Zelle/Stripe in
   // the profile applies to every invoice. Fall back to per-invoice override.
@@ -189,9 +196,7 @@ const PaymentOptions = ({
 
   const baseAmount = depositPending && invoice.deposit_amount
     ? invoice.deposit_amount
-    : invoice.deposit_required && invoice.deposit_paid && invoice.deposit_amount
-    ? invoice.price - invoice.deposit_amount
-    : invoice.price;
+    : invoiceBalance(invoice);
 
   const stripeFee = Math.round((baseAmount * PROCESSING_FEE_RATE + PROCESSING_FEE_FLAT) * 100) / 100;
   const stripeTotal = Math.round((baseAmount + stripeFee) * 100) / 100;

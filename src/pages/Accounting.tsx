@@ -27,7 +27,7 @@ export default function Accounting() {
 }
 
 function Share() {
-  const { userId } = useAccount();
+  const { userId, displayName } = useAccount();
   const confirm = useConfirm();
   const [passcode, setPasscode] = useState("");
   const query = useQuery({ queryKey: ["ho", userId, "sharing"], queryFn: () => callFunction<{ settings: SharedSettings }>("accountant-admin", { action: "get_settings" }) });
@@ -44,6 +44,7 @@ function Share() {
       <Panel title="Let my accountant see my records" description={s.published ? "This is on. Anyone with the link and passcode can look, but not change anything." : "This is off. Turn it on when you are ready for your accountant to look."} action={<Switch aria-label="Let my accountant see my records" checked={s.published} disabled={update.isPending} onCheckedChange={(v) => update.mutate({ published: v })} />}>
         {link ? (
           <div className="grid gap-3">
+            <Button variant="ink" className="w-fit" asChild><a href={`mailto:?subject=${encodeURIComponent("My records for taxes")}&body=${encodeURIComponent(`Hello,\n\nYou can see my records here:\n${link}\n\nI will give you the 6-digit passcode separately.\n\nThank you,\n${displayName}`)}`}>Email this link to my accountant</a></Button>
             <div className="flex gap-2"><input readOnly aria-label="Accountant link" value={link} onFocus={(e) => e.target.select()} className={inputCls} /><Button variant="soft" onClick={() => copy(link, "Link")}>Copy</Button></div>
             {passcode ? (
               <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted px-4 py-3">

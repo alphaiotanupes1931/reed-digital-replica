@@ -4,8 +4,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { callFunction, fetchAll, must, useAccount, useInvoices, useSave } from "@/hooks/use-home-office";
-import { billedAmount, formatDate, formatMoney, formatMonth, friendlyError, daysInMonth, addMonths, sumMoney, todayISO, toISODate } from "@/lib/home-office";
+import { callFunction, fetchAll, must, useAccount, useBudget, useInvoices, useSave } from "@/hooks/use-home-office";
+import { billedAmount, formatDate, formatMoney, formatMonth, friendlyError, daysInMonth, addMonths, paidBusinessExpenses, todayISO, toISODate } from "@/lib/home-office";
+import { mileageRate, yearOf, yearReport, yearSheets } from "@/lib/taxes";
+import { deliverFile, makeSpreadsheet, removeFiles } from "@/lib/files";
+import { reportPdf } from "@/lib/pdf";
+import ReceiptField, { Picked, Receipt, saveWithReceipt, SeePhoto } from "@/components/home-office/ReceiptField";
 import { Choice, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stat, Stepper, tickCls, useConfirm } from "@/components/home-office/ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,12 +22,9 @@ type Reminder = Tables<"tax_reminders">;
 type W2 = Tables<"tax_w2_documents">;
 type TableName = "tax_income_entries" | "tax_expenses" | "tax_mileage_entries" | "tax_reminders";
 
-/** IRS standard business mileage rates, dollars per mile. */
-const MILEAGE_RATE: Record<string, number> = { "2024": 0.67, "2025": 0.7, "2026": 0.725 };
-const LATEST_RATE = 0.725;
 const TABS = ["Money earned", "Money spent", "Miles driven", "W-2 forms", "Reminders", "Calendar"] as const;
 type Tab = (typeof TABS)[number];
-const EXPENSE_CATEGORIES = ["Equipment", "Software", "Office", "Meals", "Travel", "Utilities", "Marketing", "Other"];
+const EXPENSE_CATEGORIES = ["Materials", "Equipment", "Software", "Office", "Meals", "Travel", "Utilities", "Marketing", "Contractors", "Insurance", "Fees", "Other"];
 
 function useTaxData() {
   const { userId } = useAccount();
@@ -78,14 +79,22 @@ export default function Taxes() {
   }, { success: (v) => (v.choice === "stripe" ? "Stripe connected" : "You'll add income yourself"), onSuccess: () => { setPullError(""); setStripeOpen(false); } });
 
   const d = data.data;
-  const inYear = <T extends { entry_date: string }>(rows: T[] = []) => rows.filter((r) => r.entry_date.startsWith(year));
-  const income = inYear(d?.income), expenses = inYear(d?.expenses), mileage = inYear(d?.mileage);
+  const records = { income: d?.income ?? [], expenses: d?.expenses ?? [], mileage: d?.mileage ?? [] };
+  const sum = yearOf(records, year);
+  // Newest first on screen, oldest first on paper.
+  const newest = <T extends { entry_date: string }>(rows: T[]) => [...rows].reverse();
+  const income = newest(sum.income) as Income[], expenses = newest(sum.expenses) as Expense[], mileage = newest(sum.mileage) as Mileage[];
   const reminders = (d?.reminders ?? []).filter((r) => !r.due_date || r.due_date.startsWith(year));
   const w2 = (d?.w2 ?? []).filter((w) => String(w.year) === year);
-  const rate = MILEAGE_RATE[year] ?? LATEST_RATE;
-  const miles = mileage.reduce((s, m) => s + Number(m.miles), 0);
-  const spent = sumMoney(expenses.map((e) => Number(e.amount)));
-  const totals = { income: sumMoney(income.map((i) => Number(i.amount))), deductible: sumMoney([spent, miles * rate]) };
+  const rate = mileageRate(year);
+  const { miles, spent } = sum;
+  const totals = { income: sum.earned, deductible: spent + sum.forMiles };
+  const { displayName } = useAccount();
+  const keep = useSave(async (kind: "pdf" | "sheet") => {
+    const name = `${year} tax records`;
+    if (kind === "pdf") await deliverFile(await reportPdf(yearReport(records, year, profile?.business_name || displayName)), `${name}.pdf`);
+    else await deliverFile(await makeSpreadsheet(yearSheets(records, year)), `${name}.xlsx`);
+  });
   const years = Array.from({ length: 5 }, (_, i) => String(Number(thisYear) - i));
 
   return (
@@ -107,6 +116,12 @@ export default function Taxes() {
             <Stat label="May lower your taxes" value={d ? formatMoney(totals.deductible) : "…"} detail={`Money spent, plus ${(rate * 100).toFixed(1).replace(".0", "")}¢ a mile`} />
           </div>
           <AccountantPanel message={`${year} so far: income ${formatMoney(totals.income)}, expenses ${formatMoney(spent)}, ${miles.toFixed(0)} miles, ${w2.length} W-2 on file.`} />
+          <Panel className="mt-6" title={`Your whole ${year} in one place`} description="Everything on this page, added up by kind. Print it or give it to your accountant.">
+            <div className="flex flex-wrap gap-3">
+              <Button variant="ink" disabled={!d || keep.isPending} onClick={() => keep.mutate("pdf")}>{keep.isPending ? "Making it…" : "Download to print (PDF)"}</Button>
+              <Button variant="soft" disabled={!d || keep.isPending} onClick={() => keep.mutate("sheet")}>Download for Excel</Button>
+            </div>
+          </Panel>
           <div className="mb-4 mt-8"><Segmented label="Tax records" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t, label: t }))} /></div>
           {!d ? <Panel flush><ListSkeleton /></Panel> : (
             <>
@@ -116,9 +131,15 @@ export default function Taxes() {
                   fields={[{ key: "source", label: "Who paid you?", required: true, wide: true }, { key: "amount", label: "How much?", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "date_precision", label: "Do you know the exact day?", type: "choice", options: [{ value: "day", label: "Yes" }, { value: "month", label: "No, just the month" }], initial: "day" }, { key: "notes", label: "Notes" }]}
                   line={(r) => ({ title: r.source, detail: [r.date_precision === "month" ? formatMonth(r.entry_date.slice(0, 7)) : formatDate(r.entry_date), r.invoice_id ? "From an invoice" : r.stripe_charge_id ? "From Stripe" : null, r.notes?.startsWith("http") ? null : r.notes], value: formatMoney(r.amount) })} />
               )}
+              {tab === "Money spent" && <FromTracker year={year} have={d.expenses} />}
+              {tab === "Money spent" && sum.byKind.length > 1 && (
+                <Panel className="mb-6" title="Added up by kind">
+                  <dl className="divide-y divide-border">{sum.byKind.map((k) => <div key={k.label} className="flex justify-between gap-4 py-3 text-lg"><dt>{k.label}</dt><dd className="font-medium tabular-nums">{formatMoney(k.total)}</dd></div>)}</dl>
+                </Panel>
+              )}
               {tab === "Money spent" && (
                 <Records table="tax_expenses" title="Money spent" noun="an expense" rows={expenses} empty="Put in what you spend on your business."
-                  fields={[{ key: "description", label: "What was it?", required: true, wide: true }, { key: "amount", label: "How much?", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "category", label: "What kind?", type: "choice", options: EXPENSE_CATEGORIES.map((v) => ({ value: v, label: v })), initial: "Equipment" }, { key: "receipt_note", label: "Note about the receipt" }]}
+                  fields={[{ key: "description", label: "What was it?", required: true, wide: true }, { key: "amount", label: "How much?", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "category", label: "What kind?", type: "choice", options: EXPENSE_CATEGORIES.map((v) => ({ value: v, label: v })), initial: "Other" }, { key: "receipt_note", label: "Note about the receipt" }]}
                   line={(r) => ({ title: r.description, detail: [formatDate(r.entry_date), r.category, r.receipt_note], value: formatMoney(r.amount) })} />
               )}
               {tab === "Miles driven" && (
@@ -144,6 +165,21 @@ export default function Taxes() {
       )}
       <StripeDialog open={stripeOpen} onOpenChange={setStripeOpen} busy={choose.isPending} onSave={(key) => choose.mutate({ choice: "stripe", key })} />
     </>
+  );
+}
+
+/** Business costs already ticked as paid in the tracker, copied here so nobody types them twice. */
+function FromTracker({ year, have }: { year: string; have: Expense[] }) {
+  const { userId } = useAccount();
+  const budget = useBudget();
+  const known = new Set(have.map((e) => e.source_key).filter(Boolean));
+  const fresh = paidBusinessExpenses(budget.data?.entries ?? [], budget.data?.payments ?? [], year).filter((r) => !known.has(r.source_key));
+  const copy = useSave(() => must(supabase.from("tax_expenses").upsert(fresh.map((r) => ({ ...r, owner_user_id: userId })), { onConflict: "owner_user_id,source_key", ignoreDuplicates: true })), { success: "Added to your taxes" });
+  if (!fresh.length) return null;
+  return (
+    <Panel className="mb-6 border-2 border-foreground" title="From your Business Bill Tracker" description={`You marked ${fresh.length === 1 ? "1 business expense" : `${fresh.length} business expenses`} as paid in ${year}, ${formatMoney(fresh.reduce((s, r) => s + r.amount, 0))} in all. Add ${fresh.length === 1 ? "it" : "them"} here? If you already typed any of them in, skip this so they don't count twice.`}>
+      <Button variant="ink" disabled={copy.isPending} onClick={() => copy.mutate()}>{copy.isPending ? "Adding…" : fresh.length === 1 ? "Add it to my taxes" : `Add all ${fresh.length} to my taxes`}</Button>
+    </Panel>
   );
 }
 
@@ -223,21 +259,28 @@ function Records<T extends AnyRow>({ table, title, noun, rows, fields, line, emp
   const [editing, setEditing] = useState<T | "new" | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [attempted, setAttempted] = useState(false);
+  const [photo, setPhoto] = useState<Picked>();
+  const photos = table === "tax_expenses";
+  const receiptOf = (r: T) => (photos && (r as unknown as Receipt).receipt_path ? (r as unknown as Receipt) : null);
   const open = (row: T | "new") => {
+    setPhoto(undefined);
     setAttempted(false);
     setForm(Object.fromEntries(fields.map((f) => [f.key, row === "new" ? f.initial ?? (f.type === "date" && f.required ? todayISO() : "") : String((row as Record<string, unknown>)[f.key] ?? "")])));
     setEditing(row);
   };
   const save = useSave(async () => {
     const values = Object.fromEntries(fields.map((f) => [f.key, f.type === "number" ? Number(form[f.key] || 0) : form[f.key].trim() || null]));
-    if (editing === "new") await must(supabase.from(table).insert({ ...values, owner_user_id: userId } as never));
-    else await must(supabase.from(table).update(values as never).eq("id", editing!.id).eq("owner_user_id", userId).select("id").single());
+    await saveWithReceipt(userId, editing === "new" ? null : receiptOf(editing!), photo, async (receipt) => {
+      if (editing === "new") await must(supabase.from(table).insert({ ...values, ...receipt, owner_user_id: userId } as never));
+      else await must(supabase.from(table).update({ ...values, ...receipt } as never).eq("id", editing!.id).eq("owner_user_id", userId).select("id").single());
+    });
   }, { success: editing === "new" ? "Added" : "Changes saved", onSuccess: () => setEditing(null) });
   const togglePaid = useSave((r: Reminder) => must(supabase.from("tax_reminders").update({ paid: !r.paid }).eq("id", r.id).eq("owner_user_id", userId).select("id").single()));
   const remove = useSave(async (r: T) => {
     // Income that came from an invoice would be added again unless the invoice is told to stay out.
     if ("invoice_id" in r && r.invoice_id) await must(supabase.from("invoices").update({ tax_excluded: true }).eq("id", r.invoice_id).eq("owner_user_id", userId));
     await must(supabase.from(table).delete().eq("id", r.id).eq("owner_user_id", userId));
+    await removeFiles([receiptOf(r)?.receipt_path]).catch((e) => console.warn("Photo not removed:", e.message));
   }, { success: "Deleted" });
   const validate = () => {
     const next: Record<string, string> = {};
@@ -264,7 +307,8 @@ function Records<T extends AnyRow>({ table, title, noun, rows, fields, line, emp
                 {table === "tax_reminders" && <Checkbox className={tickCls} checked={l.done} disabled={togglePaid.isPending} aria-label={`${l.title} paid`} onCheckedChange={() => togglePaid.mutate(r as Reminder)} />}
                 <div className="min-w-0 flex-1 basis-40"><p className={cn("break-words text-lg font-medium", l.done && "text-foreground/70 line-through")}>{l.title}</p><p className="mt-0.5 text-base text-foreground/70">{l.detail.filter(Boolean).join(" · ")}</p></div>
                 <p className="text-lg font-medium tabular-nums">{l.value}</p>
-                <div className="flex w-full justify-end sm:w-auto">
+                <div className="flex w-full items-center justify-end sm:w-auto">
+                  {receiptOf(r) && <SeePhoto path={receiptOf(r)!.receipt_path!} name={l.title} />}
                   <Button variant="soft" aria-label={`Change ${l.title}`} onClick={() => open(r)}>Change</Button>
                   <Button variant="danger" aria-label={`Delete ${l.title}`} disabled={remove.isPending} onClick={async () => { if (await confirm({ title: `Delete ${l.title}?`, body: "invoice_id" in r && r.invoice_id ? "It comes out of your tax records. The invoice itself isn't changed." : "You can't get it back.", confirm: "Yes, delete it" })) remove.mutate(r); }}>Delete</Button>
                 </div>
@@ -281,6 +325,7 @@ function Records<T extends AnyRow>({ table, title, noun, rows, fields, line, emp
                 : <input {...p} type={f.type ?? "text"} min={f.type === "number" ? 0 : undefined} step={f.type === "number" ? "0.01" : undefined} maxLength={300} autoFocus={n === 0} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} className={inputCls} />}
             </Field>
           ))}
+          {photos && <div className="sm:col-span-2"><ReceiptField saved={editing && editing !== "new" ? receiptOf(editing) : null} picked={photo} onPick={setPhoto} label="Photo of the receipt" /></div>}
           <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="quiet" onClick={() => setEditing(null)}>Cancel</Button><Button type="submit" variant="ink" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button></div>
         </form>
       </FormDialog>

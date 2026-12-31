@@ -2,8 +2,8 @@ import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { must, useAccount, useBudget, useInvoices, useTasks } from "@/hooks/use-home-office";
-import { dueInMonth, formatDate, formatMoney, appliesToMonth, invoiceBalance, invoiceStatus, monthSummary, paymentFor, Side, sumMoney, todayISO } from "@/lib/home-office";
+import { must, useAccount, useBudget, useEstimates, useInvoices, useSettle, useTasks, useUnreadMessages } from "@/hooks/use-home-office";
+import { addDays, dueSoon, formatDate, formatMoney, invoiceBalance, invoiceStatus, monthSummary, Side, sumMoney, todayISO } from "@/lib/home-office";
 import { ErrorState, ListSkeleton, PageHeader, Panel, Stat, tickCls } from "@/components/home-office/ui";
 import MonthlyGoal from "@/components/home-office/MonthlyGoal";
 import { shownDone, taskTime, useToggleTask } from "@/pages/home-office/Planner";
@@ -38,6 +38,17 @@ export default function Dashboard() {
   const budget = useBudget();
   const tasks = useTasks(today, today);
   const toggle = useToggleTask();
+  const settle = useSettle();
+  const estimates = useEstimates();
+  const unread = useUnreadMessages();
+  const leftOver = useQuery({
+    queryKey: ["ho", userId, "tasks", "left-over", today],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("planner_tasks").select("id", { count: "exact", head: true }).eq("owner_user_id", userId).eq("completed", false).lt("task_date", today);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
   const notes = useQuery({
     queryKey: ["ho", userId, "recent-notes"],
     queryFn: async () => (await must(supabase.from("daily_notes").select("id, title, content, updated_at").eq("owner_user_id", userId).order("updated_at", { ascending: false }).limit(ROWS))) ?? [],
@@ -48,9 +59,7 @@ export default function Dashboard() {
   const open = (invoices.data ?? []).filter((i) => invoiceBalance(i) > 0).sort((a, b) => a.due_date.localeCompare(b.due_date));
   const late = open.filter((i) => invoiceStatus(i) === "overdue").length;
   const todays = tasks.data ?? [];
-  const upcoming = (budget.data?.entries ?? [])
-    .filter((e) => e.kind !== "income" && !e.hidden && e.due_date && appliesToMonth(e, month) && !paymentFor(e, budget.data!.payments, month))
-    .map((e) => ({ ...e, due: dueInMonth(e, month)! })).sort((a, b) => a.due.localeCompare(b.due)).slice(0, ROWS);
+  const upcoming = dueSoon(budget.data?.entries ?? [], budget.data?.payments ?? [], today, 14).slice(0, ROWS);
   const value = (q: { isPending: boolean; isError: boolean }, v: () => string) => (q.isError ? "Not available" : q.isPending ? "…" : v());
   const money = (side: Side) => {
     const sum = budget.data && monthSummary(budget.data.entries.filter((e) => e.side === side), budget.data.payments, month);
@@ -61,12 +70,39 @@ export default function Dashboard() {
     );
   };
 
+  const unsent = (invoices.data ?? []).filter((i) => i.status === "draft" && !i.deactivated);
+  const agreed = (estimates.data ?? []).filter((e) => e.status === "accepted" && !e.invoice_id);
+  const writers = [...new Set((unread.data ?? []).map((m) => m.client_id))];
+  const few = dueSoon(budget.data?.entries ?? [], budget.data?.payments ?? [], today, 3);
+  const some = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+  // Only what really needs a decision, each with one place to go.
+  const needs = [
+    late > 0 && { text: `${some(late, "client is", "clients' invoices are")} late paying you`, to: "/home-office/invoices", label: "Send a reminder" },
+    writers.length > 0 && { text: writers.length === 1 ? "A client wrote to you" : `${writers.length} clients wrote to you`, to: writers.length === 1 ? `/home-office/clients/${writers[0]}?tab=messages` : "/home-office/clients", label: "Read it" },
+    agreed.length > 0 && { text: agreed.length === 1 ? `${agreed[0].clients?.company_name ?? "A client"} said yes to your price` : `${agreed.length} clients said yes to your price`, to: agreed.length === 1 ? `/home-office/estimates/${agreed[0].id}` : "/home-office/invoices?view=estimates", label: "Make the invoice" },
+    unsent.length > 0 && { text: `${some(unsent.length, "invoice is", "invoices are")} not sent yet`, to: unsent.length === 1 ? `/home-office/invoices/${unsent[0].id}` : "/home-office/invoices?status=draft", label: "Look and send" },
+    few.length > 0 && { text: few.some((x) => x.due < today) ? `${some(few.length, "bill is", "bills are")} late or due by ${formatDate(addDays(today, 3), { weekday: "long" })}` : `${some(few.length, "bill is", "bills are")} due by ${formatDate(addDays(today, 3), { weekday: "long" })}`, to: few.every((x) => x.entry.side === "business") ? "/home-office/business" : "/home-office/bills", label: "See the bills" },
+    !!leftOver.data && { text: `${some(leftOver.data, "task is", "tasks are")} left over from before today`, to: "/home-office/planner", label: "See them" },
+  ].filter((x): x is { text: string; to: string; label: string } => !!x);
+
   return (
     <>
       <PageHeader title={`${greeting}, ${displayName.split(" ")[0]}`} description={formatDate(today, { weekday: "long", month: "long", day: "numeric" })} />
       <nav aria-label="Things to do" className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {ACTIONS.map(([label, to]) => <Link key={to} to={to} className="flex min-h-16 items-center justify-center rounded-lg bg-foreground px-4 py-3 text-center text-lg font-medium text-background hover:bg-foreground/85">{label}</Link>)}
       </nav>
+      {needs.length > 0 && (
+        <Panel flush className="mb-8 border-2 border-foreground" title="Needs you">
+          <ul className="divide-y divide-border">
+            {needs.map((n) => (
+              <li key={n.to + n.label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-7">
+                <span className="min-w-0 flex-1 basis-56 text-lg">{n.text}</span>
+                <Button variant="soft" asChild><Link to={n.to}>{n.label}</Link></Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <div className="mb-8 grid gap-4 lg:grid-cols-3">
         <Stat to="/home-office/invoices" label="Clients owe you" value={value(invoices, () => formatMoney(sumMoney(open.map(invoiceBalance))))}
           detail={invoices.data && (open.length === 0 ? "Nobody owes you right now" : `${open.length} unpaid ${open.length === 1 ? "invoice" : "invoices"}${late ? `, ${late} late` : ""}`)} />
@@ -94,12 +130,13 @@ export default function Dashboard() {
             </Link></li>
           ))}
         </Box>
-        <Box title="Bills to pay soon" to="/home-office/bills" all="See my bills" query={budget} empty={upcoming.length === 0 && "No bills are due this month."}>
-          {upcoming.map((e) => (
-            <li key={e.id}><Link to={e.side === "business" ? "/home-office/business" : "/home-office/bills"} className={rowLink}>
-              <span className="min-w-0"><span className="block truncate text-lg font-medium">{e.name}</span><span className={cn("text-base", e.due < today ? "text-destructive" : "text-foreground/70")}>{e.due < today ? "Late, was due" : "Due"} {formatDate(e.due, { month: "short", day: "numeric" })} · {e.side === "business" ? "Business" : "Personal"}</span></span>
+        <Box title="Bills to pay soon" to="/home-office/bills" all="See my bills" query={budget} empty={upcoming.length === 0 && "No bills are due in the next two weeks."}>
+          {upcoming.map(({ entry: e, month: m, due }) => (
+            <li key={e.id + m} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 md:px-7">
+              <span className="min-w-0 flex-1 basis-40"><span className="block truncate text-lg font-medium">{e.name}</span><span className={cn("text-base", due < today ? "text-destructive" : "text-foreground/70")}>{due < today ? "Late, was due" : "Due"} {formatDate(due, { month: "short", day: "numeric" })} · {e.side === "business" ? "Business" : "Personal"}</span></span>
               <span className="shrink-0 text-lg font-medium tabular-nums">{formatMoney(e.amount)}</span>
-            </Link></li>
+              <Button variant="soft" disabled={settle.isPending} aria-label={`I paid ${e.name}`} onClick={() => settle.mutate({ entry: e, month: m, paid: true })}>I paid this</Button>
+            </li>
           ))}
         </Box>
         <Box title="Latest notes" to="/home-office/notes" all="See all notes" query={notes} empty={notes.data?.length === 0 && "You have not written any notes yet."}>

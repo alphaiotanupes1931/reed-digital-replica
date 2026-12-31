@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { BudgetEntry, EntryPayment, friendlyError, kindOf, Side } from "@/lib/home-office";
+import { BudgetEntry, EntryPayment, friendlyError, kindOf, paymentFor, Side } from "@/lib/home-office";
 
 export type Client = Tables<"clients">;
 export type Invoice = Tables<"invoices"> & { clients: Pick<Client, "company_name" | "owner_name" | "email" | "address" | "removed_at"> | null };
 export type Bill = Tables<"monthly_bills">;
 export type Note = Tables<"daily_notes">;
 export type Task = Tables<"planner_tasks">;
+export type Estimate = Tables<"estimates"> & { clients: Pick<Client, "company_name" | "owner_name" | "email" | "address" | "removed_at"> | null };
 
 /** Never includes the stored payment keys or recovery answers: those stay out of the page. */
 const PROFILE_FIELDS =
@@ -59,6 +60,26 @@ export function useInvoices() {
   });
 }
 
+export function useEstimates() {
+  const { userId } = useAccount();
+  return useQuery({
+    queryKey: ["ho", userId, "estimates"],
+    queryFn: () =>
+      fetchAll<Estimate>((from, to) =>
+        supabase.from("estimates").select("*, clients(company_name, owner_name, email, address, removed_at)", { count: "exact" })
+          .eq("owner_user_id", userId).order("created_at", { ascending: false }).order("id").range(from, to) as unknown as Page<Estimate>),
+  });
+}
+
+/** Client messages nobody has read yet, by client. */
+export function useUnreadMessages() {
+  const { userId } = useAccount();
+  return useQuery({
+    queryKey: ["ho", userId, "unread"],
+    queryFn: async () => (await must(supabase.from("client_messages").select("client_id").eq("owner_user_id", userId).eq("author", "client").is("read_at", null).limit(500))) ?? [],
+  });
+}
+
 export function useClients() {
   const { userId } = useAccount();
   return useQuery({
@@ -85,11 +106,11 @@ export function useBudget() {
       const entries: BudgetEntry[] = [
         ...income.map((i) => ({
           id: i.id, table: "extra_income" as const, side: sideOf(i), kind: kindOf(i.category !== "business_expense", sideOf(i)), name: i.source, amount: Number(i.price),
-          category: i.item_category, notes: i.notes, due_date: i.due_date, recurring: i.recurring, ends_on: i.ends_on, hidden: i.hidden, created_at: i.created_at,
+          category: i.item_category, notes: i.notes, due_date: i.due_date, recurring: i.recurring, ends_on: i.ends_on, hidden: i.hidden, receipt_path: i.receipt_path, receipt_name: i.receipt_name, created_at: i.created_at,
         })),
         ...bills.map((b) => ({
           id: b.id, table: "monthly_bills" as const, side: sideOf(b), kind: kindOf(false, sideOf(b)), name: b.company_name, amount: Number(b.price), category: b.category, notes: b.notes,
-          due_date: b.due_date, recurring: b.recurring, ends_on: b.ends_on, hidden: b.hidden, created_at: b.created_at,
+          due_date: b.due_date, recurring: b.recurring, ends_on: b.ends_on, hidden: b.hidden, receipt_path: b.receipt_path, receipt_name: b.receipt_name, created_at: b.created_at,
         })),
       ];
       return {
@@ -97,6 +118,19 @@ export function useBudget() {
         incomeKind: new Map(income.map((i) => [i.id, i.category])),
       };
     },
+  });
+}
+
+/** Ticks a bill or income as paid for one month, or takes the tick off. */
+export function useSettle() {
+  const { userId } = useAccount();
+  const budget = useBudget();
+  return useSave(async ({ entry, month, paid }: { entry: BudgetEntry; month: string; paid: boolean }) => {
+    const existing = paymentFor(entry, budget.data?.payments ?? [], month);
+    if (!paid && existing) await must(supabase.from("entry_payments").delete().eq("id", existing.id).eq("owner_user_id", userId).select("id").single());
+    if (paid && !existing) {
+      await must(supabase.from("entry_payments").insert({ owner_user_id: userId, month: `${month}-01`, amount: entry.amount, ...(entry.table === "monthly_bills" ? { bill_id: entry.id } : { income_id: entry.id }) }));
+    }
   });
 }
 
@@ -125,6 +159,14 @@ export function useSave<V = void, R = unknown>(fn: (v: V) => Promise<R>, options
     onSettled: () => qc.invalidateQueries({ queryKey: ["ho"] }),
   });
 }
+
+export type EmailKind = "invoice" | "reminder" | "receipt" | "estimate" | "page" | "message";
+const EMAILED: Record<EmailKind, string> = {
+  invoice: "Invoice emailed to your client", reminder: "Reminder sent", receipt: "Receipt emailed to your client", estimate: "Estimate emailed to your client", page: "We emailed them their page", message: "Message sent",
+};
+/** Emails a client about one saved thing. The server writes the email from what is saved. */
+export const useSendEmail = () =>
+  useSave(({ kind, id }: { kind: EmailKind; id: string }) => callFunction("invoice-admin", { action: "send_email", kind, id }), { success: (v) => EMAILED[v.kind] });
 
 /** Supabase returns failures instead of throwing them; writes must not pass silently. */
 export async function must<T>(q: PromiseLike<{ data: T; error: unknown }>): Promise<T> {

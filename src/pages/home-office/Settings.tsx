@@ -6,6 +6,7 @@ import { must, Profile, useAccount, useSave } from "@/hooks/use-home-office";
 import { isEmail } from "@/lib/home-office";
 import { SECURITY_QUESTIONS, hashAnswer } from "@/lib/security-questions";
 import { areaCls, Choice, Field, inputCls, PageHeader, Panel, tickCls, useUnsavedGuard } from "@/components/home-office/ui";
+import ExportData from "@/components/home-office/ExportData";
 import ResetSections from "@/components/home-office/ResetSections";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -55,6 +56,7 @@ export default function Settings() {
         {!isAccountant && <PaymentMethods profile={profile} onDirty={mark("payments")} />}
         <Recovery profile={profile} onDirty={mark("recovery")} />
         <Password onDirty={mark("password")} />
+        {!isAccountant && <ExportData />}
         {!isAccountant && <ResetSections />}
       </div>
     </>
