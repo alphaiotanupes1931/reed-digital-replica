@@ -6,13 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { fetchAll, must, Task, useAccount, useSave, useTasks } from "@/hooks/use-home-office";
 import { addDays, formatDate, parseDate, todayISO } from "@/lib/home-office";
-import { copyText, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, PageHeader, Panel, useConfirm } from "@/components/home-office/ui";
+import { copyText, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, PageHeader, Panel, tickCls, useConfirm } from "@/components/home-office/ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 export const taskTime = (t?: string | null) => t ? new Date(2000, 0, 1, +t.slice(0, 2), +t.slice(3, 5)).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : null;
-export const roundCheck = "h-5 w-5 rounded-full border-input data-[state=checked]:border-success data-[state=checked]:bg-success data-[state=checked]:text-background";
 
 export function useToggleTask() {
   const { userId } = useAccount();
@@ -49,7 +48,7 @@ export default function Planner() {
   const open = list.filter((t) => !shownDone(t, toggle)), done = list.filter((t) => shownDone(t, toggle));
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return setError("Write what needs doing.");
+    if (!title.trim()) return setError("Please type what you need to do.");
     setError("");
     add.mutate();
   };
@@ -61,68 +60,69 @@ export default function Planner() {
       const notes = await must(supabase.from("daily_notes").select("title, content").eq("owner_user_id", userId).eq("note_date", addDays(day, -1)).order("created_at"));
       const did = [...(previous ?? []).map((t) => t.title), ...(notes ?? []).map((n) => n.title || n.content.trim().split("\n")[0]).filter(Boolean)];
       const block = (items: string[], none: string) => (items.length ? items.map((i) => `- ${i}`).join("\n") : none);
-      const ok = await copyText(`Yesterday\n${block(did, "Nothing recorded.")}\n\nToday\n${block(list.map((t) => t.title), "Nothing planned yet.")}\n\nBlockers\nNo blockers.`);
-      if (ok) toast.success("Standup update copied"); else toast.error("Your browser blocked copying.");
+      const ok = await copyText(`Yesterday\n${block(did, "Nothing recorded.")}\n\nToday\n${block(list.map((t) => t.title), "Nothing planned yet.")}\n\nProblems\nNone.`);
+      if (ok) toast.success("Copied. You can paste it in an email or text."); else toast.error("Your browser blocked copying.");
     } catch {
       toast.error("The update couldn't be put together. Please try again.");
     }
   };
 
   const row = (t: Task) => (
-    <li key={t.id} className="flex items-start gap-3.5 px-5 py-3.5 md:px-6">
-      <Checkbox className={cn(roundCheck, "mt-0.5")} checked={shownDone(t, toggle)} aria-label={`Complete ${t.title}`} disabled={toggle.isPending} onCheckedChange={(v) => toggle.mutate({ id: t.id, completed: v === true })} />
-      <button type="button" onClick={() => setEditing(t)} aria-label={`Edit ${t.title}`} className="min-w-0 flex-1 text-left">
-        <span className={cn("block break-words text-[15px] transition-colors", shownDone(t, toggle) && "text-muted-foreground line-through")}>{t.title}</span>
-        {t.task_time && <span className="text-[13px] text-muted-foreground">{taskTime(t.task_time)}</span>}
-      </button>
+    <li key={t.id} className="flex items-start gap-3.5 px-5 py-5 md:px-7">
+      <Checkbox className={cn(tickCls, "mt-0.5 shrink-0")} checked={shownDone(t, toggle)} aria-label={`Done: ${t.title}`} disabled={toggle.isPending} onCheckedChange={(v) => toggle.mutate({ id: t.id, completed: v === true })} />
+      <div className="min-w-0 flex-1">
+        <span className={cn("block break-words text-lg", shownDone(t, toggle) && "text-foreground/70 line-through")}>{t.title}</span>
+        {t.task_time && <span className="text-base text-foreground/70">{taskTime(t.task_time)}</span>}
+      </div>
+      <Button type="button" variant="soft" onClick={() => setEditing(t)} aria-label={`Change ${t.title}`}>Change</Button>
     </li>
   );
 
   return (
     <>
       <PageHeader title={dayName} description={formatDate(day, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
-        actions={<>{day !== today && <Button variant="quiet" onClick={() => go(today)}>Go to today</Button>}<Button variant="soft" onClick={copyUpdate}>Copy standup update</Button></>} />
-      <div className="mb-6 flex items-center gap-1">
-        <Button variant="quiet" className="h-9 w-9 p-0 text-lg" aria-label="Previous day" onClick={() => go(addDays(day, -1))}>‹</Button>
+        actions={<>{day !== today && <Button variant="quiet" onClick={() => go(today)}>Go to today</Button>}<Button variant="soft" onClick={copyUpdate}>Copy my daily update</Button></>} />
+      <div className="mb-8 flex items-center gap-2">
+        <Button variant="soft" className="h-auto min-h-12 w-10 self-stretch rounded-lg p-0 text-2xl md:w-12" aria-label="Day before" onClick={() => go(addDays(day, -1))}>‹</Button>
         <div className="grid min-w-0 flex-1 grid-cols-7 gap-1 rounded-lg border border-border bg-card p-1.5">
           {week.map((d) => {
             const left = (tasks.data ?? []).filter((t) => t.task_date === d && !t.completed).length;
             return (
               <button key={d} type="button" onClick={() => go(d)} aria-pressed={d === day} aria-label={`${formatDate(d, { weekday: "long", month: "long", day: "numeric" })}, ${left} open`}
-                className={cn("flex flex-col items-center rounded-md py-2 transition-colors", d === day ? "bg-foreground text-background" : "hover:bg-secondary")}>
-                <span className={cn("text-xs", d === day ? "text-background/70" : "text-muted-foreground")}>{formatDate(d, { weekday: "short" })}</span>
+                className={cn("flex flex-col items-center rounded-md py-3", d === day ? "bg-foreground text-background" : "hover:bg-secondary")}>
+                <span className={cn("text-sm sm:text-base", d === day ? "text-background/70" : "text-foreground/70")}>{formatDate(d, { weekday: "short" })}</span>
                 <span className={cn("mt-0.5 font-display text-base font-semibold tabular-nums", d === today && d !== day && "text-brand-ink")}>{Number(d.slice(8))}</span>
                 <span aria-hidden className={cn("mt-1 h-1 w-1 rounded-full", left ? "bg-brand" : "bg-transparent")} />
               </button>
             );
           })}
         </div>
-        <Button variant="quiet" className="h-9 w-9 p-0 text-lg" aria-label="Next day" onClick={() => go(addDays(day, 1))}>›</Button>
+        <Button variant="soft" className="h-auto min-h-12 w-10 self-stretch rounded-lg p-0 text-2xl md:w-12" aria-label="Day after" onClick={() => go(addDays(day, 1))}>›</Button>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 gap-6">
           {day === today && !!earlier.data?.length && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/40 bg-brand/5 px-5 py-3.5 text-sm md:px-6">
-              <span>{earlier.data.length === 1 ? "1 task is" : `${earlier.data.length} tasks are`} unfinished from earlier days.</span>
-              <Button variant="soft" className="h-8 text-[13px]" disabled={carry.isPending} onClick={() => carry.mutate(earlier.data.map((t) => t.id))}>Move to today</Button>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/40 bg-brand/5 px-5 py-5 text-base md:px-7">
+              <span>{earlier.data.length === 1 ? "1 task is" : `${earlier.data.length} tasks are`} not done from earlier days.</span>
+              <Button variant="soft" disabled={carry.isPending} onClick={() => carry.mutate(earlier.data.map((t) => t.id))}>Move to today</Button>
             </div>
           )}
           <Panel flush>
-            <form onSubmit={submit} className="border-b border-border/70 p-4 md:px-6">
+            <form onSubmit={submit} className="border-b border-border p-4 md:px-7">
               <div className="flex flex-wrap gap-2">
-                <input aria-label="New task" aria-invalid={!!error} value={title} maxLength={300} placeholder={`Add a task for ${day === today ? "today" : formatDate(day, { weekday: "long" })}`} onChange={(e) => { setTitle(e.target.value); setError(""); }} className={cn(inputCls, "w-full flex-1 basis-52")} />
+                <input aria-label="New task" aria-invalid={!!error} value={title} maxLength={300} placeholder={`What do you need to do ${day === today ? "today" : `on ${formatDate(day, { weekday: "long" })}`}?`} onChange={(e) => { setTitle(e.target.value); setError(""); }} className={cn(inputCls, "w-full flex-1 basis-52")} />
                 <input aria-label="Time, optional" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={cn(inputCls, "w-32 flex-none")} />
-                <Button type="submit" variant="ink" className="h-11 px-5" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add"}</Button>
+                <Button type="submit" variant="ink" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add"}</Button>
               </div>
-              {error && <p role="alert" className="mt-2 text-[13px] text-destructive">{error}</p>}
+              {error && <p role="alert" className="mt-2 text-base text-destructive">{error}</p>}
             </form>
             {tasks.isError ? <ErrorState error={tasks.error} retry={() => tasks.refetch()} /> : tasks.isPending ? <ListSkeleton rows={3} /> : list.length === 0
-              ? <EmptyState title="Nothing planned" body={day < today ? "No tasks were recorded for this day." : "Add your first task above and check it off when it's done."} />
+              ? <EmptyState title="Nothing to do yet" body={day < today ? "There was nothing on this day." : "Type something in the box above and press Add."} />
               : (
                 <>
-                  {open.length > 0 ? <ul className="divide-y divide-border/70">{open.map(row)}</ul> : <p className="px-6 py-8 text-center text-sm text-muted-foreground">Everything's done for this day.</p>}
-                  {done.length > 0 && <><p className="border-t border-border/70 bg-muted px-5 py-2.5 text-[13px] font-medium text-muted-foreground md:px-6">Done · {done.length}</p><ul className="divide-y divide-border/70 border-t border-border/70">{done.map(row)}</ul></>}
+                  {open.length > 0 ? <ul className="divide-y divide-border">{open.map(row)}</ul> : <p className="px-6 py-8 text-center text-base text-foreground/70">Everything is done for this day.</p>}
+                  {done.length > 0 && <><p className="border-t border-border bg-muted px-5 py-2.5 text-base font-medium text-foreground/70 md:px-7">Done · {done.length}</p><ul className="divide-y divide-border border-t border-border">{done.map(row)}</ul></>}
                 </>
               )}
           </Panel>
@@ -139,16 +139,16 @@ function TaskDialog({ task, onClose }: { task: Task; onClose: () => void }) {
   const confirm = useConfirm();
   const [form, setForm] = useState({ title: task.title, task_date: task.task_date, task_time: task.task_time?.slice(0, 5) ?? "" });
   const [error, setError] = useState("");
-  const save = useSave((patch: TablesUpdate<"planner_tasks">) => must(supabase.from("planner_tasks").update(patch).eq("id", task.id).eq("owner_user_id", userId).select("id").single()), { success: "Task updated", onSuccess: onClose });
+  const save = useSave((patch: TablesUpdate<"planner_tasks">) => must(supabase.from("planner_tasks").update(patch).eq("id", task.id).eq("owner_user_id", userId).select("id").single()), { success: "Changes saved", onSuccess: onClose });
   const remove = useSave(() => must(supabase.from("planner_tasks").delete().eq("id", task.id).eq("owner_user_id", userId).select("id").single()), { success: "Task deleted", onSuccess: onClose });
   return (
-    <FormDialog open onOpenChange={(o) => !o && onClose()} title="Edit task" description="Change the wording, or move it to another day.">
-      <form noValidate className="mt-2 grid grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); if (!form.title.trim()) return setError("Write what needs doing."); if (!form.task_date) return setError("Choose a day."); save.mutate({ title: form.title.trim(), task_date: form.task_date, task_time: form.task_time || null }); }}>
-        <Field label="Task" error={error} className="col-span-2">{(p) => <input {...p} value={form.title} maxLength={300} onChange={(e) => setForm({ ...form, title: e.target.value })} className={inputCls} autoFocus />}</Field>
-        <Field label="Day">{(p) => <input {...p} type="date" value={form.task_date} onChange={(e) => setForm({ ...form, task_date: e.target.value })} className={inputCls} />}</Field>
-        <Field label="Time" optional>{(p) => <input {...p} type="time" value={form.task_time} onChange={(e) => setForm({ ...form, task_time: e.target.value })} className={inputCls} />}</Field>
+    <FormDialog open onOpenChange={(o) => !o && onClose()} title="Change this task" description="Change the words, or move it to another day.">
+      <form noValidate className="mt-2 grid grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); if (!form.title.trim()) return setError("Please type what you need to do."); if (!form.task_date) return setError("Please choose a day."); save.mutate({ title: form.title.trim(), task_date: form.task_date, task_time: form.task_time || null }); }}>
+        <Field label="What do you need to do?" error={error} className="col-span-2">{(p) => <input {...p} value={form.title} maxLength={300} onChange={(e) => setForm({ ...form, title: e.target.value })} className={inputCls} autoFocus />}</Field>
+        <Field label="What day?">{(p) => <input {...p} type="date" value={form.task_date} onChange={(e) => setForm({ ...form, task_date: e.target.value })} className={inputCls} />}</Field>
+        <Field label="What time?" optional>{(p) => <input {...p} type="time" value={form.task_time} onChange={(e) => setForm({ ...form, task_time: e.target.value })} className={inputCls} />}</Field>
         <div className="col-span-2 flex flex-wrap justify-between gap-2">
-          <Button type="button" variant="danger" disabled={remove.isPending} onClick={async () => { if (await confirm({ title: "Delete this task?", body: task.title, confirm: "Delete task" })) remove.mutate(); }}>Delete</Button>
+          <Button type="button" variant="danger" disabled={remove.isPending} onClick={async () => { if (await confirm({ title: "Delete this task?", body: task.title, confirm: "Yes, delete it" })) remove.mutate(); }}>Delete</Button>
           <span className="flex gap-2"><Button type="button" variant="quiet" onClick={onClose}>Cancel</Button><Button type="submit" variant="ink" disabled={save.isPending}>Save</Button></span>
         </div>
       </form>
@@ -164,20 +164,20 @@ function Goals() {
   const toggle = useSave(({ id, completed }: { id: string; completed: boolean }) => must(supabase.from("goals").update({ completed, completed_at: completed ? new Date().toISOString() : null }).eq("id", id).eq("owner_user_id", userId).select("id").single()));
   const remove = useSave((id: string) => must(supabase.from("goals").delete().eq("id", id).eq("owner_user_id", userId).select("id").single()), { success: "Goal removed" });
   return (
-    <Panel title="Goals" description="Bigger things to keep in view.">
+    <Panel title="Goals" description="Bigger things you want to get done.">
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (title.trim()) add.mutate(); }}>
-        <input aria-label="New goal" placeholder="Add a goal" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} className={inputCls} />
-        <Button type="submit" variant="soft" className="h-11" disabled={add.isPending || !title.trim()}>Add</Button>
+        <input aria-label="New goal" placeholder="Type a goal" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} className={inputCls} />
+        <Button type="submit" variant="soft" disabled={add.isPending || !title.trim()}>Add</Button>
       </form>
-      {goals.isError ? <p role="alert" className="mt-4 text-sm text-destructive">Goals couldn't be loaded. <button type="button" className="underline" onClick={() => goals.refetch()}>Try again</button></p>
-        : goals.isPending ? <p role="status" className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      {goals.isError ? <p role="alert" className="mt-4 text-base text-destructive">Goals couldn't be loaded. <button type="button" className="underline" onClick={() => goals.refetch()}>Try again</button></p>
+        : goals.isPending ? <p role="status" className="mt-4 text-base text-foreground/70">Loading…</p>
         : goals.data.length > 0 && (
           <ul className="mt-4 space-y-3">
             {goals.data.map((g) => (
-              <li key={g.id} className="flex items-start gap-3 text-sm">
-                <Checkbox className={cn(roundCheck, "shrink-0")} checked={g.completed} aria-label={`Complete goal ${g.title}`} disabled={toggle.isPending} onCheckedChange={(v) => toggle.mutate({ id: g.id, completed: v === true })} />
-                <span className={cn("min-w-0 flex-1 break-words", g.completed && "text-muted-foreground line-through")}>{g.title}</span>
-                <button type="button" aria-label={`Remove goal ${g.title}`} onClick={() => remove.mutate(g.id)} className="text-[13px] text-muted-foreground hover:text-destructive">Remove</button>
+              <li key={g.id} className="flex items-start gap-3 text-base">
+                <Checkbox className={cn(tickCls, "shrink-0")} checked={g.completed} aria-label={`Goal done: ${g.title}`} disabled={toggle.isPending} onCheckedChange={(v) => toggle.mutate({ id: g.id, completed: v === true })} />
+                <span className={cn("min-w-0 flex-1 break-words", g.completed && "text-foreground/70 line-through")}>{g.title}</span>
+                <button type="button" aria-label={`Remove goal ${g.title}`} onClick={() => remove.mutate(g.id)} className="text-base text-foreground/70 hover:text-destructive">Remove</button>
               </li>
             ))}
           </ul>

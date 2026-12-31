@@ -47,10 +47,10 @@ export default function InvoiceDetail() {
     <>
       <PageHeader back={{ to: "/home-office/invoices", label: "Invoices" }}
         title={<span className="flex flex-wrap items-center gap-3">{invoice.invoice_number}<StatusPill status={status} /></span>}
-        description={<><Link to={`/home-office/clients/${invoice.client_id}`} className="underline-offset-4 hover:text-foreground hover:underline">{invoice.clients?.company_name}</Link> · {invoice.service}</>}
+        description={<>{invoice.clients?.removed_at ? invoice.clients.company_name : <Link to={`/home-office/clients/${invoice.client_id}`} className="underline-offset-4 hover:text-foreground hover:underline">{invoice.clients?.company_name}</Link>} · {invoice.service}</>}
         actions={
           <>
-            <Button variant="soft" asChild><Link to={`/home-office/invoices/${invoice.id}/edit`}>Edit</Link></Button>
+            <Button variant="soft" asChild><Link to={`/home-office/invoices/${invoice.id}/edit`}>Change</Link></Button>
             {invoice.status === "draft" ? (
               <Button variant="ink" disabled={update.isPending} onClick={() => update.mutate({ patch: { status: "sent" }, message: "Invoice marked as sent" })}>Mark as sent</Button>
             ) : !paid && <Button variant="ink" onClick={() => { setPaidOn(todayISO()); setPaying(true); }}>Mark as paid</Button>}
@@ -61,56 +61,57 @@ export default function InvoiceDetail() {
         <div className="grid gap-6">
           <Panel title="Payment">
             <p className="font-display text-2xl font-semibold tracking-tight tabular-nums">{paid ? amount : formatMoney(balance)}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{paid ? `Paid ${formatDate(invoice.paid_at)}` : invoice.status === "draft" ? "Not sent yet" : invoice.deactivated ? "Archived, nothing due" : `Due ${formatDate(invoice.due_date)}`}</p>
+            <p className="mt-1 text-base text-foreground/70">{paid ? `Paid ${formatDate(invoice.paid_at)}` : invoice.status === "draft" ? "Not sent yet" : invoice.deactivated ? "Put away, nothing due" : `Due ${formatDate(invoice.due_date)}`}</p>
             {invoice.deposit_required && !paid && (
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-4 text-sm">
-                <span>Deposit {formatMoney(invoice.deposit_amount)} received</span>
-                <Switch aria-label="Deposit received" checked={invoice.deposit_paid} disabled={update.isPending} onCheckedChange={(v) => update.mutate({ patch: { deposit_paid: v }, message: v ? "Deposit recorded" : "Deposit cleared" })} />
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4 text-base">
+                <span>Deposit of {formatMoney(invoice.deposit_amount)} is paid</span>
+                <Switch aria-label="Deposit is paid" checked={invoice.deposit_paid} disabled={update.isPending} onCheckedChange={(v) => update.mutate({ patch: { deposit_paid: v }, message: v ? "Deposit recorded" : "Deposit cleared" })} />
               </div>
             )}
             <div className="mt-5 grid gap-2">
-              <Button variant="soft" onClick={() => print(printInvoice)}>Print or save PDF</Button>
-              {paid && <Button variant="soft" onClick={() => print(printReceipt)}>Print receipt</Button>}
+              <Button variant="soft" onClick={() => print(printInvoice)}>Print</Button>
+              {paid && <Button variant="soft" onClick={() => print(printReceipt)}>Print a receipt</Button>}
               {paid && <Button variant="quiet" disabled={update.isPending} onClick={() => update.mutate({ patch: { status: "sent" }, message: "Marked as unpaid" })}>Mark as unpaid</Button>}
             </div>
           </Panel>
-          <Panel title="Share" description={shareable ? "Anyone with this link can view this invoice, and only this one." : "Send the invoice and keep it visible to get a link."}>
+          <Panel title="Send to your client" description={shareable ? "Press “Email this invoice” to write your client an email with the link in it." : "First press “Mark as sent”, and let your client see it."}>
             {shareable && (
               <div className="grid gap-2">
+                <Button variant="ink" asChild><a href={mail}>Email this invoice</a></Button>
+                <p className="mt-3 text-base">Or copy this link and send it in a text:</p>
                 <input readOnly aria-label="Invoice link" value={link} onFocus={(e) => e.target.select()} className={inputCls} />
-                <Button variant="soft" onClick={async () => { if (await copyText(link)) toast.success("Link copied"); else toast.error("Select the link above and copy it."); }}>Copy link</Button>
-                <Button variant="soft" asChild><a href={mail}>Write email</a></Button>
+                <Button variant="soft" onClick={async () => { if (await copyText(link)) toast.success("Link copied"); else toast.error("That did not work. Press and hold the link above to copy it."); }}>Copy link</Button>
               </div>
             )}
-            <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-              <span>Visible to the client</span>
-              <Switch aria-label="Visible to the client" checked={!invoice.hidden_from_client} disabled={update.isPending} onCheckedChange={(v) => update.mutate({ patch: { hidden_from_client: !v }, message: v ? "Visible to the client" : "Hidden from the client" })} />
+            <div className="mt-4 flex items-center justify-between gap-3 text-base">
+              <span>My client can see this</span>
+              <Switch aria-label="My client can see this" checked={!invoice.hidden_from_client} disabled={update.isPending} onCheckedChange={(v) => update.mutate({ patch: { hidden_from_client: !v }, message: v ? "Your client can see this" : "Hidden from your client" })} />
             </div>
           </Panel>
           <Panel>
-            <div className="-my-1 grid gap-1">
-              <Button variant="quiet" className="justify-start" asChild><Link to={`/home-office/invoices/new?from=${invoice.id}`}>Duplicate</Link></Button>
+            <div className="grid gap-2">
+              <Button variant="quiet" asChild><Link to={`/home-office/invoices/new?from=${invoice.id}`}>Make a copy of this invoice</Link></Button>
               {!paid && (
-                <Button variant="quiet" className="justify-start" disabled={update.isPending} onClick={() => update.mutate({ patch: { deactivated: !invoice.deactivated }, message: invoice.deactivated ? "Invoice restored" : "Invoice archived" })}>{invoice.deactivated ? "Restore" : "Archive"}</Button>
+                <Button variant="quiet" disabled={update.isPending} onClick={() => update.mutate({ patch: { deactivated: !invoice.deactivated }, message: invoice.deactivated ? "Invoice is back" : "Invoice put away" })}>{invoice.deactivated ? "Bring back this invoice" : "Put this invoice away"}</Button>
               )}
-              <Button variant="danger" className="justify-start" disabled={remove.isPending} onClick={async () => {
-                if (await confirm({ title: `Delete ${invoice.invoice_number}?`, body: paid ? "This can't be undone. Income already recorded in Taxes stays there." : "This can't be undone, and its link will stop working.", confirm: "Delete invoice" })) remove.mutate();
-              }}>Delete</Button>
+              <Button variant="danger" disabled={remove.isPending} onClick={async () => {
+                if (await confirm({ title: `Delete ${invoice.invoice_number}?`, body: paid ? "You can't get it back. The money stays in your Taxes." : "You can't get it back, and the link you sent will stop working.", confirm: "Yes, delete it" })) remove.mutate();
+              }}>Delete this invoice</Button>
             </div>
           </Panel>
         </div>
       </div>
-      <FormDialog open={paying} onOpenChange={setPaying} title="Mark as paid" description={`Record the payment of ${formatMoney(balance)} from ${invoice.clients?.company_name}.`}>
+      <FormDialog open={paying} onOpenChange={setPaying} title="Mark as paid" description={`${invoice.clients?.company_name} paid you ${formatMoney(balance)}.`}>
         <form className="mt-2 grid gap-5" onSubmit={(e) => {
           e.preventDefault();
           const when = paidOn === todayISO() ? new Date() : parseDate(paidOn);
           if (paidOn !== todayISO()) when.setHours(12);
-          update.mutate({ patch: { status: "paid", paid_at: when.toISOString() }, message: "Payment recorded" });
+          update.mutate({ patch: { status: "paid", paid_at: when.toISOString() }, message: "Payment saved" });
         }}>
-          <Field label="Paid on">{(p) => <input {...p} type="date" required max={todayISO()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} className={inputCls} />}</Field>
+          <Field label="What day did they pay?">{(p) => <input {...p} type="date" required max={todayISO()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} className={inputCls} />}</Field>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="quiet" onClick={() => setPaying(false)}>Cancel</Button>
-            <Button type="submit" variant="ink" disabled={update.isPending || !paidOn}>{update.isPending ? "Saving…" : "Record payment"}</Button>
+            <Button type="submit" variant="ink" disabled={update.isPending || !paidOn}>{update.isPending ? "Saving…" : "Save payment"}</Button>
           </div>
         </form>
       </FormDialog>

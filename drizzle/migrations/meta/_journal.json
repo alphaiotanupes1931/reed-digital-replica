@@ -15,6 +15,13 @@
       "when": 1798669352594,
       "tag": "0001_home_office_rebuild",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798681416016,
+      "tag": "0002_split_trackers_and_section_reset",
+      "breakpoints": true
     }
   ]
 }

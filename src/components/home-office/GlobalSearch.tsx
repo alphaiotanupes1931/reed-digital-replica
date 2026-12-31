@@ -9,7 +9,7 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 /** Escapes a term for a PostgREST `ilike` inside `or(...)`. */
 export const likeTerm = (q: string) => `"%${q.replace(/[\\%_]/g, "\\$&").replace(/["\\]/g, "\\$&")}%"`;
 
-const rowCls = "flex flex-col items-start gap-0.5 rounded-md px-3 py-2.5 data-[selected=true]:bg-secondary data-[selected=true]:text-foreground";
+const rowCls = "flex flex-col items-start gap-0.5 rounded-md px-3 py-3 text-lg data-[selected=true]:bg-secondary data-[selected=true]:text-foreground";
 
 export default function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const navigate = useNavigate();
@@ -28,7 +28,7 @@ export default function GlobalSearch({ open, onOpenChange }: { open: boolean; on
     queryFn: async () => {
       const like = likeTerm(term);
       const [clients, notes, tasks] = await Promise.all([
-        must(supabase.from("clients").select("id, company_name, owner_name, email").eq("owner_user_id", userId)
+        must(supabase.from("clients").select("id, company_name, owner_name, email").eq("owner_user_id", userId).is("removed_at", null)
           .or(`company_name.ilike.${like},owner_name.ilike.${like},email.ilike.${like}`).order("company_name").limit(6)),
         must(supabase.from("daily_notes").select("id, title, content, updated_at").eq("owner_user_id", userId)
           .or(`title.ilike.${like},content.ilike.${like}`).order("updated_at", { ascending: false }).limit(6)),
@@ -48,14 +48,14 @@ export default function GlobalSearch({ open, onOpenChange }: { open: boolean; on
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} shouldFilter={false} label="Search your Home Office">
-      <CommandInput value={q} onValueChange={setQ} placeholder="Search invoices, clients, notes and tasks" />
+      <CommandInput className="h-14 text-lg" value={q} onValueChange={setQ} placeholder="What are you looking for?" />
       <CommandList className="max-h-[60svh] p-2">
         {term.length < 2 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">Type at least two characters.</p>
+          <p className="py-10 text-center text-base text-foreground/70">Type a name or a word. We look in invoices, clients, notes and your planner.</p>
         ) : results.isError || invoices.isError ? (
-          <p role="alert" className="py-10 text-center text-sm text-destructive">{friendlyError(results.error ?? invoices.error)}</p>
+          <p role="alert" className="py-10 text-center text-base text-destructive">{friendlyError(results.error ?? invoices.error)}</p>
         ) : results.isPending || invoices.isPending ? (
-          <p role="status" className="py-10 text-center text-sm text-muted-foreground">Searching…</p>
+          <p role="status" className="py-10 text-center text-base text-foreground/70">Searching…</p>
         ) : (
           <CommandEmpty>Nothing matches “{term}”.</CommandEmpty>
         )}
@@ -66,7 +66,7 @@ export default function GlobalSearch({ open, onOpenChange }: { open: boolean; on
                 {matches.map((i) => (
                   <CommandItem key={i.id} value={`invoice-${i.id}`} className={rowCls} onSelect={() => go(`/home-office/invoices/${i.id}`)}>
                     <span className="font-medium">{i.invoice_number} · {i.service}</span>
-                    <span className="text-xs text-muted-foreground">{i.clients?.company_name} · {formatMoney(billedAmount(i))}</span>
+                    <span className="text-base text-foreground/70">{i.clients?.company_name} · {formatMoney(billedAmount(i))}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -76,7 +76,7 @@ export default function GlobalSearch({ open, onOpenChange }: { open: boolean; on
                 {clients.map((c) => (
                   <CommandItem key={c.id} value={`client-${c.id}`} className={rowCls} onSelect={() => go(`/home-office/clients/${c.id}`)}>
                     <span className="font-medium">{c.company_name}</span>
-                    <span className="text-xs text-muted-foreground">{c.email}</span>
+                    <span className="text-base text-foreground/70">{c.email}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -85,8 +85,8 @@ export default function GlobalSearch({ open, onOpenChange }: { open: boolean; on
               <CommandGroup heading="Notes">
                 {notes.map((n) => (
                   <CommandItem key={n.id} value={`note-${n.id}`} className={rowCls} onSelect={() => go(`/home-office/notes?note=${n.id}`)}>
-                    <span className="line-clamp-1 font-medium">{n.title || n.content.split("\n")[0] || "Untitled note"}</span>
-                    <span className="text-xs text-muted-foreground">Edited {formatDate(n.updated_at)}</span>
+                    <span className="line-clamp-1 font-medium">{n.title || n.content.split("\n")[0] || "Note with no title"}</span>
+                    <span className="text-base text-foreground/70">Last changed {formatDate(n.updated_at)}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -96,7 +96,7 @@ export default function GlobalSearch({ open, onOpenChange }: { open: boolean; on
                 {tasks.map((t) => (
                   <CommandItem key={t.id} value={`task-${t.id}`} className={rowCls} onSelect={() => go(`/home-office/planner?day=${t.task_date}`)}>
                     <span className="font-medium">{t.title}</span>
-                    <span className="text-xs text-muted-foreground">{formatDate(t.task_date)}</span>
+                    <span className="text-base text-foreground/70">{formatDate(t.task_date)}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

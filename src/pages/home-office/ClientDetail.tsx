@@ -14,9 +14,9 @@ import { cn } from "@/lib/utils";
 type PhaseStatus = "pending" | "in_progress" | "complete";
 interface Phase { name: string; status: PhaseStatus }
 interface Comment { author: string; message: string; created_at: string }
-const PHASES: Phase[] = ["Discovery", "Design", "Development", "Launch"].map((name) => ({ name, status: "pending" }));
-const PHASE_OPTIONS = [{ value: "pending", label: "Not started" }, { value: "in_progress", label: "In progress" }, { value: "complete", label: "Complete" }];
-const TABS = [{ value: "invoices", label: "Invoices" }, { value: "project", label: "Project" }, { value: "contract", label: "Contract" }, { value: "payments", label: "Card payments" }] as const;
+const PHASES: Phase[] = ["Planning", "Design", "Building", "Launch"].map((name) => ({ name, status: "pending" }));
+const PHASE_OPTIONS = [{ value: "pending", label: "Not started" }, { value: "in_progress", label: "In progress" }, { value: "complete", label: "Done" }];
+const TABS = [{ value: "invoices", label: "Invoices" }, { value: "project", label: "Their project" }, { value: "contract", label: "Contract" }, { value: "payments", label: "Card payments" }] as const;
 
 export default function ClientDetail() {
   const { id } = useParams();
@@ -43,33 +43,33 @@ export default function ClientDetail() {
   const paid = theirs.filter((i) => i.status === "paid");
   const phases = (Array.isArray(client.phases) ? client.phases : []) as unknown as Phase[];
   const changeTab = async (next: typeof tab) => {
-    if (dirty && !(await confirm({ title: "Leave without saving?", body: "Your changes in this section haven't been saved yet.", confirm: "Discard changes" }))) return;
+    if (dirty && !(await confirm({ title: "Leave without saving?", body: "What you typed is not saved yet.", confirm: "Leave without saving" }))) return;
     setDirty(false);
     setTab(next);
   };
 
   return (
     <>
-      <PageHeader back={{ to: "/home-office/clients", label: "Client Portal" }} title={client.company_name}
+      <PageHeader back={{ to: "/home-office/clients", label: "Clients" }} title={client.company_name}
         description={[client.owner_name, client.email, client.phone].filter(Boolean).join(" · ")}
-        actions={<><Button variant="soft" onClick={() => setEditing(true)}>Edit details</Button><Button variant="ink" asChild><Link to={`/home-office/invoices/new?client=${client.id}`}>New invoice</Link></Button></>} />
+        actions={<><Button variant="soft" onClick={() => setEditing(true)}>Change details</Button><Button variant="ink" asChild><Link to={`/home-office/invoices/new?client=${client.id}`}>Make an invoice</Link></Button></>} />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <Stat label="Outstanding" value={formatMoney(sumMoney(theirs.map(invoiceBalance)))} />
-        <Stat label="Paid to date" value={formatMoney(sumMoney(paid.map(billedAmount)))} detail={`${paid.length} of ${theirs.length} invoices`} />
-        <Stat label="Project" value={phases.length ? `${phases.filter((p) => p.status === "complete").length} of ${phases.length}` : "Not set"} detail={phases.length ? "phases complete" : "Add phases under Project"} />
+        <Stat label="They owe you" value={formatMoney(sumMoney(theirs.map(invoiceBalance)))} />
+        <Stat label="They have paid you" value={formatMoney(sumMoney(paid.map(billedAmount)))} />
+        <Stat label="Project steps done" value={phases.length ? `${phases.filter((p) => p.status === "complete").length} of ${phases.length}` : "None yet"} />
       </div>
-      {client.notes && <Panel className="mb-6" title="Private notes"><p className="whitespace-pre-wrap text-sm leading-relaxed">{client.notes}</p></Panel>}
+      {client.notes && <Panel className="mb-6" title="Private notes"><p className="whitespace-pre-wrap text-base leading-relaxed">{client.notes}</p></Panel>}
       <div className="mb-4"><Segmented label="Client section" value={tab} onChange={changeTab} options={[...TABS]} /></div>
 
       {tab === "invoices" && (
         <Panel flush>
-          {theirs.length === 0 ? <EmptyState title="No invoices for this client" body="Create one and it appears here and in their portal." action={<Button variant="ink" asChild><Link to={`/home-office/invoices/new?client=${client.id}`}>New invoice</Link></Button>} /> : (
-            <ul className="divide-y divide-border/70">
+          {theirs.length === 0 ? <EmptyState title="No invoices yet" body="Invoices you make for this client show up here." action={<Button variant="ink" asChild><Link to={`/home-office/invoices/new?client=${client.id}`}>Make an invoice</Link></Button>} /> : (
+            <ul className="divide-y divide-border">
               {theirs.map((i) => (
                 <li key={i.id}>
-                  <Link to={`/home-office/invoices/${i.id}`} className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-secondary focus-visible:outline-offset-[-2px] md:px-6">
-                    <span className="min-w-0"><span className="block truncate text-[15px] font-medium">{i.service}</span><span className="text-[13px] text-muted-foreground">{i.invoice_number} · Due {formatDate(i.due_date)}</span></span>
-                    <span className="flex shrink-0 items-center gap-4"><StatusPill status={invoiceStatus(i)} /><span className="text-[15px] font-medium tabular-nums">{formatMoney(billedAmount(i))}</span></span>
+                  <Link to={`/home-office/invoices/${i.id}`} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-secondary focus-visible:outline-offset-[-2px] md:px-7">
+                    <span className="min-w-0"><span className="block truncate text-lg font-medium">{i.service}</span><span className="text-base text-foreground/70">{i.invoice_number} · Due {formatDate(i.due_date)}</span></span>
+                    <span className="flex shrink-0 items-center gap-4"><StatusPill status={invoiceStatus(i)} /><span className="text-lg font-medium tabular-nums">{formatMoney(billedAmount(i))}</span></span>
                   </Link>
                 </li>
               ))}
@@ -83,7 +83,7 @@ export default function ClientDetail() {
 
       <div className="mt-10 flex justify-end">
         <Button variant="danger" disabled={remove.isPending} onClick={async () => {
-          if (await confirm({ title: `Delete ${client.company_name}?`, body: theirs.length ? `This also deletes their ${theirs.length} ${theirs.length === 1 ? "invoice" : "invoices"}, project and contract. It can't be undone.` : "Their project and contract are deleted too. This can't be undone.", confirm: "Delete client" })) remove.mutate();
+          if (await confirm({ title: `Delete ${client.company_name}?`, body: theirs.length ? `This also deletes their ${theirs.length} ${theirs.length === 1 ? "invoice" : "invoices"}, project and contract. It can't be undone.` : "Their project and contract are deleted too. This can't be undone.", confirm: "Yes, delete this client" })) remove.mutate();
         }}>Delete client</Button>
       </div>
       <ClientDialog open={editing} onOpenChange={setEditing} client={client} />
@@ -129,34 +129,34 @@ function Project({ client, onDirty }: { client: Client; onDirty: (d: boolean) =>
         maintenance_plan: form.maintenance_plan.trim() || null, phases: kept as unknown as Json,
       });
     }}>
-      <Panel title="Phases" action={<Button type="button" variant="quiet" className="h-8 text-[13px]" onClick={() => change(phases.map((p) => ({ ...p, status: "complete" })))}>Mark all complete</Button>}>
+      <Panel title="Steps in this project" action={<Button type="button" variant="quiet" onClick={() => change(phases.map((p) => ({ ...p, status: "complete" })))}>Mark all done</Button>}>
         <ol className="space-y-2.5">
           {phases.map((p, n) => (
-            <li key={n} className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 rounded-lg border p-2.5 transition-colors sm:grid-cols-[minmax(0,1fr)_11rem_auto]", p.status === "complete" ? "border-success/40 bg-success/5" : "border-border")}>
-              <input aria-label={`Phase ${n + 1} name`} value={p.name} maxLength={80} placeholder="Phase name" onChange={(e) => change(phases.map((x, i) => (i === n ? { ...x, name: e.target.value } : x)))} className={cn(inputCls, "col-span-2 sm:col-span-1")} />
-              <Choice aria-label={`Phase ${n + 1} status`} value={p.status} options={PHASE_OPTIONS} onChange={(v) => change(phases.map((x, i) => (i === n ? { ...x, status: v as PhaseStatus } : x)))} />
-              <Button type="button" variant="quiet" className="h-11 text-[13px]" aria-label={`Remove phase ${n + 1}`} onClick={() => change(phases.filter((_, i) => i !== n))}>Remove</Button>
+            <li key={n} className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 rounded-lg border p-2.5 sm:grid-cols-[minmax(0,1fr)_11rem_auto]", p.status === "complete" ? "border-success/40 bg-success/5" : "border-border")}>
+              <input aria-label={`Step ${n + 1} name`} value={p.name} maxLength={80} placeholder="Name this step" onChange={(e) => change(phases.map((x, i) => (i === n ? { ...x, name: e.target.value } : x)))} className={cn(inputCls, "col-span-2 sm:col-span-1")} />
+              <Choice aria-label={`Step ${n + 1} progress`} value={p.status} options={PHASE_OPTIONS} onChange={(v) => change(phases.map((x, i) => (i === n ? { ...x, status: v as PhaseStatus } : x)))} />
+              <Button type="button" variant="quiet" aria-label={`Remove step ${n + 1}`} onClick={() => change(phases.filter((_, i) => i !== n))}>Remove</Button>
             </li>
           ))}
         </ol>
-        <Button type="button" variant="soft" className="mt-4" onClick={() => change([...phases, { name: "", status: "pending" }])}>Add phase</Button>
+        <Button type="button" variant="soft" className="mt-4" onClick={() => change([...phases, { name: "", status: "pending" }])}>Add a step</Button>
       </Panel>
-      <Panel title="Scope and pricing">
+      <Panel title="The work and the price">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Project type" optional>{(p) => <input {...p} {...bind("project_type")} maxLength={120} placeholder="Website" className={inputCls} />}</Field>
-          <Field label="Maintenance plan" optional>{(p) => <input {...p} {...bind("maintenance_plan")} maxLength={100} className={inputCls} />}</Field>
-          <Field label="Build cost" optional hint="One price or a range, like 500-800.">{(p) => <input {...p} {...bind("project_build_cost")} maxLength={60} className={inputCls} />}</Field>
-          <Field label="Monthly maintenance" optional hint={estimate ? `Estimated first bill: ${estimate}` : undefined}>{(p) => <input {...p} {...bind("project_maintenance_cost")} maxLength={60} className={inputCls} />}</Field>
-          <Field label="Scope of work" optional className="sm:col-span-2">{(p) => <textarea {...p} {...bind("scope_of_work")} rows={7} className={areaCls} />}</Field>
+          <Field label="What kind of project?" optional>{(p) => <input {...p} {...bind("project_type")} maxLength={120} placeholder="Website" className={inputCls} />}</Field>
+          <Field label="Monthly care plan" optional>{(p) => <input {...p} {...bind("maintenance_plan")} maxLength={100} className={inputCls} />}</Field>
+          <Field label="Price for the work" optional hint="One price or a range, like 500-800.">{(p) => <input {...p} {...bind("project_build_cost")} maxLength={60} className={inputCls} />}</Field>
+          <Field label="Price each month after" optional hint={estimate ? `First bill would be about ${estimate}` : undefined}>{(p) => <input {...p} {...bind("project_maintenance_cost")} maxLength={60} className={inputCls} />}</Field>
+          <Field label="What you agreed to do" optional className="sm:col-span-2">{(p) => <textarea {...p} {...bind("scope_of_work")} rows={7} className={areaCls} />}</Field>
         </div>
       </Panel>
       {comments.length > 0 && (
         <Panel title="Client comments" flush>
-          <ul className="divide-y divide-border/70">
+          <ul className="divide-y divide-border">
             {comments.map((c, n) => (
-              <li key={n} className="flex items-start justify-between gap-4 px-5 py-4 text-sm md:px-6">
-                <div><p className="whitespace-pre-wrap">{c.message}</p><p className="mt-1 text-[13px] text-muted-foreground">{c.author === "client" ? client.company_name : "You"} · {formatDate(c.created_at)}</p></div>
-                <Button type="button" variant="quiet" className="h-8 text-[13px]" onClick={() => saveComments.mutate({ sow_comments: comments.filter((_, i) => i !== n) as unknown as Json })}>Delete</Button>
+              <li key={n} className="flex items-start justify-between gap-4 px-5 py-4 text-base md:px-7">
+                <div><p className="whitespace-pre-wrap">{c.message}</p><p className="mt-1 text-base text-foreground/70">{c.author === "client" ? client.company_name : "You"} · {formatDate(c.created_at)}</p></div>
+                <Button type="button" variant="quiet" onClick={() => saveComments.mutate({ sow_comments: comments.filter((_, i) => i !== n) as unknown as Json })}>Delete</Button>
               </li>
             ))}
           </ul>
@@ -188,16 +188,16 @@ function Contract({ client, onDirty }: { client: Client; onDirty: (d: boolean) =
     w.document.close();
   };
   return (
-    <Panel title="Contract" description={signed ? `Signed by ${client.contract_signed_name} on ${formatDate(client.contract_signed_at)}.` : client.contract_hidden ? "Only you can see this. Share it when it's ready to sign." : "Shared with the client and waiting for a signature."}
+    <Panel title="Contract" description={signed ? `Signed by ${client.contract_signed_name} on ${formatDate(client.contract_signed_at)}.` : client.contract_hidden ? "Only you can see this. Share it when it is ready to sign." : "Your client can see this. They have not signed yet."}
       action={<div className="flex flex-wrap gap-2">
-        <Button variant="quiet" className="h-9" disabled={!text.trim()} onClick={print}>Print or save PDF</Button>
-        {signed && <Button variant="quiet" className="h-9" onClick={async () => { if (await confirm({ title: "Clear the signature?", body: "The client will need to sign again.", confirm: "Clear signature" })) clear.mutate({ contract_signed_name: null, contract_signed_at: null }); }}>Clear signature</Button>}
+        <Button variant="quiet" disabled={!text.trim()} onClick={print}>Print</Button>
+        {signed && <Button variant="quiet" onClick={async () => { if (await confirm({ title: "Clear the signature?", body: "The client will need to sign again.", confirm: "Clear signature" })) clear.mutate({ contract_signed_name: null, contract_signed_at: null }); }}>Clear signature</Button>}
       </div>}>
       <Field label="Contract text" hint={signed ? "This contract is signed. Clear the signature to change the text." : undefined}>
-        {(p) => <textarea {...p} value={text} rows={16} readOnly={!!signed} onChange={(e) => { onDirty(true); setText(e.target.value); }} placeholder="Paste or write the agreement here." className={areaCls} />}
+        {(p) => <textarea {...p} value={text} rows={16} readOnly={!!signed} onChange={(e) => { onDirty(true); setText(e.target.value); }} placeholder="Type or paste your agreement here." className={areaCls} />}
       </Field>
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <Button variant="soft" disabled={publish.isPending || (client.contract_hidden && !text.trim())} onClick={() => publish.mutate({ contract_hidden: !client.contract_hidden, ...(signed ? {} : { contract_text: text.trim() || null }) })}>{client.contract_hidden ? "Save and share with client" : "Hide from client"}</Button>
+        <Button variant="soft" disabled={publish.isPending || (client.contract_hidden && !text.trim())} onClick={() => publish.mutate({ contract_hidden: !client.contract_hidden, ...(signed ? {} : { contract_text: text.trim() || null }) })}>{client.contract_hidden ? "Save and show my client" : "Hide from my client"}</Button>
         {!signed && <Button variant="ink" disabled={saveText.isPending} onClick={() => saveText.mutate({ contract_text: text.trim() || null })}>{saveText.isPending ? "Saving…" : "Save contract"}</Button>}
       </div>
     </Panel>
@@ -209,18 +209,18 @@ function Payments({ clientId }: { clientId: string }) {
   const { userId } = useAccount();
   const history = useQuery({ queryKey: ["ho", userId, "payments", clientId], staleTime: 60_000, retry: 1, queryFn: () => callFunction<History & Record<string, unknown>>("invoice-admin", { action: "get_payment_history", client_id: clientId }) });
   return (
-    <Panel flush title="Card payments" description="Read from Stripe, including the card fee. Zelle and cash payments are shown on their invoices.">
+    <Panel flush title="Card payments" description="Payments this client made by card. Zelle and cash payments are on their invoices.">
       {history.isError ? <ErrorState error={history.error} retry={() => history.refetch()} /> : history.isPending ? <ListSkeleton rows={3} /> : history.data.payments.length === 0
-        ? <EmptyState title="No card payments" body="Payments this client makes by card will show up here." />
+        ? <EmptyState title="No card payments yet" body="They show up here when this client pays by card." />
         : (
-          <ul className="divide-y divide-border/70">
+          <ul className="divide-y divide-border">
             {history.data.payments.map((p, n) => (
-              <li key={n} className="flex items-center justify-between gap-4 px-5 py-4 md:px-6">
-                <span><span className="block text-[15px] font-medium">{p.service || "Payment"}</span><span className="text-[13px] text-muted-foreground">{formatDate(p.date)}{p.kind === "subscription" ? " · Monthly" : ""}</span></span>
+              <li key={n} className="flex items-center justify-between gap-4 px-5 py-5 md:px-7">
+                <span><span className="block text-lg font-medium">{p.service || "Payment"}</span><span className="text-base text-foreground/70">{formatDate(p.date)}{p.kind === "subscription" ? " · Monthly" : ""}</span></span>
                 <span className="font-medium tabular-nums">{formatMoney(p.amount)}</span>
               </li>
             ))}
-            <li className="flex justify-between px-5 py-4 font-semibold md:px-6"><span>Total</span><span className="tabular-nums">{formatMoney(history.data.total)}</span></li>
+            <li className="flex justify-between px-5 py-4 font-semibold md:px-7"><span>Total</span><span className="tabular-nums">{formatMoney(history.data.total)}</span></li>
           </ul>
         )}
     </Panel>

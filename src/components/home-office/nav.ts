@@ -1,14 +1,14 @@
 export const HOME = "/home-office";
 
 export const OWNER_NAV = [
-  { label: "Workspace", items: [["Dashboard", HOME], ["Planner", `${HOME}/planner`], ["Notes", `${HOME}/notes`]] },
-  { label: "Business", items: [["Invoices", `${HOME}/invoices`], ["Client Portal", `${HOME}/clients`], ["Bill Tracker", `${HOME}/bills`]] },
-  { label: "Finance", items: [["Taxes", `${HOME}/taxes`], ["Accounting", `${HOME}/accounting`]] },
-  { label: "Account", items: [["Settings", `${HOME}/settings`], ["Help", `${HOME}/help`]] },
+  { label: "Every day", items: [["Home", HOME], ["Daily Planner", `${HOME}/planner`], ["Notes", `${HOME}/notes`]] },
+  { label: "Money", items: [["Invoices", `${HOME}/invoices`], ["Clients", `${HOME}/clients`], ["Personal Bill Tracker", `${HOME}/bills`], ["Business Bill Tracker", `${HOME}/business`]] },
+  { label: "Taxes", items: [["Taxes", `${HOME}/taxes`], ["My Accountant and Bank", `${HOME}/accounting`]] },
+  { label: "Settings and help", items: [["Settings", `${HOME}/settings`], ["Get Help", `${HOME}/help`]] },
 ];
 export const ACCOUNTANT_NAV = [
-  { label: "Workspace", items: [["Clients", `${HOME}/accountant`]] },
-  { label: "Account", items: [["Settings", `${HOME}/settings`], ["Help", `${HOME}/help`]] },
+  { label: "Work", items: [["Clients", `${HOME}/accountant`]] },
+  { label: "Settings and help", items: [["Settings", `${HOME}/settings`], ["Get Help", `${HOME}/help`]] },
 ];
 
 /** The menu group a page belongs to, shown above its heading. */

@@ -3,11 +3,14 @@ import { useParams } from"react-router-dom";
 import { motion } from"framer-motion";
 import AuthLayout, { AuthEyebrow, AuthHeader, AuthHeading, authButton, authInput } from "@/components/home-office/AuthLayout";
 
+interface BusinessEntry { id: string; name: string; price: number; recurring: boolean; due_date: string | null }
+
 interface ViewData {
   published: boolean;
   sections: { bills: boolean; invoices: boolean; writeoffs: boolean; notes: boolean; taxes?: boolean };
   owner: { full_name: string | null; business_name: string | null } | null;
   bills?: Array<{ id: string; company_name: string; price: number; notes: string | null }>;
+  business?: { income: BusinessEntry[]; expenses: BusinessEntry[] };
   invoices?: Array<{ id: string; amount: number; status: string; paid_at: string | null; created_at: string; description: string | null }>;
   notes?: Array<{ id: string; title?: string | null; content: string; note_type: string; note_date: string }>;
   writeoffs?: Array<{ id: string; name: string; merchant_name: string | null; amount: number; category: string | null; txn_date: string }>;
@@ -117,7 +120,7 @@ const AccountantView = () => {
                   <h2 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Revenue · {paidInvoices.length} paid invoices</h2>
                   <div className="rounded-lg border border-border p-6">
                     <p className="font-display text-3xl font-medium tracking-tight">${revenueTotal.toFixed(2)}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Total received</p>
+                    <p className="text-xs text-muted-foreground mt-1">Total from paid invoices</p>
                     {paidInvoices.length > 0 && (
                       <ul className="mt-6 divide-y divide-border">
                         {paidInvoices.slice(0, 50).map((inv) => (
@@ -134,7 +137,7 @@ const AccountantView = () => {
 
               {data.sections.bills && (
                 <section>
-                  <h2 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Monthly bills</h2>
+                  <h2 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Personal monthly bills</h2>
                   <div className="rounded-lg border border-border p-6">
                     <p className="font-display text-3xl font-medium tracking-tight">${billsTotal.toFixed(2)}/mo</p>
                     <ul className="mt-6 divide-y divide-border">
@@ -145,6 +148,29 @@ const AccountantView = () => {
                         </li>
                       ))}
                     </ul>
+                  </div>
+                </section>
+              )}
+
+              {data.sections.bills && data.business && (
+                <section>
+                  <h2 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Business money</h2>
+                  <div className="grid gap-6 md:grid-cols-2">
+                    {([["Income", data.business.income], ["Business expenses", data.business.expenses]] as const).map(([title, rows]) => (
+                      <div key={title} className="rounded-lg border border-border p-6">
+                        <h3 className="text-sm font-medium">{title}</h3>
+                        {rows.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nothing here yet.</p> : (
+                          <ul className="mt-3 divide-y divide-border">
+                            {rows.map((r) => (
+                              <li key={r.id} className="flex justify-between gap-4 py-3 text-sm">
+                                <span>{r.name}<span className="text-muted-foreground"> · {r.recurring ? "Every month" : r.due_date ?? "One time"}</span></span>
+                                <span className="font-semibold">{fmt(r.price)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </section>
               )}

@@ -94,9 +94,12 @@ export function invoiceBalance(inv: InvoiceLike) {
 }
 
 // ── Monthly budget ───────────────────────────────────────────────────────
+export type Side = "personal" | "business";
 export type EntryKind = "income" | "bill" | "expense";
 export interface BudgetEntry {
   id: string;
+  table: "monthly_bills" | "extra_income";
+  side: Side;
   kind: EntryKind;
   name: string;
   amount: number;
@@ -109,6 +112,9 @@ export interface BudgetEntry {
   created_at: string;
 }
 export interface EntryPayment { id: string; bill_id: string | null; income_id: string | null; month: string; amount: number }
+
+/** Money out is a bill on the personal side and a business expense on the business side. */
+export const kindOf = (moneyIn: boolean, side: Side): EntryKind => (moneyIn ? "income" : side === "business" ? "expense" : "bill");
 
 const startMonth = (e: BudgetEntry) => (e.due_date ?? toISODate(new Date(e.created_at))).slice(0, 7);
 
@@ -125,7 +131,7 @@ export function dueInMonth(e: BudgetEntry, month: string) {
 }
 
 export const paymentFor = (e: BudgetEntry, payments: EntryPayment[], month: string) =>
-  payments.find((p) => p.month.slice(0, 7) === month && (e.kind === "bill" ? p.bill_id : p.income_id) === e.id);
+  payments.find((p) => p.month.slice(0, 7) === month && (e.table === "monthly_bills" ? p.bill_id : p.income_id) === e.id);
 
 /** A settled month keeps the amount that was paid, even if the entry changes later. */
 export const amountInMonth = (e: BudgetEntry, payments: EntryPayment[], month: string) =>
@@ -143,7 +149,6 @@ export function monthSummary(entries: BudgetEntry[], payments: EntryPayment[], m
     income, bills, expenses,
     spending: round2(bills + expenses),
     balance: round2(income - bills - expenses),
-    toReceive: total((e) => e.kind === "income" && !settled(e)),
     toPay: total((e) => e.kind !== "income" && !settled(e)),
   };
 }

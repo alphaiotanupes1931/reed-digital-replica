@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { BudgetEntry, EntryPayment, friendlyError } from "@/lib/home-office";
+import { BudgetEntry, EntryPayment, friendlyError, kindOf, Side } from "@/lib/home-office";
 
 export type Client = Tables<"clients">;
-export type Invoice = Tables<"invoices"> & { clients: Pick<Client, "company_name" | "owner_name" | "email" | "address"> | null };
+export type Invoice = Tables<"invoices"> & { clients: Pick<Client, "company_name" | "owner_name" | "email" | "address" | "removed_at"> | null };
 export type Bill = Tables<"monthly_bills">;
 export type Note = Tables<"daily_notes">;
 export type Task = Tables<"planner_tasks">;
@@ -54,7 +54,7 @@ export function useInvoices() {
     queryKey: ["ho", userId, "invoices"],
     queryFn: () =>
       fetchAll<Invoice>((from, to) =>
-        supabase.from("invoices").select("*, clients(company_name, owner_name, email, address)", { count: "exact" })
+        supabase.from("invoices").select("*, clients(company_name, owner_name, email, address, removed_at)", { count: "exact" })
           .eq("owner_user_id", userId).order("created_at", { ascending: false }).order("id").range(from, to) as unknown as Page<Invoice>),
   });
 }
@@ -66,10 +66,11 @@ export function useClients() {
     queryFn: () =>
       fetchAll<Client>((from, to) =>
         supabase.from("clients").select("*", { count: "exact" })
-          .eq("owner_user_id", userId).order("company_name").order("id").range(from, to)),
+          .eq("owner_user_id", userId).is("removed_at", null).order("company_name").order("id").range(from, to)),
   });
 }
 
+const sideOf = (row: { side: string | null }): Side => (row.side === "business" ? "business" : "personal");
 export interface Budget { entries: BudgetEntry[]; bills: Map<string, Bill>; payments: EntryPayment[]; incomeKind: Map<string, string> }
 export function useBudget() {
   const { userId } = useAccount();
@@ -83,11 +84,11 @@ export function useBudget() {
       ]);
       const entries: BudgetEntry[] = [
         ...income.map((i) => ({
-          id: i.id, kind: i.category === "business_expense" ? ("expense" as const) : ("income" as const), name: i.source, amount: Number(i.price),
+          id: i.id, table: "extra_income" as const, side: sideOf(i), kind: kindOf(i.category !== "business_expense", sideOf(i)), name: i.source, amount: Number(i.price),
           category: i.item_category, notes: i.notes, due_date: i.due_date, recurring: i.recurring, ends_on: i.ends_on, hidden: i.hidden, created_at: i.created_at,
         })),
         ...bills.map((b) => ({
-          id: b.id, kind: "bill" as const, name: b.company_name, amount: Number(b.price), category: b.category, notes: b.notes,
+          id: b.id, table: "monthly_bills" as const, side: sideOf(b), kind: kindOf(false, sideOf(b)), name: b.company_name, amount: Number(b.price), category: b.category, notes: b.notes,
           due_date: b.due_date, recurring: b.recurring, ends_on: b.ends_on, hidden: b.hidden, created_at: b.created_at,
         })),
       ];

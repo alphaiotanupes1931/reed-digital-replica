@@ -15,9 +15,9 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         ink: "rounded-full bg-foreground text-background hover:bg-foreground/85",
-        soft: "rounded-full border border-foreground/30 bg-background text-foreground hover:border-foreground",
-        quiet: "text-muted-foreground hover:bg-secondary hover:text-foreground",
-        danger: "text-destructive hover:bg-destructive/10",
+        soft: "rounded-full border border-foreground/40 bg-background text-foreground hover:border-foreground",
+        quiet: "text-foreground underline underline-offset-4 hover:bg-secondary",
+        danger: "text-destructive underline underline-offset-4 hover:bg-destructive/10",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -27,6 +27,8 @@ const buttonVariants = cva(
         icon: "h-10 w-10",
       },
     },
+    // The Home Office buttons are large so they are easy to read and press.
+    compoundVariants: [{ variant: ["ink", "soft", "quiet", "danger"], size: "default", class: "h-12 px-5 text-base" }],
     defaultVariants: {
       variant: "default",
       size: "default",

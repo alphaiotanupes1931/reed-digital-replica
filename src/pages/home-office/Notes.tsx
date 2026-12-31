@@ -33,10 +33,13 @@ export default function Notes() {
     return () => { live = false; };
   }, [userId, qc]);
   const startNote = () => setParams({ note: crypto.randomUUID(), new: "1" });
+  // The Home page's "Write a note" button opens an empty note right away.
+  const start = params.has("start");
+  useEffect(() => { if (start) setParams({ note: crypto.randomUUID(), new: "1" }, { replace: true }); }, [start, setParams]);
   return (
     <>
-      <PageHeader title="Notes" description="Everything saves as you type."
-        actions={<><Segmented label="View" value={view} onChange={(v) => setParams(v === "summary" ? { view: "summary" } : {})} options={[{ value: "notes", label: "Notes" }, { value: "summary", label: "Summaries" }]} /><Button variant="ink" onClick={startNote}>New note</Button></>} />
+      <PageHeader title="Notes" description="Just start typing. Your notes save by themselves."
+        actions={<><Segmented label="View" value={view} onChange={(v) => setParams(v === "summary" ? { view: "summary" } : {})} options={[{ value: "notes", label: "My notes" }, { value: "summary", label: "By date" }]} /><Button variant="ink" onClick={startNote}>Write a note</Button></>} />
       {!ready ? <Panel flush><ListSkeleton /></Panel> : view === "summary" ? <Summaries /> : <Workspace onNew={startNote} />}
     </>
   );
@@ -65,25 +68,24 @@ function Workspace({ onNew }: { onNew: () => void }) {
   const notes = list.data?.pages.flatMap((p) => p.rows) ?? [];
   const nothing = !term && notes.length === 0 && !selected;
 
-  if (list.isSuccess && nothing) return <Panel><EmptyState title="A clear page" body="Write down a call, an idea or what you got done today." action={<Button variant="ink" onClick={onNew}>New note</Button>} /></Panel>;
+  if (list.isSuccess && nothing) return <Panel><EmptyState title="No notes yet" body="Write down anything you want to remember." action={<Button variant="ink" onClick={onNew}>Write a note</Button>} /></Panel>;
   return (
     <div className="grid items-start gap-6 md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]">
       <div className={cn("min-w-0", selected && "hidden md:block")}>
         <input type="search" aria-label="Search notes" placeholder="Search notes" value={q} onChange={(e) => setQ(e.target.value)} className={cn(inputCls, "mb-3")} />
         <Panel flush>
           {list.isError ? <ErrorState error={list.error} retry={() => list.refetch()} /> : list.isPending ? <ListSkeleton /> : notes.length === 0
-            ? <p className="px-5 py-10 text-center text-sm text-muted-foreground">{term ? `No notes mention “${term}”.` : "Your saved notes appear here."}</p>
+            ? <p className="px-5 py-10 text-center text-base text-foreground/70">{term ? `No notes mention “${term}”.` : "Your saved notes appear here."}</p>
             : (
-              <ul className="max-h-[70svh] divide-y divide-border/70 overflow-y-auto">
+              <ul className="max-h-[70svh] divide-y divide-border overflow-y-auto">
                 {notes.map((n) => {
-                  const [first, ...rest] = n.content.trim().split("\n");
+                  const first = n.content.trim().split("\n")[0];
                   return (
                     <li key={n.id}>
                       <button type="button" aria-current={selected === n.id || undefined} onClick={() => setParams({ note: n.id })}
-                        className={cn("block w-full px-5 py-3.5 text-left transition-colors focus-visible:outline-offset-[-2px]", selected === n.id ? "bg-primary/5" : "hover:bg-secondary")}>
-                        <span className="block truncate text-sm font-medium">{n.title || first || "Untitled note"}</span>
-                        <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{(n.title ? first : rest.join(" ").trim()) || "No other text"}</span>
-                        <span className="mt-1 block text-xs text-muted-foreground">{n.pinned && <span className="font-medium text-brand-ink">Pinned · </span>}{formatDate(n.updated_at)}</span>
+                        className={cn("block w-full px-5 py-5 text-left focus-visible:outline-offset-[-2px]", selected === n.id ? "bg-primary/5" : "hover:bg-secondary")}>
+                        <span className="block truncate text-base font-medium">{n.title || first || "Note with no title"}</span>
+                                                <span className="mt-1 block text-base text-foreground/70">{n.pinned && <span className="font-medium text-brand-ink">Kept at top · </span>}{formatDate(n.updated_at)}</span>
                       </button>
                     </li>
                   );
@@ -95,7 +97,7 @@ function Workspace({ onNew }: { onNew: () => void }) {
       </div>
       <div className={cn("min-w-0", !selected && "hidden md:block")}>
         {selected ? <OpenNote key={selected} id={selected} isNew={params.has("new")} onClose={() => setParams({}, { replace: true })} /> : (
-          <Panel><EmptyState title="Choose a note" body="Pick one from the list, or start something new." action={<Button variant="soft" onClick={onNew}>New note</Button>} /></Panel>
+          <Panel><EmptyState title="Pick a note to read" body="Press a note in the list, or write a new one." action={<Button variant="soft" onClick={onNew}>Write a note</Button>} /></Panel>
         )}
       </div>
     </div>
@@ -116,7 +118,7 @@ function OpenNote({ id, isNew, onClose }: { id: string; isNew: boolean; onClose:
   return <NoteEditor id={id} note={note.data} onClose={onClose} />;
 }
 
-const STATE: Record<SaveState, string> = { idle: "", saving: "Saving…", saved: "Saved", error: "Not saved yet. Your text is safe here and we'll keep trying." };
+const STATE: Record<SaveState, string> = { idle: "", saving: "Saving…", saved: "Saved", error: "Not saved yet. Your words are safe here and we will keep trying." };
 
 function NoteEditor({ id, note, onClose }: { id: string; note: Note | null; onClose: () => void }) {
   const { userId } = useAccount();
@@ -167,19 +169,19 @@ function NoteEditor({ id, note, onClose }: { id: string; note: Note | null; onCl
 
   return (
     <Panel flush className="flex min-h-[60svh] flex-col [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/70 px-3 py-2.5 md:px-4">
-        <Button variant="quiet" className="h-9 md:hidden" onClick={onClose}>‹ Notes</Button>
-        <input type="date" aria-label="Note date" value={draft.note_date} onChange={(e) => e.target.value && change({ note_date: e.target.value })} className="h-9 rounded-md bg-transparent px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-secondary" />
-        <span role="status" className={cn("order-last w-full px-2.5 text-[13px] sm:order-none sm:w-auto", state === "error" ? "text-destructive" : "text-muted-foreground")}>{STATE[state] || (note ? `Edited ${formatDate(note.updated_at)}` : "")}</span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-3 py-2.5 md:px-4">
+        <Button variant="quiet" className="md:hidden" onClick={onClose}>‹ All notes</Button>
+        <input type="date" aria-label="Note date" value={draft.note_date} onChange={(e) => e.target.value && change({ note_date: e.target.value })} className="h-12 rounded-md border border-foreground/30 bg-transparent px-2.5 text-base text-foreground/70 hover:bg-secondary" />
+        <span role="status" className={cn("order-last w-full px-2.5 text-base sm:order-none sm:w-auto", state === "error" ? "text-destructive" : "text-foreground/70")}>{STATE[state] || (note ? `Last changed ${formatDate(note.updated_at)}` : "")}</span>
         <span className="ml-auto flex">
-          <Button variant="quiet" className={cn("h-9", pinned && "text-brand-ink")} aria-pressed={pinned} disabled={!exists || pin.isPending} onClick={() => pin.mutate(!pinned)}>{pinned ? "Unpin" : "Pin"}</Button>
-          <Button variant="danger" className="h-9" disabled={remove.isPending} onClick={async () => { if (!exists && !draft.content.trim() && !draft.title.trim()) return onClose(); if (await confirm({ title: "Delete this note?", body: "This can't be undone.", confirm: "Delete note" })) remove.mutate(); }}>Delete</Button>
+          <Button variant="quiet" className={cn(pinned && "text-brand-ink")} aria-pressed={pinned} disabled={!exists || pin.isPending} onClick={() => pin.mutate(!pinned)}>{pinned ? "Stop keeping at top" : "Keep at top"}</Button>
+          <Button variant="danger" disabled={remove.isPending} onClick={async () => { if (!exists && !draft.content.trim() && !draft.title.trim()) return onClose(); if (await confirm({ title: "Delete this note?", body: "You can't get it back.", confirm: "Yes, delete it" })) remove.mutate(); }}>Delete</Button>
         </span>
       </div>
       <input aria-label="Title" placeholder="Title" value={draft.title} maxLength={200} autoFocus={!note} onChange={(e) => change({ title: e.target.value })}
         className="w-full bg-transparent px-5 pt-6 font-display text-2xl font-semibold tracking-tight placeholder:text-muted-foreground/50 focus:outline-none md:px-8" />
-      <textarea aria-label="Note" placeholder="Start writing" value={draft.content} onChange={(e) => change({ content: e.target.value })}
-        className="min-h-[45svh] w-full flex-1 resize-none bg-transparent px-5 pb-8 pt-3 text-[15px] leading-7 placeholder:text-muted-foreground/60 focus:outline-none md:px-8" />
+      <textarea aria-label="Note" placeholder="Type your note here" value={draft.content} onChange={(e) => change({ content: e.target.value })}
+        className="min-h-[45svh] w-full flex-1 resize-none bg-transparent px-5 pb-8 pt-3 text-lg leading-7 placeholder:text-muted-foreground/60 focus:outline-none md:px-8" />
     </Panel>
   );
 }
@@ -210,7 +212,7 @@ function Summaries() {
   const dayLabel = (d: string) => formatDate(d, { weekday: "long", month: "long", day: "numeric" });
   const copy = async () => {
     const body = [...days].map(([d, list]) => `${dayLabel(d)}\n${list.map((n) => `- ${[n.title, n.content].filter(Boolean).join(": ")}`).join("\n")}`).join("\n\n");
-    if (await copyText(`Notes, ${label}\n\n${body}`)) toast.success("Summary copied");
+    if (await copyText(`Notes, ${label}\n\n${body}`)) toast.success("Notes copied");
     else toast.error("Your browser blocked copying. Select the text and copy it instead.");
   };
   return (
@@ -218,15 +220,15 @@ function Summaries() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented label="Period" value={period} onChange={(p) => { setPeriod(p); setAnchor(todayISO()); }} options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "year", label: "Year" }]} />
         <Stepper unit={period} label={label} onPrev={() => move(-1)} onNext={() => move(1)} nextDisabled={to >= todayISO()} />
-        <Button variant="soft" disabled={!days.size} onClick={copy}>Copy summary</Button>
+        <Button variant="soft" disabled={!days.size} onClick={copy}>Copy these notes</Button>
       </div>
       <Panel flush>
-        {notes.isError ? <ErrorState error={notes.error} retry={() => notes.refetch()} /> : notes.isPending ? <ListSkeleton /> : !days.size ? <EmptyState title="No notes in this period" body="Notes are grouped here by their date." /> : (
-          <div className="divide-y divide-border/70">
+        {notes.isError ? <ErrorState error={notes.error} retry={() => notes.refetch()} /> : notes.isPending ? <ListSkeleton /> : !days.size ? <EmptyState title="No notes for these dates" body="Press Back to look at earlier dates." /> : (
+          <div className="divide-y divide-border">
             {[...days].map(([d, list]) => (
-              <section key={d} className="px-5 py-5 md:px-6">
-                <h2 className="mb-3 text-[15px] font-semibold">{dayLabel(d)}</h2>
-                <div className="space-y-4">{list.map((n) => <div key={n.id} className="border-l-2 border-brand/40 pl-4 text-sm leading-relaxed">{n.title && <p className="font-medium">{n.title}</p>}<p className="whitespace-pre-wrap break-words">{n.content}</p></div>)}</div>
+              <section key={d} className="px-5 py-5 md:px-7">
+                <h2 className="mb-3 text-lg font-semibold">{dayLabel(d)}</h2>
+                <div className="space-y-4">{list.map((n) => <div key={n.id} className="border-l-2 border-brand/40 pl-4 text-base leading-relaxed">{n.title && <p className="font-medium">{n.title}</p>}<p className="whitespace-pre-wrap break-words">{n.content}</p></div>)}</div>
               </section>
             ))}
           </div>

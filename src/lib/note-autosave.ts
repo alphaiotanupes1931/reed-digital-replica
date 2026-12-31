@@ -88,6 +88,11 @@ export class NoteSaver {
   }
 }
 
+/** After a notes reset: drops text kept in this browser, so deleted notes don't come back. */
+export function forgetDrafts(userId: string, store: Store = localStorage) {
+  Array.from({ length: store.length }, (_, i) => store.key(i)!).filter((k) => k?.startsWith(prefix(userId))).forEach((k) => store.removeItem(k));
+}
+
 /**
  * Saves text left behind by a closed tab or a lost connection. When the note has
  * changed elsewhere since, the local text becomes its own note instead of replacing it.

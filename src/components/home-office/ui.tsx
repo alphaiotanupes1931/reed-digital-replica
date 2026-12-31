@@ -12,24 +12,26 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const inputCls =
-  "h-11 w-full min-w-0 rounded-md border border-input bg-background px-3.5 text-base text-foreground placeholder:text-muted-foreground transition-colors focus:outline-none focus-visible:border-foreground focus-visible:ring-1 focus-visible:ring-ring aria-[invalid=true]:border-destructive disabled:opacity-60 md:text-sm";
+  "h-12 w-full min-w-0 rounded-md border border-foreground/30 bg-background px-3.5 text-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:border-foreground focus-visible:ring-1 focus-visible:ring-ring aria-[invalid=true]:border-destructive disabled:opacity-60";
 export const areaCls = cn(inputCls, "h-auto min-h-24 resize-y py-3 leading-relaxed");
+/** A large tick box that turns green when it is on. */
+export const tickCls = "h-7 w-7 rounded-md border-2 border-foreground/50 data-[state=checked]:border-success data-[state=checked]:bg-success data-[state=checked]:text-background [&_svg]:h-5 [&_svg]:w-5";
 
 export function PageHeader({ title, description, back, actions }: { title: ReactNode; description?: ReactNode; back?: { to: string; label: string }; actions?: ReactNode }) {
   const { pathname } = useLocation();
-  const eyebrow = "mb-4 text-xs uppercase tracking-[0.3em] text-muted-foreground";
+  const eyebrow = "mb-3 text-sm uppercase tracking-[0.2em] text-foreground/70";
   return (
     <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {back ? (
-          <Link to={back.to} className={cn(eyebrow, "flex w-fit transition-colors hover:text-foreground")}>
-            <span aria-hidden className="mr-2">‹</span>{back.label}
+          <Link to={back.to} className="mb-4 flex min-h-11 w-fit items-center text-lg font-medium underline underline-offset-4">
+            <span aria-hidden className="mr-2">‹</span>Back to {back.label}
           </Link>
         ) : <p className={eyebrow}>{sectionOf(pathname)}</p>}
         <h1 className="break-words text-3xl font-medium leading-tight tracking-tight md:text-4xl">{title}</h1>
-        {description && <p className="mt-3 max-w-2xl text-base text-muted-foreground">{description}</p>}
+        {description && <p className="mt-3 max-w-2xl text-lg text-foreground/70">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
     </header>
   );
 }
@@ -38,15 +40,15 @@ export function Panel({ title, description, action, children, className, flush }
   return (
     <section className={cn("min-w-0 overflow-hidden rounded-lg border border-border bg-card", className)}>
       {(title || action) && (
-        <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5 md:px-6", flush && "border-b border-border/70 pb-4")}>
+        <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-6 md:px-7", flush && "border-b border-border pb-5")}>
           <div className="min-w-0">
-            {title && <h2 className="text-lg font-medium tracking-tight">{title}</h2>}
-            {description && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{description}</p>}
+            {title && <h2 className="text-xl font-medium tracking-tight">{title}</h2>}
+            {description && <p className="mt-1.5 text-base leading-relaxed text-foreground/70">{description}</p>}
           </div>
           {action}
         </div>
       )}
-      <div className={flush ? "" : "p-5 md:p-6"}>{children}</div>
+      <div className={flush ? "" : "p-5 md:p-7"}>{children}</div>
     </section>
   );
 }
@@ -54,21 +56,20 @@ export function Panel({ title, description, action, children, className, flush }
 export function Stat({ label, value, detail, tone, to }: { label: string; value: ReactNode; detail?: ReactNode; tone?: "good" | "bad"; to?: string }) {
   const body = (
     <>
-      <p className="text-[13px] text-muted-foreground">{label}</p>
-      <p className={cn("mt-2 whitespace-nowrap font-display text-[clamp(16px,15.5cqi,28px)] font-medium leading-none tracking-tight tabular-nums", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</p>
-      {detail && <p className="mt-2.5 text-[13px] leading-snug text-muted-foreground">{detail}</p>}
+      <p className="text-base text-foreground/70">{label}</p>
+      <p className={cn("mt-2 whitespace-nowrap font-display text-[clamp(18px,15.5cqi,32px)] font-medium leading-none tracking-tight tabular-nums", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</p>
+      {detail && <p className="mt-3 text-base leading-snug text-foreground/70">{detail}</p>}
     </>
   );
-  const cls = "block min-w-0 rounded-lg border border-border bg-card p-5 [container-type:inline-size]";
-  return to ? <Link to={to} className={cn(cls, "transition-colors hover:border-primary")}>{body}</Link> : <div className={cls}>{body}</div>;
+  const cls = "block min-w-0 rounded-lg border border-border bg-card p-6 [container-type:inline-size]";
+  return to ? <Link to={to} className={cn(cls, "hover:border-foreground")}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-14 text-center">
-      <span aria-hidden className="mb-5 h-px w-10 bg-brand" />
-      <p className="font-display text-lg font-medium tracking-tight">{title}</p>
-      <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">{body}</p>
+    <div className="flex flex-col items-center px-6 py-10 text-center">
+      <p className="font-display text-xl font-medium tracking-tight">{title}</p>
+      <p className="mt-2 max-w-md text-base leading-relaxed text-foreground/70">{body}</p>
       {action && <div className="mt-6">{action}</div>}
     </div>
   );
@@ -77,8 +78,8 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
 export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center px-6 py-14 text-center">
-      <p className="font-display text-lg font-medium tracking-tight">We couldn't load this</p>
-      <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{friendlyError(error)}</p>
+      <p className="font-display text-xl font-medium tracking-tight">This didn't open</p>
+      <p className="mt-2 max-w-md text-base text-foreground/70">{friendlyError(error)}</p>
       {retry && <Button variant="soft" className="mt-6" onClick={retry}>Try again</Button>}
     </div>
   );
@@ -98,14 +99,14 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 const PILL: Record<InvoiceStatus, [string, string]> = {
-  draft: ["Draft", "border-border text-muted-foreground"],
+  draft: ["Not sent", "border-foreground/30 text-foreground/70"],
   sent: ["Sent", "border-primary/40 text-brand-ink"],
-  overdue: ["Overdue", "border-destructive/40 text-destructive"],
+  overdue: ["Late", "border-destructive/40 text-destructive"],
   paid: ["Paid", "border-success/40 text-success"],
-  archived: ["Archived", "border-border text-muted-foreground"],
+  archived: ["Put away", "border-foreground/30 text-foreground/70"],
 };
 export const StatusPill = ({ status }: { status: InvoiceStatus }) => (
-  <span className={cn("inline-flex items-center border px-2 py-0.5 font-sans text-[10px] font-medium uppercase leading-4 tracking-widest", PILL[status][1])}>{PILL[status][0]}</span>
+  <span className={cn("inline-flex items-center whitespace-nowrap rounded-md border px-2.5 py-1 font-sans text-base font-medium leading-5 tracking-normal", PILL[status][1])}>{PILL[status][0]}</span>
 );
 
 /** Label, control and inline message. The control receives the id and error wiring. */
@@ -117,11 +118,11 @@ export function Field({ label, error, hint, optional, className, children }: {
   const note = error || hint;
   return (
     <div className={cn("min-w-0", className)}>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium">
-        {label}{optional && <span className="font-normal text-muted-foreground"> · optional</span>}
+      <label htmlFor={id} className="mb-2 block text-base font-medium">
+        {label}{optional && <span className="font-normal text-foreground/70"> (optional)</span>}
       </label>
       {children({ id, "aria-invalid": !!error, "aria-describedby": note ? `${id}-note` : undefined })}
-      {note && <p id={`${id}-note`} className={cn("mt-1.5 text-[13px] leading-snug", error ? "text-destructive" : "text-muted-foreground")}>{note}</p>}
+      {note && <p id={`${id}-note`} className={cn("mt-2 text-base leading-snug", error ? "text-destructive" : "text-foreground/70")}>{note}</p>}
     </div>
   );
 }
@@ -129,13 +130,15 @@ export function Field({ label, error, hint, optional, className, children }: {
 export function Choice({ value, onChange, options, placeholder, id, className, ...aria }: {
   value: string; onChange: (v: string) => void; options: (string | { value: string; label: string })[]; placeholder?: string; id?: string; className?: string; "aria-label"?: string; "aria-invalid"?: boolean; "aria-describedby"?: string;
 }) {
+  // When the list and the value change together, the hidden form control reports "" for a moment.
+  // An empty choice is never real, and an empty item stops the whole page from drawing.
   return (
-    <Select value={value || undefined} onValueChange={onChange}>
+    <Select value={value || undefined} onValueChange={(v) => { if (v) onChange(v); }}>
       <SelectTrigger id={id} className={cn(inputCls, "focus:ring-0 focus:ring-offset-0", className)} {...aria}><SelectValue placeholder={placeholder} /></SelectTrigger>
       <SelectContent>
         {options.map((o) => {
           const opt = typeof o === "string" ? { value: o, label: o } : o;
-          return <SelectItem key={opt.value} value={opt.value} className="py-2 focus:bg-secondary focus:text-foreground">{opt.label}</SelectItem>;
+          return <SelectItem key={opt.value} value={opt.value} className="py-3 text-lg focus:bg-secondary focus:text-foreground">{opt.label}</SelectItem>;
         })}
       </SelectContent>
     </Select>
@@ -144,26 +147,36 @@ export function Choice({ value, onChange, options, placeholder, id, className, .
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: NoInfer<T>) => void; options: { value: NoInfer<T>; label: string }[]; label: string }) {
   return (
-    <div className="max-w-full overflow-x-auto scrollbar-hide">
-      <div role="group" aria-label={label} className="inline-flex gap-1">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
         {options.map((o) => (
           <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
-            className={cn("h-9 whitespace-nowrap rounded-full border px-4 text-sm transition-colors focus-visible:outline-offset-[-2px]", value === o.value ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+            className={cn("h-12 whitespace-nowrap rounded-md border px-5 text-base", value === o.value ? "border-foreground bg-foreground text-background" : "border-foreground/30 bg-background hover:border-foreground")}>
             {o.label}
           </button>
         ))}
-      </div>
+    </div>
+  );
+}
+
+/** Keeps rarely used boxes out of the way until they're asked for, and opens when one needs fixing. */
+export function More({ label = "More choices", force, start, className, children }: { label?: string; force?: boolean; start?: boolean; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(!!start);
+  const shown = open || !!force;
+  return (
+    <div className={className}>
+      <button type="button" aria-expanded={shown} onClick={() => setOpen(!shown)} className="min-h-12 text-base font-medium underline underline-offset-4">{shown ? "Show fewer choices" : label}</button>
+      {shown && <div className="mt-4">{children}</div>}
     </div>
   );
 }
 
 export function Stepper({ label, onPrev, onNext, nextDisabled, unit }: { label: ReactNode; onPrev: () => void; onNext: () => void; nextDisabled?: boolean; unit: string }) {
-  const cls = "h-9 w-9 p-0 text-lg leading-none";
+  const cls = "w-12 px-0 sm:w-auto sm:px-5";
   return (
-    <div className="flex items-center gap-1">
-      <Button type="button" variant="quiet" className={cls} aria-label={`Previous ${unit}`} onClick={onPrev}>‹</Button>
-      <span className="min-w-[9.5rem] text-center text-sm font-medium tabular-nums">{label}</span>
-      <Button type="button" variant="quiet" className={cls} aria-label={`Next ${unit}`} disabled={nextDisabled} onClick={onNext}>›</Button>
+    <div className="flex items-center gap-2">
+      <Button type="button" variant="soft" className={cls} aria-label={`Previous ${unit}`} onClick={onPrev}><span aria-hidden>‹</span><span className="hidden sm:inline">Back</span></Button>
+      <span className="min-w-[9.5rem] text-center text-lg font-medium tabular-nums">{label}</span>
+      <Button type="button" variant="soft" className={cls} aria-label={`Next ${unit}`} disabled={nextDisabled} onClick={onNext}><span className="hidden sm:inline">Next</span><span aria-hidden>›</span></Button>
     </div>
   );
 }
@@ -171,10 +184,10 @@ export function Stepper({ label, onPrev, onNext, nextDisabled, unit }: { label: 
 export function FormDialog({ open, onOpenChange, title, description, children, wide }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; children: ReactNode; wide?: boolean }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-h-[92svh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg bg-card p-6 shadow-lg md:p-8", wide ? "max-w-2xl" : "max-w-lg")}>
+      <DialogContent className={cn("max-h-[92svh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg bg-card p-6 shadow-lg md:p-8", wide ? "max-w-2xl" : "max-w-xl")}>
         <DialogHeader className="text-left">
-          <DialogTitle className="text-xl font-medium tracking-tight">{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogTitle className="text-2xl font-medium tracking-tight">{title}</DialogTitle>
+          <DialogDescription className="text-base text-foreground/70">{description}</DialogDescription>
         </DialogHeader>
         {children}
       </DialogContent>
@@ -202,12 +215,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       <AlertDialog open={open} onOpenChange={(o) => { if (!o) answer(false); }}>
         <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-lg bg-card p-7 shadow-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-medium tracking-tight">{ask?.title}</AlertDialogTitle>
-            <AlertDialogDescription className="leading-relaxed">{ask?.body}</AlertDialogDescription>
+            <AlertDialogTitle className="text-xl font-medium tracking-tight">{ask?.title}</AlertDialogTitle>
+            <AlertDialogDescription className="text-base leading-relaxed text-foreground/80">{ask?.body}</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full border-foreground/30 hover:border-foreground hover:bg-background hover:text-foreground">Cancel</AlertDialogCancel>
-            <AlertDialogAction className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => answer(true)}>{ask?.confirm}</AlertDialogAction>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="h-12 rounded-full px-5 text-base border-foreground/30 hover:border-foreground hover:bg-background hover:text-foreground">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="h-12 rounded-full px-5 text-base bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => answer(true)}>{ask?.confirm}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -227,7 +240,7 @@ export function useUnsavedGuard(dirty: boolean) {
       if (bypass || !link || link.target === "_blank" || link.origin !== location.origin || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       e.stopPropagation();
-      if (await confirm({ title: "Leave without saving?", body: "Your changes on this page haven't been saved yet.", confirm: "Leave page" })) {
+      if (await confirm({ title: "Leave without saving?", body: "What you typed on this page is not saved yet.", confirm: "Leave page" })) {
         bypass = true;
         link.click();
       }

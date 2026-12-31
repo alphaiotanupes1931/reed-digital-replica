@@ -112,7 +112,8 @@ const App = () => (
               <Route path="invoices/:id/edit" element={<InvoiceEditor />} />
               <Route path="clients" element={<Clients />} />
               <Route path="clients/:id" element={<ClientDetail />} />
-              <Route path="bills" element={<Bills />} />
+              <Route path="bills" element={<Bills key="personal" side="personal" />} />
+              <Route path="business" element={<Bills key="business" side="business" />} />
               <Route path="notes" element={<Notes />} />
               <Route path="planner" element={<Planner />} />
               <Route path="taxes" element={<Taxes />} />

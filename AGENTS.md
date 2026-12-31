@@ -8,4 +8,6 @@
 - Keep Home Office money, date and month rules in `src/lib/home-office.ts` and let the database trigger set invoice totals and numbers; two copies of the arithmetic drift apart.
 - Render Home Office pages inside `HomeOfficeLayout` (sign-in, setup, recovery and passcode screens inside `AuthLayout`) on the site's own `:root` tokens with no forked theme, so they read as the same website; hover and selected rows use `secondary`, because `accent` is solid gold.
 - Show the brand through `BrandLockup` everywhere, so the header and Home Office logo cannot drift apart.
+- Every tracker entry carries `side` (`personal` or `business`) and `kindOf` derives its type; never total both sides together except for the monthly goal, so home and business money stay separate.
+- Section resets go through the `reset_section` database function, which runs as the caller; one transaction under the user's own access rules can't half-delete or reach another account.
 - Use local calendar dates (`todayISO`), never `toISOString()`, for a day; UTC shifts evening entries to the next day.

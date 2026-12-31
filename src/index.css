@@ -279,11 +279,17 @@ button:focus-visible {
 body.home-office-shell [data-scroll-progress],
 body:has([data-auth-header]) [data-scroll-progress] { display: none; }
 
-/* Softer dialog backdrop inside the Home Office. */
-body.home-office-shell > .fixed.inset-0[data-state] {
-  background: hsl(var(--foreground) / 0.32);
-  backdrop-filter: blur(3px);
+/* The Home Office is for people who want it plain: screens, menus and messages just appear. */
+body.home-office-shell *,
+body.home-office-shell *::before,
+body.home-office-shell *::after {
+  animation: none !important;
+  transition: none !important;
 }
+html:has(body.home-office-shell) { scroll-behavior: auto; }
+
+body.home-office-shell [data-sonner-toast] { font-size: 1.0625rem; }
+body.home-office-shell > .fixed.inset-0[data-state] { background: hsl(var(--foreground) / 0.5); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

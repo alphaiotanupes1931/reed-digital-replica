@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  BudgetEntry, invoiceBalance, invoiceStatus, invoiceTotals, monthSummary, parseDate, processingFee, appliesToMonth, dueInMonth, todayISO, toISODate,
+  BudgetEntry, invoiceBalance, invoiceStatus, invoiceTotals, kindOf, monthSummary, parseDate, paymentFor, processingFee, appliesToMonth, dueInMonth, todayISO, toISODate,
 } from "@/lib/home-office";
 
 const entry = (over: Partial<BudgetEntry>): BudgetEntry => ({
-  id: "a", kind: "bill", name: "Rent", amount: 100, category: "Other", notes: null, due_date: "2026-01-31",
+  id: "a", table: "monthly_bills", side: "personal", kind: "bill", name: "Rent", amount: 100, category: "Other", notes: null, due_date: "2026-01-31",
   recurring: true, ends_on: null, hidden: false, created_at: "2026-01-10T12:00:00Z", ...over,
 });
 
@@ -41,14 +41,21 @@ describe("Home Office rules", () => {
 
   it("subtracts bills and business expenses from income and leaves hidden entries out", () => {
     const entries = [
-      entry({ id: "i", kind: "income", amount: 6350 }),
+      entry({ id: "i", table: "extra_income", kind: "income", amount: 6350 }),
       entry({ id: "b", amount: 4650 }),
       entry({ id: "e", kind: "expense", amount: 200 }),
       entry({ id: "h", amount: 999, hidden: true }),
     ];
     const paid = [{ id: "p", bill_id: "b", income_id: null, month: "2026-03-01", amount: 4600 }];
-    expect(monthSummary(entries, paid, "2026-03")).toMatchObject({ income: 6350, spending: 4800, balance: 1550, toPay: 200, toReceive: 6350 });
+    expect(monthSummary(entries, paid, "2026-03")).toMatchObject({ income: 6350, spending: 4800, balance: 1550, toPay: 200 });
     expect(monthSummary(entries, paid, "2026-04")).toMatchObject({ spending: 4850, balance: 1500, toPay: 4850 });
+  });
+
+  it("files money out as a bill at home and as an expense in the business", () => {
+    expect([kindOf(false, "personal"), kindOf(false, "business"), kindOf(true, "personal"), kindOf(true, "business")]).toEqual(["bill", "expense", "income", "income"]);
+    // A bill moved to the business side keeps the payments saved against it.
+    const moved = entry({ side: "business", kind: "expense" });
+    expect(paymentFor(moved, [{ id: "p", bill_id: "a", income_id: null, month: "2026-03-01", amount: 90 }], "2026-03")?.amount).toBe(90);
   });
 
   it("shows repeating entries from their first month to their last, and one-off entries once", () => {

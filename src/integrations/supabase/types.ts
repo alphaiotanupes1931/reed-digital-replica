@@ -218,6 +218,7 @@ export type Database = {
           project_estimated_total: string | null
           project_maintenance_cost: string | null
           project_type: string | null
+          removed_at: string | null
           scope_of_work: string | null
           sow_comments: NonNullable<Json>
           sow_hidden: boolean
@@ -244,6 +245,7 @@ export type Database = {
           project_estimated_total?: string | null
           project_maintenance_cost?: string | null
           project_type?: string | null
+          removed_at?: string | null
           scope_of_work?: string | null
           sow_comments?: NonNullable<Json>
           sow_hidden?: boolean
@@ -269,6 +271,7 @@ export type Database = {
           project_estimated_total?: string | null
           project_maintenance_cost?: string | null
           project_type?: string | null
+          removed_at?: string | null
           scope_of_work?: string | null
           sow_comments?: NonNullable<Json>
           sow_hidden?: boolean
@@ -462,6 +465,7 @@ export type Database = {
           owner_user_id: string | null
           price: number
           recurring: boolean
+          side: string | null
           source: string
           updated_at: string
         }
@@ -478,6 +482,7 @@ export type Database = {
           owner_user_id?: string | null
           price?: number
           recurring?: boolean
+          side?: string | null
           source: string
           updated_at?: string
         }
@@ -493,6 +498,7 @@ export type Database = {
           owner_user_id?: string | null
           price?: number
           recurring?: boolean
+          side?: string | null
           source?: string
           updated_at?: string
         }
@@ -695,11 +701,13 @@ export type Database = {
           makes_money: boolean
           need: boolean
           notes: string | null
+          other_reason: string | null
           owner_user_id: string | null
           price: number
           recurring: boolean
           saves_money: boolean
           saves_time: boolean
+          side: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -714,11 +722,13 @@ export type Database = {
           makes_money?: boolean
           need?: boolean
           notes?: string | null
+          other_reason?: string | null
           owner_user_id?: string | null
           price?: number
           recurring?: boolean
           saves_money?: boolean
           saves_time?: boolean
+          side?: string | null
           updated_at?: string
         }
         Update: {
@@ -732,11 +742,13 @@ export type Database = {
           makes_money?: boolean
           need?: boolean
           notes?: string | null
+          other_reason?: string | null
           owner_user_id?: string | null
           price?: number
           recurring?: boolean
           saves_money?: boolean
           saves_time?: boolean
+          side?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1335,6 +1347,10 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
+      }
+      reset_section: {
+        Args: { _section: string; _tz?: string }
+        Returns: undefined
       }
       sync_invoice_income: { Args: { _tz?: string }; Returns: undefined }
     }

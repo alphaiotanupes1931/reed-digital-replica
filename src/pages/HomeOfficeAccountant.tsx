@@ -29,23 +29,23 @@ export default function HomeOfficeAccountant() {
     <>
       <PageHeader title={`Hello, ${displayName.split(" ")[0]}`} description="Requests and updates from the businesses you work with." />
       <div className="grid max-w-3xl gap-6">
-        <Panel title="Your accountant ID" description="Clients enter this on their Taxes page to connect with you.">
-          <div className="flex flex-wrap items-center justify-between gap-3"><span className="font-display text-3xl font-semibold tracking-wide">{id ?? "Not assigned"}</span>
-            {id && <Button variant="soft" onClick={async () => { if (await copyText(id)) toast.success("ID copied"); else toast.error("Your browser blocked copying."); }}>Copy ID</Button>}</div>
+        <Panel title="Your number" description="Give this to your clients. They type it in on their Taxes page.">
+          <div className="flex flex-wrap items-center justify-between gap-3"><span className="font-display text-3xl font-semibold tracking-wide">{id ?? "None yet"}</span>
+            {id && <Button variant="soft" onClick={async () => { if (await copyText(id)) toast.success("Number copied"); else toast.error("Your browser blocked copying."); }}>Copy my number</Button>}</div>
         </Panel>
         {links.isError ? <Panel><ErrorState error={links.error} retry={() => links.refetch()} /></Panel> : links.isPending ? <Panel flush><ListSkeleton /></Panel> : (
           <>
             {pending.length > 0 && (
-              <Panel flush title="Requests"><ul className="divide-y divide-border/70">{pending.map((l) => (
-                <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-6"><div><p className="text-[15px] font-medium">{l.name}</p><p className="text-[13px] text-muted-foreground">Asked {formatDate(l.requested_at)}</p></div>
-                  <div className="flex gap-2"><Button variant="quiet" disabled={respond.isPending} onClick={() => respond.mutate({ id: l.id, accept: false })}>Decline</Button><Button variant="ink" disabled={respond.isPending} onClick={() => respond.mutate({ id: l.id, accept: true })}>Accept</Button></div></li>
+              <Panel flush title="People who want to connect"><ul className="divide-y divide-border">{pending.map((l) => (
+                <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-5 md:px-7"><div><p className="text-lg font-medium">{l.name}</p><p className="text-base text-foreground/70">Asked {formatDate(l.requested_at)}</p></div>
+                  <div className="flex gap-2"><Button variant="quiet" disabled={respond.isPending} onClick={() => respond.mutate({ id: l.id, accept: false })}>No</Button><Button variant="ink" disabled={respond.isPending} onClick={() => respond.mutate({ id: l.id, accept: true })}>Yes, connect</Button></div></li>
               ))}</ul></Panel>
             )}
-            <Panel flush title="Clients" description={active.length ? "To read a client's books, ask them for the link and passcode from their Accounting page." : undefined}>
-              {active.length === 0 ? <EmptyState title="No clients yet" body="Share your ID above. New requests appear here for you to accept." /> : (
-                <ul className="divide-y divide-border/70">{active.map((l) => (
-                  <li key={l.id} className="flex items-center justify-between gap-3 px-5 py-4 md:px-6"><div><p className="text-[15px] font-medium">{l.name}</p><p className="text-[13px] text-muted-foreground">Connected {formatDate(l.accepted_at)}</p></div>
-                    <Button variant="danger" className="h-8 text-[13px]" onClick={async () => { if (await confirm({ title: `Remove ${l.name}?`, body: "They'll need to send a new request to reconnect.", confirm: "Remove" })) respond.mutate({ id: l.id, accept: false }); }}>Remove</Button></li>
+            <Panel flush title="Clients" description={active.length ? "To see a client's records, ask them for the link and passcode from their “My Accountant and Bank” page." : undefined}>
+              {active.length === 0 ? <EmptyState title="No clients yet" body="Give your number above to your clients. They show up here when they connect." /> : (
+                <ul className="divide-y divide-border">{active.map((l) => (
+                  <li key={l.id} className="flex items-center justify-between gap-3 px-5 py-5 md:px-7"><div><p className="text-lg font-medium">{l.name}</p><p className="text-base text-foreground/70">Connected {formatDate(l.accepted_at)}</p></div>
+                    <Button variant="danger" onClick={async () => { if (await confirm({ title: `Remove ${l.name}?`, body: "They'll need to send a new request to reconnect.", confirm: "Remove" })) respond.mutate({ id: l.id, accept: false }); }}>Remove</Button></li>
                 ))}</ul>
               )}
             </Panel>

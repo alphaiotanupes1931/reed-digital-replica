@@ -30,32 +30,31 @@ export default function Clients() {
 
   return (
     <>
-      <PageHeader title="Client Portal" description="Everyone you work with, their projects and what they owe."
-        actions={<><Button variant="soft" asChild><Link to="/portal" target="_blank">View as a client</Link></Button><Button variant="ink" onClick={() => setAdding(true)}>Add client</Button></>} />
+      <PageHeader title="Clients" description="The people and businesses you do work for."
+        actions={<><Button variant="soft" asChild><Link to="/portal" target="_blank">See what clients see</Link></Button><Button variant="ink" onClick={() => setAdding(true)}>Add a client</Button></>} />
       {(clients.data?.length ?? 0) > 5 && (
-        <input type="search" aria-label="Filter clients" placeholder="Filter by name or email" value={q} className={cn(inputCls, "mb-4 sm:max-w-xs")}
+        <input type="search" aria-label="Find a client" placeholder="Find a client by name" value={q} className={cn(inputCls, "mb-4 sm:max-w-xs")}
           onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })} />
       )}
       <Panel flush>
         {failed ? <ErrorState error={failed} retry={() => { clients.refetch(); invoices.refetch(); }} />
           : clients.isPending || invoices.isPending ? <ListSkeleton />
-          : clients.data.length === 0 ? <EmptyState title="No clients yet" body="Add a client to start invoicing them and tracking their project." action={<Button variant="ink" onClick={() => setAdding(true)}>Add client</Button>} />
-          : shown.length === 0 ? <EmptyState title="No clients match" body="Check the spelling or clear the filter." action={<Button variant="soft" onClick={() => setParams({}, { replace: true })}>Clear filter</Button>} />
+          : clients.data.length === 0 ? <EmptyState title="No clients yet" body="Add a client first. Then you can send them an invoice." action={<Button variant="ink" onClick={() => setAdding(true)}>Add a client</Button>} />
+          : shown.length === 0 ? <EmptyState title="No client with that name" body="Check the spelling, or see everyone." action={<Button variant="soft" onClick={() => setParams({}, { replace: true })}>See all clients</Button>} />
           : (
-            <ul className="divide-y divide-border/70">
+            <ul className="divide-y divide-border">
               {shown.map((c) => {
                 const info = byClient.get(c.id);
                 const owed = sumMoney(info?.owed ?? []);
                 return (
                   <li key={c.id}>
-                    <Link to={`/home-office/clients/${c.id}`} className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-secondary focus-visible:outline-offset-[-2px] md:px-6">
+                    <Link to={`/home-office/clients/${c.id}`} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-secondary focus-visible:outline-offset-[-2px] md:px-7">
                       <span className="min-w-0">
-                        <span className="block truncate text-[15px] font-medium">{c.company_name}</span>
-                        <span className="block truncate text-[13px] text-muted-foreground">{c.owner_name ? `${c.owner_name} · ` : ""}{c.email}</span>
+                        <span className="block truncate text-lg font-medium">{c.company_name}</span>
+                        <span className="block truncate text-base text-foreground/70">{c.owner_name || c.email}</span>
                       </span>
                       <span className="shrink-0 text-right">
-                        <span className="block text-[15px] font-medium tabular-nums">{owed > 0 ? formatMoney(owed) : "Nothing due"}</span>
-                        <span className="block text-[13px] text-muted-foreground">{info?.count ?? 0} {info?.count === 1 ? "invoice" : "invoices"}</span>
+                        <span className="block text-lg font-medium tabular-nums">{owed > 0 ? `Owes ${formatMoney(owed)}` : "Owes nothing"}</span>
                       </span>
                     </Link>
                   </li>

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { callFunction, fetchAll, must, useAccount, useInvoices, useSave } from "@/hooks/use-home-office";
 import { billedAmount, formatDate, formatMoney, formatMonth, friendlyError, daysInMonth, addMonths, sumMoney, todayISO, toISODate } from "@/lib/home-office";
-import { Choice, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stat, Stepper, useConfirm } from "@/components/home-office/ui";
+import { Choice, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stat, Stepper, tickCls, useConfirm } from "@/components/home-office/ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ type TableName = "tax_income_entries" | "tax_expenses" | "tax_mileage_entries" |
 /** IRS standard business mileage rates, dollars per mile. */
 const MILEAGE_RATE: Record<string, number> = { "2024": 0.67, "2025": 0.7, "2026": 0.725 };
 const LATEST_RATE = 0.725;
-const TABS = ["Income", "Expenses", "Mileage", "W-2 forms", "Reminders", "Calendar"] as const;
+const TABS = ["Money earned", "Money spent", "Miles driven", "W-2 forms", "Reminders", "Calendar"] as const;
 type Tab = (typeof TABS)[number];
 const EXPENSE_CATEGORIES = ["Equipment", "Software", "Office", "Meals", "Travel", "Utilities", "Marketing", "Other"];
 
@@ -49,7 +49,7 @@ export default function Taxes() {
   const invoices = useInvoices();
   const thisYear = todayISO().slice(0, 4);
   const [year, setYear] = useState(thisYear);
-  const [tab, setTab] = useState<Tab>("Income");
+  const [tab, setTab] = useState<Tab>("Money earned");
   const [stripeOpen, setStripeOpen] = useState(false);
 
   const pulled = useRef(false);
@@ -90,53 +90,53 @@ export default function Taxes() {
 
   return (
     <>
-      <PageHeader title={<>Taxes <span className="text-brand-ink">{year}</span></>} description="Keep the year's records in one place, ready for your accountant."
-        actions={<Choice aria-label="Tax year" value={year} onChange={setYear} options={years} className="h-10 w-28" />} />
+      <PageHeader title={<>Taxes <span className="text-brand-ink">{year}</span></>} description="Keep your tax records here, ready for your accountant."
+        actions={<Choice aria-label="Tax year" value={year} onChange={setYear} options={years} className="w-32" />} />
       {!profile?.stripe_income_choice && (
-        <Panel className="mb-6" title="Do you take business payments with Stripe?" description="Connect it and every charge is added to your income. Zelle, Cash App and cash are always added by you.">
-          <div className="flex flex-wrap gap-2"><Button variant="ink" onClick={() => setStripeOpen(true)}>Connect Stripe</Button><Button variant="soft" disabled={choose.isPending} onClick={() => choose.mutate({ choice: "manual" })}>No, I'll add income myself</Button></div>
+        <Panel className="mb-6" title="Do your clients pay you by card through Stripe?" description="If yes, connect it and we add that money for you. If you are not sure, press No.">
+          <div className="flex flex-wrap gap-2"><Button variant="ink" onClick={() => setStripeOpen(true)}>Yes, connect Stripe</Button><Button variant="soft" disabled={choose.isPending} onClick={() => choose.mutate({ choice: "manual" })}>No, I will type it in myself</Button></div>
         </Panel>
       )}
-      {pullError && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-5 py-3.5 text-sm"><span>Stripe income couldn't be updated. {pullError}</span><Button variant="soft" className="h-8 text-[13px]" onClick={() => setStripeOpen(true)}>Update key</Button></div>}
+      {pullError && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-5 py-5 text-base"><span>We couldn't get your card payments from Stripe. {pullError}</span><Button variant="soft" onClick={() => setStripeOpen(true)}>Fix this</Button></div>}
       {data.isError ? <Panel><ErrorState error={data.error} retry={() => data.refetch()} /></Panel> : (
         <>
-          <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Business income" value={d ? formatMoney(totals.income) : "…"} />
-            <Stat label="Expenses" value={d ? formatMoney(spent) : "…"} />
-            <Stat label="Mileage" value={d ? `${miles.toLocaleString("en-US", { maximumFractionDigits: 1 })} mi` : "…"} detail={`${(rate * 100).toFixed(1).replace(".0", "")}¢ per mile`} />
-            <Stat label="Estimated deductions" value={d ? formatMoney(totals.deductible) : "…"} detail="Expenses plus mileage" />
+          <div className="mb-6 grid gap-4 sm:grid-cols-2">
+            <Stat label="Money earned" value={d ? formatMoney(totals.income) : "…"} />
+            <Stat label="Money spent" value={d ? formatMoney(spent) : "…"} />
+            <Stat label="Miles driven" value={d ? `${miles.toLocaleString("en-US", { maximumFractionDigits: 1 })} miles` : "…"} />
+            <Stat label="May lower your taxes" value={d ? formatMoney(totals.deductible) : "…"} detail={`Money spent, plus ${(rate * 100).toFixed(1).replace(".0", "")}¢ a mile`} />
           </div>
           <AccountantPanel message={`${year} so far: income ${formatMoney(totals.income)}, expenses ${formatMoney(spent)}, ${miles.toFixed(0)} miles, ${w2.length} W-2 on file.`} />
           <div className="mb-4 mt-8"><Segmented label="Tax records" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t, label: t }))} /></div>
           {!d ? <Panel flush><ListSkeleton /></Panel> : (
             <>
-              {tab === "Income" && (
-                <Records table="tax_income_entries" title="Business income" noun="income" rows={income} empty="Paid invoices are added for you. Add anything else you were paid."
-                  headerAction={profile?.stripe_income_choice && <Button variant="quiet" className="h-8 text-[13px]" onClick={() => (usesStripe ? choose.mutate({ choice: "manual" }) : setStripeOpen(true))}>{usesStripe ? "Disconnect Stripe" : "Connect Stripe"}</Button>}
-                  fields={[{ key: "source", label: "Source", required: true, wide: true }, { key: "amount", label: "Amount", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "date_precision", label: "Date is", type: "choice", options: [{ value: "day", label: "Exact day" }, { value: "month", label: "Month only" }], initial: "day" }, { key: "notes", label: "Notes" }]}
+              {tab === "Money earned" && (
+                <Records table="tax_income_entries" title="Money earned" noun="money earned" rows={income} empty="Paid invoices show up here by themselves. Add anything else you were paid."
+                  headerAction={profile?.stripe_income_choice && <Button variant="quiet" onClick={() => (usesStripe ? choose.mutate({ choice: "manual" }) : setStripeOpen(true))}>{usesStripe ? "Stop using Stripe" : "Connect Stripe"}</Button>}
+                  fields={[{ key: "source", label: "Who paid you?", required: true, wide: true }, { key: "amount", label: "How much?", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "date_precision", label: "Do you know the exact day?", type: "choice", options: [{ value: "day", label: "Yes" }, { value: "month", label: "No, just the month" }], initial: "day" }, { key: "notes", label: "Notes" }]}
                   line={(r) => ({ title: r.source, detail: [r.date_precision === "month" ? formatMonth(r.entry_date.slice(0, 7)) : formatDate(r.entry_date), r.invoice_id ? "From an invoice" : r.stripe_charge_id ? "From Stripe" : null, r.notes?.startsWith("http") ? null : r.notes], value: formatMoney(r.amount) })} />
               )}
-              {tab === "Expenses" && (
-                <Records table="tax_expenses" title="Expenses and write-offs" noun="expense" rows={expenses} empty="Record what you spend on the business as you go."
-                  fields={[{ key: "description", label: "What was it?", required: true, wide: true }, { key: "amount", label: "Amount", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "category", label: "Category", type: "choice", options: EXPENSE_CATEGORIES.map((v) => ({ value: v, label: v })), initial: "Equipment" }, { key: "receipt_note", label: "Receipt note" }]}
+              {tab === "Money spent" && (
+                <Records table="tax_expenses" title="Money spent" noun="an expense" rows={expenses} empty="Put in what you spend on your business."
+                  fields={[{ key: "description", label: "What was it?", required: true, wide: true }, { key: "amount", label: "How much?", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "category", label: "What kind?", type: "choice", options: EXPENSE_CATEGORIES.map((v) => ({ value: v, label: v })), initial: "Equipment" }, { key: "receipt_note", label: "Note about the receipt" }]}
                   line={(r) => ({ title: r.description, detail: [formatDate(r.entry_date), r.category, r.receipt_note], value: formatMoney(r.amount) })} />
               )}
-              {tab === "Mileage" && (
-                <Records table="tax_mileage_entries" title="Mileage" noun="trip" rows={mileage} empty="Log business trips. Commuting doesn't count."
-                  fields={[{ key: "purpose", label: "Purpose", required: true, wide: true }, { key: "miles", label: "Miles", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "gas_amount", label: "Gas", type: "number" }, { key: "vehicle", label: "Vehicle" }]}
-                  line={(r) => ({ title: r.purpose, detail: [formatDate(r.entry_date), r.vehicle, Number(r.gas_amount) ? `${formatMoney(r.gas_amount)} gas` : null], value: `${Number(r.miles).toFixed(1)} mi` })} />
+              {tab === "Miles driven" && (
+                <Records table="tax_mileage_entries" title="Miles driven" noun="a trip" rows={mileage} empty="Put in trips you drove for work. Driving to and from your regular job doesn't count."
+                  fields={[{ key: "purpose", label: "Where did you go, and why?", required: true, wide: true }, { key: "miles", label: "How many miles?", type: "number", required: true }, { key: "entry_date", label: "Date", type: "date", required: true }, { key: "gas_amount", label: "Money spent on gas", type: "number" }, { key: "vehicle", label: "Which car or truck?" }]}
+                  line={(r) => ({ title: r.purpose, detail: [formatDate(r.entry_date), r.vehicle, Number(r.gas_amount) ? `${formatMoney(r.gas_amount)} gas` : null], value: `${Number(r.miles).toFixed(1)} miles` })} />
               )}
               {tab === "W-2 forms" && <W2Forms rows={w2} year={year} />}
               {tab === "Reminders" && (
-                <Records table="tax_reminders" title="Tax reminders" noun="reminder" rows={reminders} empty="Add quarterly estimates and other tax dates."
-                  fields={[{ key: "title", label: "What's due", required: true, wide: true }, { key: "amount", label: "Amount", type: "number" }, { key: "due_date", label: "Due date", type: "date" }, { key: "notes", label: "Notes", wide: true }]}
-                  line={(r) => ({ title: r.title, detail: [r.paid ? "Paid" : r.due_date && r.due_date < todayISO() ? "Past due" : null, r.due_date ? formatDate(r.due_date) : "No date", r.notes], value: formatMoney(r.amount), done: r.paid })} />
+                <Records table="tax_reminders" title="Reminders" noun="a reminder" rows={reminders} empty="Add dates when a tax payment is due."
+                  fields={[{ key: "title", label: "What do you need to pay?", required: true, wide: true }, { key: "amount", label: "How much?", type: "number" }, { key: "due_date", label: "When is it due?", type: "date" }, { key: "notes", label: "Notes", wide: true }]}
+                  line={(r) => ({ title: r.title, detail: [r.paid ? "Paid" : r.due_date && r.due_date < todayISO() ? "Late" : null, r.due_date ? formatDate(r.due_date) : "No date", r.notes], value: formatMoney(r.amount), done: r.paid })} />
               )}
               {tab === "Calendar" && (invoices.isError ? <Panel><ErrorState error={invoices.error} retry={() => invoices.refetch()} /></Panel> : <TaxCalendar year={year} events={[
                 ...d.reminders.filter((r) => r.due_date).map((r) => ({ date: r.due_date!, kind: r.paid ? "Tax paid" : "Tax due", label: r.title, amount: Number(r.amount), to: "" })),
                 ...(invoices.data ?? []).filter((i) => i.status !== "draft" && !i.deactivated).map((i) => i.status === "paid" && i.paid_at
                   ? { date: toISODate(new Date(i.paid_at)), kind: "Invoice paid", label: `${i.invoice_number} · ${i.clients?.company_name ?? i.service}`, amount: billedAmount(i), to: `/home-office/invoices/${i.id}` }
-                  : { date: i.due_date, kind: "Invoice due", label: `${i.invoice_number} · ${i.clients?.company_name ?? i.service}`, amount: billedAmount(i), to: `/home-office/invoices/${i.id}` }),
+                  : { date: i.due_date, kind: "Invoice to be paid", label: `${i.invoice_number} · ${i.clients?.company_name ?? i.service}`, amount: billedAmount(i), to: `/home-office/invoices/${i.id}` }),
               ]} />)}
             </>
           )}
@@ -152,14 +152,14 @@ function StripeDialog({ open, onOpenChange, busy, onSave }: { open: boolean; onO
   const [error, setError] = useState("");
   useEffect(() => { if (!open) { setKey(""); setError(""); } }, [open]);
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} title="Connect Stripe" description="A restricted key lets the Home Office read your charges and nothing else.">
-      <ol className="mt-1 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
-        <li>Open <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-4">your Stripe API keys</a>.</li>
-        <li>Create a restricted key with Read access to Charges.</li>
-        <li>Copy the key and paste it here.</li>
+    <FormDialog open={open} onOpenChange={onOpenChange} title="Connect Stripe" description="This lets us see your card payments and nothing else. Need a hand? Write to us from Get Help.">
+      <ol className="mt-1 list-decimal space-y-1.5 pl-5 text-base leading-relaxed text-foreground/70">
+        <li>Open <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-4">your Stripe account</a>. It opens the page called “API keys”.</li>
+        <li>Press “Create restricted key” and choose “Read” next to Charges.</li>
+        <li>Copy the long code it gives you and paste it in the box.</li>
       </ol>
-      <form noValidate className="mt-3 grid gap-5" onSubmit={(e) => { e.preventDefault(); if (!/^(sk|rk)_(live|test)_\w+$/.test(key.trim())) return setError("A Stripe key starts with rk_ or sk_."); setError(""); onSave(key.trim()); }}>
-        <Field label="Stripe key" error={error} hint="You can revoke it in Stripe at any time.">{(p) => <input {...p} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} className={inputCls} />}</Field>
+      <form noValidate className="mt-3 grid gap-5" onSubmit={(e) => { e.preventDefault(); if (!/^(sk|rk)_(live|test)_\w+$/.test(key.trim())) return setError("That doesn't look right. The code starts with rk_ or sk_."); setError(""); onSave(key.trim()); }}>
+        <Field label="Paste the code here" error={error} hint="You can turn this off in Stripe any time.">{(p) => <input {...p} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} className={inputCls} />}</Field>
         <div className="flex justify-end gap-2"><Button type="button" variant="quiet" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" variant="ink" disabled={busy}>{busy ? "Connecting…" : "Connect"}</Button></div>
       </form>
     </FormDialog>
@@ -183,30 +183,30 @@ function AccountantPanel({ message }: { message: string }) {
       return { status: row?.status ?? "removed", name: who?.business_name || who?.full_name || "Your accountant" };
     },
   });
-  const connect = useSave(async () => { await must(supabase.rpc("connect_accountant_by_id", { _accountant_id: code.trim() })); await qc.invalidateQueries({ queryKey: ["account"] }); }, { success: "Request sent", onSuccess: () => { setOpen(false); setCode(""); } });
+  const connect = useSave(async () => { await must(supabase.rpc("connect_accountant_by_id", { _accountant_id: code.trim() })); await qc.invalidateQueries({ queryKey: ["account"] }); }, { success: "Sent. They need to say yes.", onSuccess: () => { setOpen(false); setCode(""); } });
   const notify = useSave(async () => {
     await must(supabase.rpc("notify_my_accountant", { _message: message }));
     await must(supabase.from("profiles").update({ last_accountant_notified_at: new Date().toISOString() }).eq("user_id", userId).select("user_id").single());
     await qc.invalidateQueries({ queryKey: ["account"] });
-  }, { success: "Your accountant has been notified" });
+  }, { success: "We told your accountant" });
   const status = link.data?.status;
   return (
     <Panel>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[15px] font-medium">{!linked ? "No accountant connected" : link.isPending ? "Checking…" : link.isError ? "Accountant unavailable" : link.data.name}</p>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">{!linked ? "Connect with the ID your accountant gives you." : status === "pending" ? "Waiting for them to accept" : status === "active" ? (profile?.last_accountant_notified_at ? `Last notified ${formatDate(profile.last_accountant_notified_at)}` : "Connected, not notified yet") : status ? "No longer connected" : ""}</p>
+          <p className="text-lg font-medium">{!linked ? "Do you have an accountant?" : link.isPending ? "Checking…" : link.isError ? "Accountant unavailable" : link.data.name}</p>
+          <p className="mt-0.5 text-base text-foreground/70">{!linked ? "Connect them here so you can let them know when things are ready." : status === "pending" ? "Waiting for them to say yes" : status === "active" ? (profile?.last_accountant_notified_at ? `You last told them on ${formatDate(profile.last_accountant_notified_at)}` : "Connected") : status ? "No longer connected" : ""}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="quiet" asChild><Link to="/home-office/accounting">Share records</Link></Button>
-          <Button variant="soft" onClick={() => setOpen(true)}>{linked ? "Change" : "Connect accountant"}</Button>
-          {status === "active" && <Button variant="ink" disabled={notify.isPending} onClick={() => notify.mutate()}>{notify.isPending ? "Sending…" : "Notify accountant"}</Button>}
+          <Button variant="quiet" asChild><Link to="/home-office/accounting">Show them my records</Link></Button>
+          <Button variant="soft" onClick={() => setOpen(true)}>{linked ? "Change accountant" : "Connect my accountant"}</Button>
+          {status === "active" && <Button variant="ink" disabled={notify.isPending} onClick={() => notify.mutate()}>{notify.isPending ? "Sending…" : "Tell my accountant I'm ready"}</Button>}
         </div>
       </div>
-      <FormDialog open={open} onOpenChange={setOpen} title="Connect your accountant" description="Ask for their accountant ID. It starts with A-.">
+      <FormDialog open={open} onOpenChange={setOpen} title="Connect my accountant" description="Ask your accountant for their number. It starts with A-.">
         <form className="mt-2 grid gap-5" onSubmit={(e) => { e.preventDefault(); if (code.trim()) connect.mutate(); }}>
-          <Field label="Accountant ID">{(p) => <input {...p} value={code} maxLength={12} placeholder="A-XXXXXX" autoFocus onChange={(e) => setCode(e.target.value.toUpperCase())} className={inputCls} />}</Field>
-          <div className="flex justify-end gap-2"><Button type="button" variant="quiet" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="ink" disabled={connect.isPending || !code.trim()}>{connect.isPending ? "Sending…" : "Send request"}</Button></div>
+          <Field label="Your accountant's number">{(p) => <input {...p} value={code} maxLength={12} placeholder="A-XXXXXX" autoFocus onChange={(e) => setCode(e.target.value.toUpperCase())} className={inputCls} />}</Field>
+          <div className="flex justify-end gap-2"><Button type="button" variant="quiet" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="ink" disabled={connect.isPending || !code.trim()}>{connect.isPending ? "Sending…" : "Connect"}</Button></div>
         </form>
       </FormDialog>
     </Panel>
@@ -242,7 +242,7 @@ function Records<T extends AnyRow>({ table, title, noun, rows, fields, line, emp
   const validate = () => {
     const next: Record<string, string> = {};
     for (const f of fields) {
-      if (f.required && !form[f.key].trim()) next[f.key] = "This is required.";
+      if (f.required && !form[f.key].trim()) next[f.key] = "Please fill this in.";
       else if (f.type === "number" && form[f.key] && !(Number(form[f.key]) >= 0)) next[f.key] = "Enter 0 or more.";
     }
     return next;
@@ -254,26 +254,26 @@ function Records<T extends AnyRow>({ table, title, noun, rows, fields, line, emp
     if (!Object.keys(validate()).length) save.mutate();
   };
   return (
-    <Panel flush title={title} action={<div className="flex gap-1.5">{headerAction}<Button variant="soft" className="h-8 text-[13px]" onClick={() => open("new")}>Add {noun}</Button></div>}>
-      {rows.length === 0 ? <EmptyState title={`No ${title.toLowerCase()} for this year`} body={empty} action={<Button variant="ink" onClick={() => open("new")}>Add {noun}</Button>} /> : (
-        <ul className="divide-y divide-border/70">
+    <Panel flush title={title} action={<div className="flex gap-1.5">{headerAction}<Button variant="soft" onClick={() => open("new")}>Add {noun}</Button></div>}>
+      {rows.length === 0 ? <EmptyState title="Nothing here for this year yet" body={empty} action={<Button variant="ink" onClick={() => open("new")}>Add {noun}</Button>} /> : (
+        <ul className="divide-y divide-border">
           {rows.map((r) => {
             const l = line(r);
             return (
-              <li key={r.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-5 py-4 md:px-6">
-                {table === "tax_reminders" && <Checkbox className="mt-0.5 h-5 w-5 rounded-md border-input data-[state=checked]:border-success data-[state=checked]:bg-success data-[state=checked]:text-background" checked={l.done} disabled={togglePaid.isPending} aria-label={`${l.title} paid`} onCheckedChange={() => togglePaid.mutate(r as Reminder)} />}
-                <div className="min-w-0 flex-1 basis-40"><p className={cn("break-words text-[15px] font-medium", l.done && "text-muted-foreground line-through")}>{l.title}</p><p className="mt-0.5 text-[13px] text-muted-foreground">{l.detail.filter(Boolean).join(" · ")}</p></div>
-                <p className="text-[15px] font-medium tabular-nums">{l.value}</p>
+              <li key={r.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-5 py-5 md:px-7">
+                {table === "tax_reminders" && <Checkbox className={tickCls} checked={l.done} disabled={togglePaid.isPending} aria-label={`${l.title} paid`} onCheckedChange={() => togglePaid.mutate(r as Reminder)} />}
+                <div className="min-w-0 flex-1 basis-40"><p className={cn("break-words text-lg font-medium", l.done && "text-foreground/70 line-through")}>{l.title}</p><p className="mt-0.5 text-base text-foreground/70">{l.detail.filter(Boolean).join(" · ")}</p></div>
+                <p className="text-lg font-medium tabular-nums">{l.value}</p>
                 <div className="flex w-full justify-end sm:w-auto">
-                  <Button variant="quiet" className="h-8 px-3 text-[13px]" aria-label={`Edit ${l.title}`} onClick={() => open(r)}>Edit</Button>
-                  <Button variant="danger" className="h-8 px-3 text-[13px]" aria-label={`Delete ${l.title}`} disabled={remove.isPending} onClick={async () => { if (await confirm({ title: `Delete ${l.title}?`, body: "invoice_id" in r && r.invoice_id ? "It comes out of your tax records. The invoice itself isn't changed." : "This can't be undone.", confirm: "Delete" })) remove.mutate(r); }}>Delete</Button>
+                  <Button variant="soft" aria-label={`Change ${l.title}`} onClick={() => open(r)}>Change</Button>
+                  <Button variant="danger" aria-label={`Delete ${l.title}`} disabled={remove.isPending} onClick={async () => { if (await confirm({ title: `Delete ${l.title}?`, body: "invoice_id" in r && r.invoice_id ? "It comes out of your tax records. The invoice itself isn't changed." : "You can't get it back.", confirm: "Yes, delete it" })) remove.mutate(r); }}>Delete</Button>
                 </div>
               </li>
             );
           })}
         </ul>
       )}
-      <FormDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing === "new" ? `Add ${noun}` : `Edit ${noun}`} description="Saved to your tax records.">
+      <FormDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing === "new" ? `Add ${noun}` : "Change this"} description="This goes in your tax records.">
         <form onSubmit={submit} noValidate className="mt-2 grid gap-4 sm:grid-cols-2">
           {fields.map((f, n) => (
             <Field key={f.key} label={f.label} optional={!f.required && f.type !== "choice"} error={errors[f.key]} className={f.wide ? "sm:col-span-2" : undefined}>
@@ -303,7 +303,7 @@ function W2Forms({ rows, year }: { rows: W2[]; year: string }) {
     try {
       await must(supabase.from("tax_w2_documents").insert({ owner_user_id: userId, year: Number(year), employer: employer.trim(), notes: notes.trim() || null, file_path: path, file_name: file!.name, mime_type: file!.type || null, size_bytes: file!.size }));
     } catch (e) { await supabase.storage.from("w2-forms").remove([path]); throw e; }
-  }, { success: "W-2 uploaded", onSuccess: () => { setOpen(false); setEmployer(""); setNotes(""); setFile(null); } });
+  }, { success: "W-2 saved", onSuccess: () => { setOpen(false); setEmployer(""); setNotes(""); setFile(null); } });
   const remove = useSave(async (r: W2) => {
     await must(supabase.from("tax_w2_documents").delete().eq("id", r.id).eq("owner_user_id", userId).select("id").single());
     const { error } = await supabase.storage.from("w2-forms").remove([r.file_path]);
@@ -317,29 +317,29 @@ function W2Forms({ rows, year }: { rows: W2[]; year: string }) {
     a.click();
   };
   return (
-    <Panel flush title={`W-2 forms for ${year}`} action={<Button variant="soft" className="h-8 text-[13px]" onClick={() => setOpen(true)}>Upload W-2</Button>}>
-      {rows.length === 0 ? <EmptyState title="No W-2 forms on file" body="Upload a PDF or photo and it's ready for your accountant." action={<Button variant="ink" onClick={() => setOpen(true)}>Upload W-2</Button>} /> : (
-        <ul className="divide-y divide-border/70">{rows.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-4 md:px-6">
-            <div className="min-w-0 flex-1 basis-48"><p className="text-[15px] font-medium">{r.employer}</p><p className="truncate text-[13px] text-muted-foreground">{[r.file_name, r.notes].filter(Boolean).join(" · ")}</p></div>
-            <Button variant="quiet" className="h-8 text-[13px]" onClick={() => download(r)}>Download</Button>
-            <Button variant="danger" className="h-8 text-[13px]" onClick={async () => { if (await confirm({ title: `Delete the ${r.employer} W-2?`, body: "The file is removed for you and your accountant.", confirm: "Delete" })) remove.mutate(r); }}>Delete</Button>
+    <Panel flush title={`W-2 forms for ${year}`} action={<Button variant="soft" onClick={() => setOpen(true)}>Add a W-2</Button>}>
+      {rows.length === 0 ? <EmptyState title="No W-2 forms yet" body="Add a photo or file of your W-2 and it is ready for your accountant." action={<Button variant="ink" onClick={() => setOpen(true)}>Add a W-2</Button>} /> : (
+        <ul className="divide-y divide-border">{rows.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-5 md:px-7">
+            <div className="min-w-0 flex-1 basis-48"><p className="text-lg font-medium">{r.employer}</p><p className="truncate text-base text-foreground/70">{[r.file_name, r.notes].filter(Boolean).join(" · ")}</p></div>
+            <Button variant="quiet" onClick={() => download(r)}>Open</Button>
+            <Button variant="danger" onClick={async () => { if (await confirm({ title: `Delete the ${r.employer} W-2?`, body: "You and your accountant won't have this file any more.", confirm: "Yes, delete it" })) remove.mutate(r); }}>Delete</Button>
           </li>))}</ul>
       )}
-      <FormDialog open={open} onOpenChange={setOpen} title="Upload a W-2" description={`Filed under ${year}. Change the tax year at the top of the page if it's for another one.`}>
+      <FormDialog open={open} onOpenChange={setOpen} title="Add a W-2" description={`This will be saved under ${year}. For another year, change the year at the top of the page first.`}>
         <form noValidate className="mt-2 grid gap-4" onSubmit={(e) => {
           e.preventDefault();
           const next: Record<string, string> = {};
-          if (!employer.trim()) next.employer = "Enter the employer.";
-          if (!file) next.file = "Choose a file.";
-          else if (file.size > 15 * 1024 * 1024) next.file = "Use a file smaller than 15 MB.";
+          if (!employer.trim()) next.employer = "Please type the name of the job.";
+          if (!file) next.file = "Please pick a photo or file.";
+          else if (file.size > 15 * 1024 * 1024) next.file = "That file is too big. Try a photo instead.";
           setErrors(next);
           if (!Object.keys(next).length) upload.mutate();
         }}>
-          <Field label="Employer" error={errors.employer}>{(p) => <input {...p} value={employer} maxLength={120} onChange={(e) => setEmployer(e.target.value)} className={inputCls} autoFocus />}</Field>
-          <Field label="File" error={errors.file} hint="PDF or image, up to 15 MB.">{(p) => <input {...p} type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={cn(inputCls, "h-auto py-2.5 file:mr-3 file:rounded-sm file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-[13px]")} />}</Field>
+          <Field label="Which job is it from?" error={errors.employer}>{(p) => <input {...p} value={employer} maxLength={120} onChange={(e) => setEmployer(e.target.value)} className={inputCls} autoFocus />}</Field>
+          <Field label="Photo or file" error={errors.file} hint="Pick a photo or PDF from your phone or computer.">{(p) => <input {...p} type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={cn(inputCls, "h-auto py-2.5 file:mr-3 file:rounded-sm file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-base")} />}</Field>
           <Field label="Notes" optional>{(p) => <input {...p} value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} className={inputCls} />}</Field>
-          <div className="flex justify-end gap-2"><Button type="button" variant="quiet" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="ink" disabled={upload.isPending}>{upload.isPending ? "Uploading…" : "Upload"}</Button></div>
+          <div className="flex justify-end gap-2"><Button type="button" variant="quiet" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="ink" disabled={upload.isPending}>{upload.isPending ? "Saving…" : "Save"}</Button></div>
         </form>
       </FormDialog>
     </Panel>
@@ -364,19 +364,19 @@ function TaxCalendar({ events, year }: { year: string; events: { date: string; k
       <Panel>
         <div className="mb-4 flex justify-center"><Stepper unit="month" label={formatMonth(month)} onPrev={() => { setMonth(addMonths(month, -1)); setSelected(null); }} onNext={() => { setMonth(addMonths(month, 1)); setSelected(null); }} /></div>
         <div className="grid grid-cols-7 gap-1 text-center">
-          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <span key={d} className="pb-2 text-xs text-muted-foreground">{d}</span>)}
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <span key={d} className="pb-2 text-base text-foreground/70">{d}</span>)}
           {cells.map((d, n) => d === null ? <span key={n} /> : (
             <button key={d} type="button" aria-pressed={selected === d} aria-label={`${formatDate(d)}, ${byDate.get(d)?.length ?? 0} items`} onClick={() => setSelected(selected === d ? null : d)}
-              className={cn("flex h-12 flex-col items-center justify-center rounded-md text-sm tabular-nums transition-colors sm:h-16", selected === d ? "bg-foreground text-background" : "hover:bg-secondary", d === today && selected !== d && "font-semibold text-brand-ink")}>
+              className={cn("flex h-12 flex-col items-center justify-center rounded-md text-base tabular-nums sm:h-16", selected === d ? "bg-foreground text-background" : "hover:bg-secondary", d === today && selected !== d && "font-semibold text-brand-ink")}>
               {Number(d.slice(8))}<span aria-hidden className={cn("mt-1 h-1.5 w-1.5 rounded-full", byDate.has(d) ? "bg-brand" : "bg-transparent")} />
             </button>
           ))}
         </div>
       </Panel>
       <Panel title={selected ? formatDate(selected) : formatMonth(month)}>
-        {listed.length === 0 ? <p className="text-sm text-muted-foreground">Nothing on the calendar.</p> : (
+        {listed.length === 0 ? <p className="text-base text-foreground/70">Nothing on these dates.</p> : (
           <ul className="space-y-4">{listed.map((e, n) => (
-            <li key={n} className="text-sm"><p className="text-[13px] text-muted-foreground">{formatDate(e.date, { month: "short", day: "numeric" })} · {e.kind}</p><p className="flex justify-between gap-3 font-medium">{e.to ? <Link to={e.to} className="min-w-0 truncate underline-offset-4 hover:underline">{e.label}</Link> : <span className="min-w-0 truncate">{e.label}</span>}<span className="tabular-nums">{formatMoney(e.amount)}</span></p></li>
+            <li key={n} className="text-base"><p className="text-base text-foreground/70">{formatDate(e.date, { month: "short", day: "numeric" })} · {e.kind}</p><p className="flex justify-between gap-3 font-medium">{e.to ? <Link to={e.to} className="min-w-0 truncate underline-offset-4 hover:underline">{e.label}</Link> : <span className="min-w-0 truncate">{e.label}</span>}<span className="tabular-nums">{formatMoney(e.amount)}</span></p></li>
           ))}</ul>
         )}
       </Panel>

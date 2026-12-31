@@ -40,3 +40,9 @@
 - [x] Gate welcome content by the existing session and keep the signed-out landing page with a clear Log in link.
 - [x] Use the public Header above the interior sidebar; retain search, notifications, account menu and sign-out.
 - [x] Verify session states, desktop/mobile layouts, navigation and build (isolated session/network responses; no live account or payment changes).
+
+# Home Office: Two Trackers, Reset and Plain Language
+
+- [x] Remove Received/Expected figures, add the typed "Other" reason, split the tracker into Personal and Business, fix the entry-type white screen.
+- [x] Two-step Reset for each section in Settings.
+- [x] Simplicity pass: plain labels, larger text and buttons, fewer details per screen, no animation.

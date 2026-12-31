@@ -73,13 +73,22 @@ serve(async (req) => {
     result.owner = profile ?? null;
 
     if (settings.show_bills) {
-      const { data: bills } = await supabase
-        .from("monthly_bills")
-        .select("id, company_name, price, notes, created_at")
-        .eq("owner_user_id", ownerId)
-        .eq("recurring", true)
-        .eq("hidden", false);
-      result.bills = bills ?? [];
+      const [{ data: bills }, { data: money }] = await Promise.all([
+        supabase.from("monthly_bills").select("id, company_name, price, notes, created_at, side, recurring, due_date")
+          .eq("owner_user_id", ownerId).eq("hidden", false),
+        supabase.from("extra_income").select("id, name:source, price, recurring, due_date, category")
+          .eq("owner_user_id", ownerId).eq("hidden", false).eq("side", "business"),
+      ]);
+      // Personal bills and business money stay in separate lists.
+      result.bills = (bills ?? []).filter((b) => b.side !== "business" && b.recurring);
+      result.business = {
+        income: (money ?? []).filter((m) => m.category !== "business_expense"),
+        expenses: [
+          ...(money ?? []).filter((m) => m.category === "business_expense"),
+          ...(bills ?? []).filter((b) => b.side === "business")
+            .map((b) => ({ id: b.id, name: b.company_name, price: b.price, recurring: b.recurring, due_date: b.due_date })),
+        ],
+      };
     }
     if (settings.show_invoices) {
       const { data: invoices } = await supabase

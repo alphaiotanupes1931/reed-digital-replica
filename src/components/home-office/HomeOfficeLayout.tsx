@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
+import { MotionGlobalConfig } from "framer-motion";
 import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/rdg-header-logo.png";
@@ -10,6 +11,7 @@ import { ACCOUNTANT_NAV, HOME, OWNER_NAV } from "@/components/home-office/nav";
 import { Account, AccountContext, fetchProfile, must } from "@/hooks/use-home-office";
 import { todayISO } from "@/lib/home-office";
 import { ConfirmProvider, ErrorState, ListSkeleton } from "@/components/home-office/ui";
+import PageErrorBoundary from "@/components/home-office/PageErrorBoundary";
 import GlobalSearch from "@/components/home-office/GlobalSearch";
 import NotificationBell from "@/components/NotificationBell";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuItem,
-  SidebarProvider, SidebarTrigger, useSidebar,
+  SidebarProvider, useSidebar,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
@@ -41,8 +43,8 @@ function AppSidebar({ account }: { account: Account }) {
       <SidebarContent className="px-3 pt-4">
         <nav aria-label="Home Office">
           {groups.map((g) => (
-            <SidebarGroup key={g.label} className="px-0 py-2">
-              <SidebarGroupLabel className="h-8 px-3 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{g.label}</SidebarGroupLabel>
+            <SidebarGroup key={g.label} className="px-0 py-1.5">
+              <SidebarGroupLabel className="h-8 px-3 text-base font-normal text-foreground/70">{g.label}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu className="gap-0.5">
                   {g.items.map(([label, to]) => {
@@ -50,9 +52,9 @@ function AppSidebar({ account }: { account: Account }) {
                     return (
                       <SidebarMenuItem key={to}>
                         <NavLink to={to} end={to === HOME} onClick={() => setOpenMobile(false)}
-                          className={cn("relative flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-offset-[-2px]",
-                            active ? "bg-primary/5 text-foreground" : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground")}>
-                          {active && <span aria-hidden className="absolute inset-y-2.5 left-0 w-0.5 bg-primary" />}
+                          className={cn("relative flex min-h-12 items-center rounded-md px-3 text-lg font-medium leading-tight focus-visible:outline-offset-[-2px]",
+                            active ? "bg-primary/15" : "hover:bg-border/60")}>
+                          {active && <span aria-hidden className="absolute inset-y-2 left-0 w-1 bg-primary" />}
                           {label}
                         </NavLink>
                       </SidebarMenuItem>
@@ -64,17 +66,19 @@ function AppSidebar({ account }: { account: Account }) {
           ))}
         </nav>
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border px-5 py-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">{account.displayName}</p>
-            <p className="truncate text-xs text-muted-foreground">{account.email}</p>
-          </div>
-          <button type="button" onClick={account.signOut} className="shrink-0 text-[13px] text-muted-foreground transition-colors hover:text-foreground">Sign out</button>
-        </div>
+      <SidebarFooter className="gap-3 border-t border-sidebar-border px-5 py-4">
+        <p className="truncate text-base text-foreground/70">Signed in as {account.displayName}</p>
+        <Button variant="soft" onClick={account.signOut}>Sign out</Button>
       </SidebarFooter>
     </Sidebar>
   );
+}
+
+/** The menu is always on screen on a computer; this brings it up on a phone, or back if it was hidden. */
+function MenuButton() {
+  const { isMobile, state, toggleSidebar } = useSidebar();
+  if (!isMobile && state === "expanded") return null;
+  return <Button variant="ink" aria-label="Home Office menu" onClick={toggleSidebar}>Menu</Button>;
 }
 
 /** Once a year, from a week before the April 15 deadline. */
@@ -115,45 +119,33 @@ function Shell({ account }: { account: Account }) {
     document.title = `${current?.[0] ?? "Home Office"} | Reed Digital Group`;
   }, [pathname]);
 
-  const initials = account.displayName.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
-    <SidebarProvider className="flex-col pt-[68px] md:pt-20" style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}>
+    <SidebarProvider className="flex-col pt-[68px] md:pt-20" style={{ "--sidebar-width": "17.5rem" } as React.CSSProperties}>
       <Header />
       <div className="flex w-full flex-1 md:[&>[data-state]>div:first-child]:h-0">
         <AppSidebar account={account} />
         <div className="min-w-0 flex-1">
           <div role="group" aria-label="Home Office controls" className="flex items-center gap-2 border-b border-border px-4 py-3 sm:px-6 md:px-8">
-            <SidebarTrigger className="h-9 w-9 shrink-0 text-muted-foreground hover:bg-secondary hover:text-foreground" />
-            <span className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">Home Office</span>
+            <MenuButton />
+            {!account.isAccountant && <Button variant="soft" className="px-4" onClick={() => setSearchOpen(true)}><Search aria-hidden />Search</Button>}
             <div className="ml-auto flex items-center gap-1 md:gap-2">
-              {!account.isAccountant && (
-                <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search"
-                  className="flex h-9 min-w-0 items-center gap-2.5 rounded-md border border-input bg-background px-2.5 text-sm text-muted-foreground transition-colors hover:border-foreground hover:text-foreground lg:w-64">
-                  <Search className="h-4 w-4 shrink-0" aria-hidden />
-                  <span className="hidden truncate lg:inline">Search</span>
-                  <kbd className="ml-auto hidden font-sans text-xs lg:inline">Ctrl K</kbd>
-                </button>
-              )}
               <NotificationBell />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="quiet" className="h-10 gap-2.5 pl-1.5 pr-1.5 text-foreground lg:pr-3" aria-label={`Account menu for ${account.displayName}`}>
-                    <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">{initials}</span>
-                    <span className="hidden max-w-[12rem] truncate lg:inline">{account.displayName}</span>
-                  </Button>
+                  <Button variant="soft" className="hidden sm:inline-flex">My account</Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56 rounded-sm py-2 shadow-lg">
-                  <p className="truncate px-3 py-2 text-xs text-muted-foreground">{account.email}</p>
-                  <DropdownMenuItem asChild className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to={`${HOME}/settings`}>Settings</Link></DropdownMenuItem>
-                  <DropdownMenuItem asChild className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to="/">Reed Digital Group site</Link></DropdownMenuItem>
+                <DropdownMenuContent align="end" className="w-64 rounded-sm py-2 shadow-lg">
+                  <p className="truncate px-3 py-2 text-base text-foreground/70">{account.email}</p>
+                  <DropdownMenuItem asChild className="px-3 py-3 text-lg focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to={`${HOME}/settings`}>Settings</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild className="px-3 py-3 text-lg focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to="/">Reed Digital Group website</Link></DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none" onSelect={account.signOut}>Sign out</DropdownMenuItem>
+                  <DropdownMenuItem className="px-3 py-3 text-lg focus:bg-secondary focus:text-foreground focus-visible:outline-none" onSelect={account.signOut}>Sign out</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           </div>
-          <main key={pathname} className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-20 pt-8 duration-300 animate-in fade-in slide-in-from-bottom-1 sm:px-6 md:px-8 md:pt-10">
-            <Suspense fallback={<ListSkeleton />}><Outlet /></Suspense>
+          <main key={pathname} className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-24 pt-8 sm:px-6 md:px-8 md:pt-10">
+            <PageErrorBoundary><Suspense fallback={<ListSkeleton />}><Outlet /></Suspense></PageErrorBoundary>
           </main>
         </div>
       </div>
@@ -182,8 +174,10 @@ export default function HomeOfficeLayout() {
 
   useEffect(() => {
     document.body.classList.add("home-office-shell");
+    // The site header's own menus are moved by script, which the style rule in index.css can't stop.
+    MotionGlobalConfig.skipAnimations = true;
     const title = document.title;
-    return () => { document.body.classList.remove("home-office-shell"); document.title = title; };
+    return () => { document.body.classList.remove("home-office-shell"); MotionGlobalConfig.skipAnimations = false; document.title = title; };
   }, []);
 
   useEffect(() => {

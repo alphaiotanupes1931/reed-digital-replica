@@ -26,27 +26,27 @@ export default function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o && unread) markRead.mutate(); }}>
       <PopoverTrigger asChild>
-        <Button variant="quiet" className="h-9 px-3" aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"}>
-          Inbox
-          {unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-[11px] font-semibold text-background">{unread}</span>}
+        <Button variant="quiet" className="px-3" aria-label={unread ? `Messages, ${unread} new` : "Messages"}>
+          Messages
+          {unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-sm font-semibold text-background">{unread}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-96 w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-sm p-0 shadow-lg">
-        <p className="border-b border-border px-5 py-3.5 text-sm font-semibold">Inbox</p>
+        <p className="border-b border-border px-5 py-5 text-base font-semibold">Messages</p>
         {isError ? (
-          <p role="alert" className="px-5 py-8 text-center text-sm text-destructive">Notifications couldn't be loaded.</p>
+          <p role="alert" className="px-5 py-8 text-center text-base text-destructive">Your messages didn't open. Please try again.</p>
         ) : items.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-muted-foreground">You're all caught up.</p>
+          <p className="px-5 py-8 text-center text-base text-foreground/70">No new messages.</p>
         ) : (
           <ul className="divide-y divide-border">
             {items.map((n) => (
               <li key={n.id} className="px-5 py-4">
-                <p className="text-sm font-medium">{n.title}</p>
-                {n.body && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{n.body}</p>}
-                <div className="mt-2 flex items-center gap-4 text-[13px]">
+                <p className="text-base font-medium">{n.title}</p>
+                {n.body && <p className="mt-1 text-base leading-relaxed text-foreground/70">{n.body}</p>}
+                <div className="mt-2 flex items-center gap-4 text-base">
                   {n.cta_url && <Link to={n.cta_url} onClick={() => setOpen(false)} className="font-medium text-brand-ink hover:underline">Open</Link>}
-                  <button type="button" onClick={() => dismiss.mutate(n.id)} className="text-muted-foreground hover:text-foreground">Dismiss</button>
-                  <span className="ml-auto text-muted-foreground">{formatDate(n.created_at, { month: "short", day: "numeric" })}</span>
+                  <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => dismiss.mutate(n.id)}>Remove</button>
+                  <span className="ml-auto text-foreground/70">{formatDate(n.created_at, { month: "short", day: "numeric" })}</span>
                 </div>
               </li>
             ))}
