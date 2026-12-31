@@ -42,8 +42,16 @@ export const wordmark = {
   textTransform: 'uppercase' as const,
   color: '#171717',
   textAlign: 'center' as const,
-  margin: '0 0 56px',
+  margin: '0 0 18px',
   textDecoration: 'none',
+}
+
+export const rule = {
+  width: '48px',
+  height: '2px',
+  lineHeight: '2px',
+  fontSize: '1px',
+  backgroundColor: brand,
 }
 
 export const h1 = {
@@ -100,10 +108,22 @@ export const hr = {
 export const footer = {
   fontSize: '13px',
   lineHeight: '1.7',
-  color: '#a3a3a3',
+  color: '#737373',
   textAlign: 'center' as const,
   margin: '0 0 10px',
 }
+
+export const footerName = {
+  ...footer,
+  fontSize: '11px',
+  fontWeight: 700 as const,
+  letterSpacing: '0.16em',
+  textTransform: 'uppercase' as const,
+  color: '#404040',
+  margin: '0 0 4px',
+}
+
+export const footerSmall = { ...footer, fontSize: '12px', margin: '16px 0 0' }
 
 export const link = { color: '#737373', textDecoration: 'underline' }
 
@@ -117,21 +137,37 @@ interface ShellProps {
 
 export const EmailShell = ({
   siteName,
-  siteUrl,
+  siteUrl = 'https://reeddigitalgroup.com',
   preview,
   children,
   footerNote,
 }: ShellProps) => (
   <Html lang="en" dir="ltr">
     <Head>
-      <title>Reed Digital Group</title>
+      <title>{siteName}</title>
     </Head>
     <Preview>{preview}</Preview>
     <Body style={main}>
       <Container style={container}>
+        <Text style={wordmark}>{siteName}</Text>
+        {/* A table cell, because Outlook ignores the size and centering of a plain block. */}
+        <table role="presentation" align="center" width="48" cellPadding={0} cellSpacing={0} style={{ margin: '0 auto 48px' }}>
+          <tbody>
+            <tr>
+              <td width="48" height="2" style={rule} />
+            </tr>
+          </tbody>
+        </table>
         <Section>{children}</Section>
-        <Hr style={hr} />
-        {footerNote ? <Text style={footer}>{footerNote}</Text> : null}
+        {footerNote ? <Text style={{ ...footer, margin: '32px 0 0' }}>{footerNote}</Text> : null}
+        <Hr style={{ ...hr, margin: '32px 0 28px' }} />
+        <Text style={footerName}>{siteName}</Text>
+        <Text style={footer}>
+          <Link href={siteUrl} style={link}>{siteUrl.replace(/^https?:\/\/(www\.)?|\/.*$/g, '')}</Link>
+        </Text>
+        <Text style={footerSmall}>
+          This is an automatic email. Please do not share links in it with anyone.
+        </Text>
       </Container>
     </Body>
   </Html>

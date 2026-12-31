@@ -6,15 +6,18 @@ import { EmailShell, code, h1, text } from './theme.tsx'
 
 interface ReauthenticationEmailProps {
   siteName?: string
+  siteUrl?: string
   token: string
 }
 
 export const ReauthenticationEmail = ({
   siteName = 'Reed Digital Group',
+  siteUrl,
   token,
 }: ReauthenticationEmailProps) => (
   <EmailShell
     siteName={siteName}
+    siteUrl={siteUrl}
     preview="Your verification code"
     footerNote="This code expires shortly. If you didn't request it, ignore this email."
   >

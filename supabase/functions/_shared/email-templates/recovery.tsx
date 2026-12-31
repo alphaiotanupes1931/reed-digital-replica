@@ -19,7 +19,7 @@ export const RecoveryEmail = ({
     siteName={siteName}
     siteUrl={siteUrl}
     preview={`Reset your ${siteName} password`}
-    footerNote="Didn't ask for this? Ignore this email — your password stays the same."
+    footerNote="Didn't ask for this? You can ignore this email. Your password stays the same."
   >
     <Heading style={h1}>Reset your password</Heading>
     <Text style={text}>
