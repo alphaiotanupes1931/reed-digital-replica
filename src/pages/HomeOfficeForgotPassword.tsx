@@ -3,11 +3,7 @@ import { useNavigate } from"react-router-dom";
 import { motion } from"framer-motion";
 import { supabase } from"@/integrations/supabase/client";
 import { useToast } from"@/hooks/use-toast";
-
-const inputCls =
-"w-full bg-secondary border border-border rounded-xl text-foreground px-4 py-3 text-sm focus:outline-none focus:border-brand transition-colors";
-const btnCls =
-"w-full bg-brand text-brand-foreground rounded-full py-3 rounded-full text-xs uppercase tracking-widest hover:bg-brand/90 transition-colors disabled:opacity-50";
+import AuthLayout, { AuthEyebrow, AuthHeading, authButton, authButtonOutline, authInput, authLabel, authLink } from "@/components/home-office/AuthLayout";
 
 const PASSWORD_RULES = [
   { test: (p: string) => p.length >= 8, label:"At least 8 characters" },
@@ -128,63 +124,58 @@ const HomeOfficeForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex items-center justify-center px-6 py-12">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md space-y-6">
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.3em] text-brand">Account Recovery</p>
-          <h1 className="text-2xl font-bold tracking-tight mt-2">
-            {step === 1 ?"Verify your account" :"Answer your questions"}
-          </h1>
-          <p className="text-xs text-muted-foreground mt-2">
-            {step === 1
-              ?"Enter the email tied to your Home Office account."
-              :"We'll reset your password if everything matches."}
-          </p>
-        </div>
+    <AuthLayout>
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <AuthEyebrow>Account Recovery</AuthEyebrow>
+        <AuthHeading title={step === 1 ?"Verify your account" :"Answer your questions"}>
+          {step === 1
+            ?"Enter the email tied to your Home Office account."
+            :"We'll reset your password if everything matches."}
+        </AuthHeading>
 
         {step === 1 ? (
           <form onSubmit={lookup} className="space-y-5">
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Email</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} required autoFocus />
+              <label className={authLabel}>Email</label>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} required autoFocus />
             </div>
-            <button type="submit" disabled={loading} className={btnCls}>
+            <button type="submit" disabled={loading} className={authButton}>
               {loading ?"Looking up..." :"Continue"}
             </button>
             <button
               type="button"
               onClick={sendResetEmail}
               disabled={sendingLink}
-              className="w-full border border-border rounded-full py-3 text-xs uppercase tracking-widest text-foreground hover:border-brand transition-colors disabled:opacity-50"
+              className={authButtonOutline}
             >
               {sendingLink ?"Sending..." :"Email me a reset link instead"}
             </button>
-            <button type="button" onClick={() => navigate("/home-office/login")} className="block w-full text-center text-[10px] uppercase tracking-widest text-muted-foreground hover:text-brand transition-colors">
+            <button type="button" onClick={() => navigate("/home-office/login")} className={`${authLink} block w-full text-center`}>
               ← Back to login
             </button>
           </form>
         ) : (
           <form onSubmit={reset} className="space-y-5">
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Birthdate</label>
-              <input type="date" value={birthdate} onChange={(e) => setBirthdate(e.target.value)} className={inputCls} required />
+              <label className={authLabel}>Birthdate</label>
+              <input type="date" value={birthdate} onChange={(e) => setBirthdate(e.target.value)} className={authInput} required />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{q1}</label>
-              <input value={a1} onChange={(e) => setA1(e.target.value)} className={inputCls} required />
+              <label className={authLabel}>{q1}</label>
+              <input value={a1} onChange={(e) => setA1(e.target.value)} className={authInput} required />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{q2}</label>
-              <input value={a2} onChange={(e) => setA2(e.target.value)} className={inputCls} required />
+              <label className={authLabel}>{q2}</label>
+              <input value={a2} onChange={(e) => setA2(e.target.value)} className={authInput} required />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">New password</label>
-              <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={inputCls} required autoComplete="new-password" />
-              <ul className="mt-3 space-y-1 text-[10px] uppercase tracking-widest">
+              <label className={authLabel}>New password</label>
+              <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={authInput} required autoComplete="new-password" />
+              <ul className="mt-3 space-y-1 text-xs">
                 {PASSWORD_RULES.map((r) => {
                   const ok = r.test(newPassword);
                   return (
-                    <li key={r.label} className={ok ?"text-brand" :"text-white/40"}>
+                    <li key={r.label} className={ok ?"text-brand-ink" :"text-muted-foreground"}>
                       [{ok ?"x" :""}] {r.label}
                     </li>
                   );
@@ -192,19 +183,19 @@ const HomeOfficeForgotPassword = () => {
               </ul>
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Confirm password</label>
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputCls} required autoComplete="new-password" />
+              <label className={authLabel}>Confirm password</label>
+              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={authInput} required autoComplete="new-password" />
             </div>
-            <button type="submit" disabled={loading} className={btnCls}>
+            <button type="submit" disabled={loading} className={authButton}>
               {loading ?"Verifying..." :"Reset Password"}
             </button>
-            <button type="button" onClick={() => setStep(1)} className="block w-full text-center text-[10px] uppercase tracking-widest text-muted-foreground hover:text-brand transition-colors">
+            <button type="button" onClick={() => setStep(1)} className={`${authLink} block w-full text-center`}>
               ← Start over
             </button>
           </form>
         )}
       </motion.div>
-    </div>
+    </AuthLayout>
   );
 };
 

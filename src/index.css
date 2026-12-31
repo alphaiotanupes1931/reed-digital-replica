@@ -93,24 +93,6 @@
     --shadow-panel: 0 1px 2px hsl(40 20% 20% / 0.04), 0 8px 24px -16px hsl(40 20% 20% / 0.12);
     --shadow-float: 0 2px 6px hsl(40 20% 20% / 0.06), 0 24px 48px -20px hsl(40 20% 20% / 0.25);
   }
-
-  /* Home Office interior: the same palette on a warm working surface. Set on body so dialogs and menus match. */
-  body.ho {
-    --background: 40 20% 97.5%;
-    --muted: 40 14% 94.5%;
-    --muted-foreground: 40 4% 38%;
-    --secondary: 40 14% 94.5%;
-    --accent: 40 14% 94%;
-    --accent-foreground: 0 0% 9%;
-    --border: 40 10% 89%;
-    --input: 40 9% 84%;
-    --ring: 43 68% 46%;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 40 4% 32%;
-    --sidebar-accent: 40 18% 95.5%;
-    --sidebar-border: 40 10% 90%;
-    --radius: 0.75rem;
-  }
 }
 
 @layer base {
@@ -293,12 +275,13 @@ button:focus-visible {
   outline-offset: 4px;
 }
 
-/* The marketing scroll bar has no place over the app shell. */
-body.ho [data-scroll-progress] { display: none; }
+/* The marketing scroll bar has no place over the Home Office or its sign-in and setup screens. */
+body.home-office-shell [data-scroll-progress],
+body:has([data-auth-header]) [data-scroll-progress] { display: none; }
 
 /* Softer dialog backdrop inside the Home Office. */
-body.ho > .fixed.inset-0[data-state] {
-  background: hsl(40 10% 10% / 0.32);
+body.home-office-shell > .fixed.inset-0[data-state] {
+  background: hsl(var(--foreground) / 0.32);
   backdrop-filter: blur(3px);
 }
 

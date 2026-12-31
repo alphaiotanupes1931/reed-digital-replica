@@ -5,6 +5,8 @@ import type { Session } from "@supabase/supabase-js";
 import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/rdg-header-logo.png";
+import BrandLockup from "@/components/BrandLockup";
+import { ACCOUNTANT_NAV, HOME, OWNER_NAV } from "@/components/home-office/nav";
 import { Account, AccountContext, fetchProfile, must } from "@/hooks/use-home-office";
 import { todayISO } from "@/lib/home-office";
 import { ConfirmProvider, ErrorState, ListSkeleton } from "@/components/home-office/ui";
@@ -21,39 +23,26 @@ import { cn } from "@/lib/utils";
 
 /** Accounts that skip onboarding and the subscription step. */
 const OWNER_EMAILS = ["terellebony@gmail.com", "kimorataylor294@gmail.com"];
-const HOME = "/home-office";
-
-const OWNER_NAV = [
-  { label: "Workspace", items: [["Dashboard", HOME], ["Planner", `${HOME}/planner`], ["Notes", `${HOME}/notes`]] },
-  { label: "Business", items: [["Invoices", `${HOME}/invoices`], ["Client Portal", `${HOME}/clients`], ["Bill Tracker", `${HOME}/bills`]] },
-  { label: "Finance", items: [["Taxes", `${HOME}/taxes`], ["Accounting", `${HOME}/accounting`]] },
-  { label: "Account", items: [["Settings", `${HOME}/settings`], ["Help", `${HOME}/help`]] },
-];
-const ACCOUNTANT_NAV = [
-  { label: "Workspace", items: [["Clients", `${HOME}/accountant`]] },
-  { label: "Account", items: [["Settings", `${HOME}/settings`], ["Help", `${HOME}/help`]] },
-];
+const homeOf = (account: Account) => (account.isAccountant ? `${HOME}/accountant` : HOME);
 
 function AppSidebar({ account }: { account: Account }) {
-  const { setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const { pathname } = useLocation();
   const groups = account.isAccountant ? ACCOUNTANT_NAV : OWNER_NAV;
   return (
-    <Sidebar>
-      <SidebarHeader className="px-5 pb-4 pt-6">
-        <Link to={account.isAccountant ? `${HOME}/accountant` : HOME} onClick={() => setOpenMobile(false)} className="flex items-center gap-3">
-          <img src={logo} alt="" className="h-9 w-9" />
-          <span className="min-w-0">
-            <span className="block truncate font-display text-[15px] font-semibold leading-tight tracking-tight text-foreground">Reed Digital Group</span>
-            <span className="block text-[13px] text-muted-foreground">Home Office</span>
-          </span>
-        </Link>
-      </SidebarHeader>
-      <SidebarContent className="px-3">
+    <Sidebar className="md:top-20 md:h-[calc(100svh-5rem)]">
+      {isMobile && (
+        <SidebarHeader className="border-b border-border p-5">
+          <Link to={homeOf(account)} onClick={() => setOpenMobile(false)} className="self-start">
+            <img src={logo} alt="Reed Digital Group" className="h-7 w-auto" />
+          </Link>
+        </SidebarHeader>
+      )}
+      <SidebarContent className="px-3 pt-4">
         <nav aria-label="Home Office">
           {groups.map((g) => (
             <SidebarGroup key={g.label} className="px-0 py-2">
-              <SidebarGroupLabel className="h-7 px-3 text-xs font-medium text-muted-foreground">{g.label}</SidebarGroupLabel>
+              <SidebarGroupLabel className="h-8 px-3 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{g.label}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu className="gap-0.5">
                   {g.items.map(([label, to]) => {
@@ -61,9 +50,9 @@ function AppSidebar({ account }: { account: Account }) {
                     return (
                       <SidebarMenuItem key={to}>
                         <NavLink to={to} end={to === HOME} onClick={() => setOpenMobile(false)}
-                          className={cn("relative flex h-10 items-center rounded-xl px-3 text-sm transition-colors focus-visible:outline-offset-[-2px]",
-                            active ? "bg-sidebar-accent font-medium text-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-foreground")}>
-                          {active && <span aria-hidden className="absolute inset-y-2.5 left-0 w-[3px] rounded-full bg-brand" />}
+                          className={cn("relative flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-offset-[-2px]",
+                            active ? "bg-primary/5 text-foreground" : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground")}>
+                          {active && <span aria-hidden className="absolute inset-y-2.5 left-0 w-0.5 bg-primary" />}
                           {label}
                         </NavLink>
                       </SidebarMenuItem>
@@ -108,6 +97,7 @@ function useTaxSeasonNotice({ userId, profile, isAccountant }: Account) {
 
 function Shell({ account }: { account: Account }) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const { pathname } = useLocation();
   useTaxSeasonNotice(account);
 
@@ -120,6 +110,12 @@ function Shell({ account }: { account: Account }) {
   }, [account.isAccountant]);
 
   useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
     window.scrollTo(0, 0);
     const items = [...OWNER_NAV, ...ACCOUNTANT_NAV].flatMap((g) => g.items);
     const current = items.filter(([, to]) => pathname === to || pathname.startsWith(`${to}/`)).sort((a, b) => b[1].length - a[1].length)[0];
@@ -128,39 +124,41 @@ function Shell({ account }: { account: Account }) {
 
   const initials = account.displayName.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
-    <SidebarProvider style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}>
-      <AppSidebar account={account} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border/70 bg-background/85 px-4 backdrop-blur-md md:px-8">
-          <SidebarTrigger className="h-9 w-9 rounded-full text-muted-foreground" />
+    <SidebarProvider className="flex-col" style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}>
+      {/* Same height, background and scroll behavior as the site header. */}
+      <header className={cn("sticky top-0 z-30 flex h-[60px] items-center gap-2 px-4 transition-all duration-300 md:h-20 md:gap-4 md:px-6", isScrolled ? "bg-background/95 shadow-sm backdrop-blur-sm" : "bg-background")}>
+        <SidebarTrigger className="h-9 w-9 shrink-0 text-muted-foreground hover:bg-secondary hover:text-foreground" />
+        <BrandLockup to={homeOf(account)} />
+        <div className="ml-auto flex items-center gap-1 md:gap-2">
           {!account.isAccountant && (
             <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search"
-              className="flex h-9 min-w-0 items-center gap-2.5 rounded-full border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground sm:w-72">
+              className="flex h-9 min-w-0 items-center gap-2.5 rounded-md border border-input bg-background px-2.5 text-sm text-muted-foreground transition-colors hover:border-foreground hover:text-foreground lg:w-64">
               <Search className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="hidden truncate sm:inline">Search</span>
-              <kbd className="ml-auto hidden font-sans text-xs sm:inline">Ctrl K</kbd>
+              <span className="hidden truncate lg:inline">Search</span>
+              <kbd className="ml-auto hidden font-sans text-xs lg:inline">Ctrl K</kbd>
             </button>
           )}
-          <div className="ml-auto flex items-center gap-1">
-            <NotificationBell />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="quiet" className="h-10 gap-2.5 pl-1.5 pr-1.5 text-foreground sm:pr-3.5" aria-label={`Account menu for ${account.displayName}`}>
-                  <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">{initials}</span>
-                  <span className="hidden max-w-[12rem] truncate sm:inline">{account.displayName}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5 shadow-float">
-                <p className="truncate px-3 py-2 text-xs text-muted-foreground">{account.email}</p>
-                <DropdownMenuItem asChild className="rounded-xl px-3 py-2"><Link to={`${HOME}/settings`}>Settings</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild className="rounded-xl px-3 py-2"><Link to="/">Reed Digital Group site</Link></DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="rounded-xl px-3 py-2" onSelect={account.signOut}>Sign out</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </header>
-        <main key={pathname} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 duration-300 animate-in fade-in slide-in-from-bottom-1 sm:px-6 md:px-8 md:pt-10">
+          <NotificationBell />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="quiet" className="h-10 gap-2.5 pl-1.5 pr-1.5 text-foreground lg:pr-3" aria-label={`Account menu for ${account.displayName}`}>
+                <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">{initials}</span>
+                <span className="hidden max-w-[12rem] truncate lg:inline">{account.displayName}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 rounded-sm py-2 shadow-lg">
+              <p className="truncate px-3 py-2 text-xs text-muted-foreground">{account.email}</p>
+              <DropdownMenuItem asChild className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to={`${HOME}/settings`}>Settings</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to="/">Reed Digital Group site</Link></DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none" onSelect={account.signOut}>Sign out</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+      <div className="flex w-full flex-1 md:[&>[data-state]>div:first-child]:h-0">
+        <AppSidebar account={account} />
+        <main key={pathname} className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-20 pt-8 duration-300 animate-in fade-in slide-in-from-bottom-1 sm:px-6 md:px-8 md:pt-10">
           <Suspense fallback={<ListSkeleton />}><Outlet /></Suspense>
         </main>
       </div>
@@ -177,7 +175,7 @@ const ShellSkeleton = () => (
     </div>
     <div className="mx-auto w-full max-w-6xl px-6 pt-28">
       <Skeleton className="h-9 w-64" />
-      <div className="mt-10 grid gap-4 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
+      <div className="mt-10 grid gap-4 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-lg" />)}</div>
     </div>
   </div>
 );
@@ -188,9 +186,9 @@ export default function HomeOfficeLayout() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
 
   useEffect(() => {
-    document.body.classList.add("ho");
+    document.body.classList.add("home-office-shell");
     const title = document.title;
-    return () => { document.body.classList.remove("ho"); document.title = title; };
+    return () => { document.body.classList.remove("home-office-shell"); document.title = title; };
   }, []);
 
   useEffect(() => {

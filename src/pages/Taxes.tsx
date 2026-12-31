@@ -91,13 +91,13 @@ export default function Taxes() {
   return (
     <>
       <PageHeader title={<>Taxes <span className="text-brand-ink">{year}</span></>} description="Keep the year's records in one place, ready for your accountant."
-        actions={<Choice aria-label="Tax year" value={year} onChange={setYear} options={years} className="h-10 w-28 rounded-full" />} />
+        actions={<Choice aria-label="Tax year" value={year} onChange={setYear} options={years} className="h-10 w-28" />} />
       {!profile?.stripe_income_choice && (
         <Panel className="mb-6" title="Do you take business payments with Stripe?" description="Connect it and every charge is added to your income. Zelle, Cash App and cash are always added by you.">
           <div className="flex flex-wrap gap-2"><Button variant="ink" onClick={() => setStripeOpen(true)}>Connect Stripe</Button><Button variant="soft" disabled={choose.isPending} onClick={() => choose.mutate({ choice: "manual" })}>No, I'll add income myself</Button></div>
         </Panel>
       )}
-      {pullError && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-3.5 text-sm"><span>Stripe income couldn't be updated. {pullError}</span><Button variant="soft" className="h-8 text-[13px]" onClick={() => setStripeOpen(true)}>Update key</Button></div>}
+      {pullError && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-5 py-3.5 text-sm"><span>Stripe income couldn't be updated. {pullError}</span><Button variant="soft" className="h-8 text-[13px]" onClick={() => setStripeOpen(true)}>Update key</Button></div>}
       {data.isError ? <Panel><ErrorState error={data.error} retry={() => data.refetch()} /></Panel> : (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -337,7 +337,7 @@ function W2Forms({ rows, year }: { rows: W2[]; year: string }) {
           if (!Object.keys(next).length) upload.mutate();
         }}>
           <Field label="Employer" error={errors.employer}>{(p) => <input {...p} value={employer} maxLength={120} onChange={(e) => setEmployer(e.target.value)} className={inputCls} autoFocus />}</Field>
-          <Field label="File" error={errors.file} hint="PDF or image, up to 15 MB.">{(p) => <input {...p} type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={cn(inputCls, "h-auto py-2.5 file:mr-3 file:rounded-full file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-[13px]")} />}</Field>
+          <Field label="File" error={errors.file} hint="PDF or image, up to 15 MB.">{(p) => <input {...p} type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={cn(inputCls, "h-auto py-2.5 file:mr-3 file:rounded-sm file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-[13px]")} />}</Field>
           <Field label="Notes" optional>{(p) => <input {...p} value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} className={inputCls} />}</Field>
           <div className="flex justify-end gap-2"><Button type="button" variant="quiet" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="ink" disabled={upload.isPending}>{upload.isPending ? "Uploading…" : "Upload"}</Button></div>
         </form>
@@ -367,7 +367,7 @@ function TaxCalendar({ events, year }: { year: string; events: { date: string; k
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <span key={d} className="pb-2 text-xs text-muted-foreground">{d}</span>)}
           {cells.map((d, n) => d === null ? <span key={n} /> : (
             <button key={d} type="button" aria-pressed={selected === d} aria-label={`${formatDate(d)}, ${byDate.get(d)?.length ?? 0} items`} onClick={() => setSelected(selected === d ? null : d)}
-              className={cn("flex h-12 flex-col items-center justify-center rounded-xl text-sm tabular-nums transition-colors sm:h-16", selected === d ? "bg-foreground text-background" : "hover:bg-accent", d === today && selected !== d && "font-semibold text-brand-ink")}>
+              className={cn("flex h-12 flex-col items-center justify-center rounded-md text-sm tabular-nums transition-colors sm:h-16", selected === d ? "bg-foreground text-background" : "hover:bg-secondary", d === today && selected !== d && "font-semibold text-brand-ink")}>
               {Number(d.slice(8))}<span aria-hidden className={cn("mt-1 h-1.5 w-1.5 rounded-full", byDate.has(d) ? "bg-brand" : "bg-transparent")} />
             </button>
           ))}

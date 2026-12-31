@@ -30,11 +30,11 @@ export default function SharedInvoice() {
     },
   });
   useEffect(() => {
-    document.body.classList.add("ho");
+    document.body.classList.add("home-office-shell");
     const robots = document.querySelector('meta[name="robots"]');
     const [title, was] = [document.title, robots?.getAttribute("content")];
     robots?.setAttribute("content", "noindex");
-    return () => { document.body.classList.remove("ho"); document.title = title; if (was) robots?.setAttribute("content", was); };
+    return () => { document.body.classList.remove("home-office-shell"); document.title = title; if (was) robots?.setAttribute("content", was); };
   }, []);
   useEffect(() => { if (data) document.title = `Invoice ${data.invoice.invoice_number ?? ""} | ${data.business.name}`; }, [data]);
 
@@ -47,7 +47,7 @@ export default function SharedInvoice() {
     );
   }
   if (isError) return <main className="min-h-screen bg-background pt-24"><ErrorState error={error} retry={() => refetch()} /></main>;
-  if (isPending) return <main role="status" aria-label="Loading invoice" className="min-h-screen bg-background px-4 py-10"><Skeleton className="mx-auto h-[70vh] max-w-3xl rounded-2xl" /></main>;
+  if (isPending) return <main role="status" aria-label="Loading invoice" className="min-h-screen bg-background px-4 py-10"><Skeleton className="mx-auto h-[70vh] max-w-3xl rounded-lg" /></main>;
 
   const { business, client, invoice } = data;
   const doc = { invoice, business, clientName: client.name, clientEmail: client.email, clientAddress: client.address };
@@ -65,7 +65,7 @@ export default function SharedInvoice() {
         </div>
         <InvoiceSheet {...doc} type={paid ? "receipt" : "invoice"} />
         {invoiceBalance(invoice) > 0 && !business.pays_in_portal && (business.zelle_handle || business.cashapp_handle) && (
-          <div className="mt-5 rounded-2xl border border-border/80 bg-card p-6 text-[15px] shadow-panel">
+          <div className="mt-5 rounded-lg border border-border bg-card p-6 text-[15px]">
             <h2 className="mb-2 text-[17px]">How to pay</h2>
             {business.zelle_handle && <p>Zelle: <span className="font-medium">{business.zelle_handle}</span></p>}
             {business.cashapp_handle && <p>Cash App: <span className="font-medium">{business.cashapp_handle}</span></p>}

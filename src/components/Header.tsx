@@ -3,6 +3,7 @@ import { Menu, X, ChevronDown } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import logo from "@/assets/rdg-header-logo.png";
+import BrandLockup from "@/components/BrandLockup";
 import {
   Sheet,
   SheetContent,
@@ -129,7 +130,8 @@ const Header = () => {
     if (item.children) {
       return item.children.some((c) => location.pathname === c.href);
     }
-    return location.pathname === item.href;
+    // Signed-out visitors land on /home-office/welcome.
+    return location.pathname === item.href || (item.href === "/home-office" && location.pathname === "/home-office/welcome");
   };
 
   return (
@@ -143,16 +145,7 @@ const Header = () => {
       <div className="container mx-auto">
         <div className="flex items-center justify-between py-4 md:py-5">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3">
-            <img
-              src={logo}
-              alt="Reed Digital Group"
-              className="h-7 md:h-10 w-auto"
-            />
-            <span className="hidden sm:block text-sm md:text-base font-bold tracking-[0.15em] uppercase text-brand">
-              Reed Digital Group
-            </span>
-          </Link>
+          <BrandLockup />
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-6">
@@ -168,7 +161,7 @@ const Header = () => {
                   key={item.label}
                   to={item.href!}
                   className={`nav-link ${
-                    location.pathname === item.href ? "text-foreground" : ""
+                    isChildActive(item) ? "text-foreground" : ""
                   }`}
                 >
                   {item.label}
@@ -257,7 +250,7 @@ const Header = () => {
                         to={item.href!}
                         onClick={() => setMobileOpen(false)}
                         className={`block px-5 py-3 text-sm font-medium transition-colors ${
-                          location.pathname === item.href
+                          isChildActive(item)
                             ? "text-primary bg-primary/5"
                             : "hover:bg-secondary"
                         }`}

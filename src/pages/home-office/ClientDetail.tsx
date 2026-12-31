@@ -67,7 +67,7 @@ export default function ClientDetail() {
             <ul className="divide-y divide-border/70">
               {theirs.map((i) => (
                 <li key={i.id}>
-                  <Link to={`/home-office/invoices/${i.id}`} className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-accent/60 focus-visible:outline-offset-[-2px] md:px-6">
+                  <Link to={`/home-office/invoices/${i.id}`} className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-secondary focus-visible:outline-offset-[-2px] md:px-6">
                     <span className="min-w-0"><span className="block truncate text-[15px] font-medium">{i.service}</span><span className="text-[13px] text-muted-foreground">{i.invoice_number} · Due {formatDate(i.due_date)}</span></span>
                     <span className="flex shrink-0 items-center gap-4"><StatusPill status={invoiceStatus(i)} /><span className="text-[15px] font-medium tabular-nums">{formatMoney(billedAmount(i))}</span></span>
                   </Link>
@@ -132,7 +132,7 @@ function Project({ client, onDirty }: { client: Client; onDirty: (d: boolean) =>
       <Panel title="Phases" action={<Button type="button" variant="quiet" className="h-8 text-[13px]" onClick={() => change(phases.map((p) => ({ ...p, status: "complete" })))}>Mark all complete</Button>}>
         <ol className="space-y-2.5">
           {phases.map((p, n) => (
-            <li key={n} className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 rounded-2xl border p-2.5 transition-colors sm:grid-cols-[minmax(0,1fr)_11rem_auto]", p.status === "complete" ? "border-success/40 bg-success/5" : "border-border/80")}>
+            <li key={n} className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 rounded-lg border p-2.5 transition-colors sm:grid-cols-[minmax(0,1fr)_11rem_auto]", p.status === "complete" ? "border-success/40 bg-success/5" : "border-border")}>
               <input aria-label={`Phase ${n + 1} name`} value={p.name} maxLength={80} placeholder="Phase name" onChange={(e) => change(phases.map((x, i) => (i === n ? { ...x, name: e.target.value } : x)))} className={cn(inputCls, "col-span-2 sm:col-span-1")} />
               <Choice aria-label={`Phase ${n + 1} status`} value={p.status} options={PHASE_OPTIONS} onChange={(v) => change(phases.map((x, i) => (i === n ? { ...x, status: v as PhaseStatus } : x)))} />
               <Button type="button" variant="quiet" className="h-11 text-[13px]" aria-label={`Remove phase ${n + 1}`} onClick={() => change(phases.filter((_, i) => i !== n))}>Remove</Button>

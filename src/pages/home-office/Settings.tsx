@@ -84,7 +84,7 @@ function Business({ profile, simple, onDirty }: { profile: Profile; simple: bool
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
         {!simple && (
           <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
-            <div className="flex h-20 w-40 items-center justify-center rounded-2xl border border-border bg-background p-3">
+            <div className="flex h-20 w-40 items-center justify-center rounded-md border border-border bg-background p-3">
               {form.logo_url ? <img src={form.logo_url} alt="Your logo" className="max-h-full max-w-full object-contain" /> : <span className="text-[13px] text-muted-foreground">No logo</span>}
             </div>
             <div>

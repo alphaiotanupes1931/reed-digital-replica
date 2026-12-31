@@ -3,12 +3,8 @@ import { useNavigate, useSearchParams } from"react-router-dom";
 import { motion } from"framer-motion";
 import { supabase } from"@/integrations/supabase/client";
 import { useToast } from"@/hooks/use-toast";
+import AuthLayout, { AuthEyebrow, AuthHeading, authButton, authInput, authLabel, authLink, authOption, authOptionOff, authOptionOn } from "@/components/home-office/AuthLayout";
 import { SECURITY_QUESTIONS, hashAnswer } from"@/lib/security-questions";
-
-const inputCls =
-"w-full bg-secondary border border-border rounded-xl text-foreground px-4 py-3 text-sm focus:outline-none focus:border-brand transition-colors";
-const btnCls =
-"w-full bg-brand text-brand-foreground rounded-full py-3 rounded-full text-xs uppercase tracking-widest hover:bg-brand/90 transition-colors disabled:opacity-50";
 
 const REFERRAL_OPTIONS = [
 "Google search",
@@ -235,16 +231,12 @@ const HomeOfficeOnboarding = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md">
+    <AuthLayout>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-2"
         >
-          <p className="text-[10px] uppercase tracking-[0.3em] text-brand">
-            {step === 0 ?"Account type" : `Step ${step} of 7`}
-          </p>
+          <AuthEyebrow>{step === 0 ?"Account type" : `Step ${step} of 7`}</AuthEyebrow>
         </motion.div>
 
         {step === 0 ? (
@@ -252,19 +244,18 @@ const HomeOfficeOnboarding = () => {
             key="step0"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
+            className="space-y-5"
           >
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">Are you a business owner or an accountant?</h1>
-              <p className="text-xs text-muted-foreground mt-2">We set up your workspace differently for each.</p>
-            </div>
+            <AuthHeading title="Are you a business owner or an accountant?">
+              We set up your workspace differently for each.
+            </AuthHeading>
             <div className="grid grid-cols-1 gap-2">
-              <button onClick={() => handleAccountTypeNext("owner")} className="text-left px-4 py-4 border border-border hover:border-brand">
-                <div className="text-sm font-bold">Business owner</div>
+              <button onClick={() => handleAccountTypeNext("owner")} className="rounded-lg border border-border px-5 py-4 text-left transition-colors hover:border-foreground">
+                <div className="text-sm font-medium">Business owner</div>
                 <div className="text-xs text-muted-foreground mt-1">Track income, expenses, invoices, taxes, and notify your accountant.</div>
               </button>
-              <button onClick={() => handleAccountTypeNext("accountant")} className="text-left px-4 py-4 border border-border hover:border-brand">
-                <div className="text-sm font-bold">Accountant</div>
+              <button onClick={() => handleAccountTypeNext("accountant")} className="rounded-lg border border-border px-5 py-4 text-left transition-colors hover:border-foreground">
+                <div className="text-sm font-medium">Accountant</div>
                 <div className="text-xs text-muted-foreground mt-1">Get an Accountant ID, accept client requests, and review their books.</div>
               </button>
             </div>
@@ -275,29 +266,24 @@ const HomeOfficeOnboarding = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             onSubmit={handleNext}
-            className="space-y-6"
+            className="space-y-5"
           >
+            <AuthHeading title="What's your name?">
+              We'll use this across your Home Office.
+            </AuthHeading>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                What's your name?
-              </h1>
-              <p className="text-xs text-muted-foreground mt-2">
-                We'll use this across your Home Office.
-              </p>
-            </div>
-            <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">
+              <label className={authLabel}>
                 Full Name
               </label>
               <input
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className={inputCls}
+                className={authInput}
                 required
                 autoFocus
               />
             </div>
-            <button type="submit" className={btnCls}>
+            <button type="submit" className={authButton}>
               Continue
             </button>
           </motion.form>
@@ -307,24 +293,21 @@ const HomeOfficeOnboarding = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             onSubmit={handleBirthPhoneNext}
-            className="space-y-6"
+            className="space-y-5"
           >
+            <AuthHeading title="A few recovery details.">
+              Please enter your <span className="font-medium text-foreground">correct birthdate</span> — this will be used in password recovery if you ever get locked out.
+            </AuthHeading>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">A few recovery details.</h1>
-              <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                Please enter your <span className="text-brand">correct birthdate</span> — this will be used in password recovery if you ever get locked out.
-              </p>
+              <label className={authLabel}>Birthdate</label>
+              <input type="date" value={birthdate} onChange={(e) => setBirthdate(e.target.value)} className={authInput} required />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Birthdate</label>
-              <input type="date" value={birthdate} onChange={(e) => setBirthdate(e.target.value)} className={inputCls} required />
+              <label className={authLabel}>Phone number</label>
+              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={authInput} placeholder="(555) 555-5555" required />
+              <p className="text-xs text-muted-foreground mt-2">Used for recovery only.</p>
             </div>
-            <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Phone number</label>
-              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="(555) 555-5555" required />
-              <p className="text-[10px] text-white/40 mt-2 uppercase tracking-widest">Used for recovery only.</p>
-            </div>
-            <button type="submit" className={btnCls}>Continue</button>
+            <button type="submit" className={authButton}>Continue</button>
           </motion.form>
         ) : step === 3 ? (
           <motion.form
@@ -332,35 +315,32 @@ const HomeOfficeOnboarding = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             onSubmit={handleSecurityNext}
-            className="space-y-6"
+            className="space-y-5"
           >
+            <AuthHeading title="Pick 2 security questions.">
+              If you forget your password we'll ask these along with your email and birthdate. Answers are hashed before storage.
+            </AuthHeading>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">Pick 2 security questions.</h1>
-              <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                If you forget your password we'll ask these along with your email and birthdate. Answers are hashed before storage.
-              </p>
-            </div>
-            <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Question 1</label>
-              <select value={q1} onChange={(e) => setQ1(e.target.value)} className={inputCls} required>
-                <option value="" className="bg-black">Select a question…</option>
+              <label className={authLabel}>Question 1</label>
+              <select value={q1} onChange={(e) => setQ1(e.target.value)} className={authInput} required>
+                <option value="">Select a question…</option>
                 {SECURITY_QUESTIONS.filter((q) => q !== q2).map((q) => (
-                  <option key={q} value={q} className="bg-black">{q}</option>
+                  <option key={q} value={q}>{q}</option>
                 ))}
               </select>
-              <input value={a1} onChange={(e) => setA1(e.target.value)} className={`${inputCls} mt-2`} placeholder="Your answer" required />
+              <input value={a1} onChange={(e) => setA1(e.target.value)} className={`${authInput} mt-2`} placeholder="Your answer" required />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Question 2</label>
-              <select value={q2} onChange={(e) => setQ2(e.target.value)} className={inputCls} required>
-                <option value="" className="bg-black">Select a question…</option>
+              <label className={authLabel}>Question 2</label>
+              <select value={q2} onChange={(e) => setQ2(e.target.value)} className={authInput} required>
+                <option value="">Select a question…</option>
                 {SECURITY_QUESTIONS.filter((q) => q !== q1).map((q) => (
-                  <option key={q} value={q} className="bg-black">{q}</option>
+                  <option key={q} value={q}>{q}</option>
                 ))}
               </select>
-              <input value={a2} onChange={(e) => setA2(e.target.value)} className={`${inputCls} mt-2`} placeholder="Your answer" required />
+              <input value={a2} onChange={(e) => setA2(e.target.value)} className={`${authInput} mt-2`} placeholder="Your answer" required />
             </div>
-            <button type="submit" className={btnCls}>Continue</button>
+            <button type="submit" className={authButton}>Continue</button>
           </motion.form>
         ) : step === 4 ? (
           <motion.form
@@ -368,27 +348,24 @@ const HomeOfficeOnboarding = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             onSubmit={handleBusinessNext}
-            className="space-y-6"
+            className="space-y-5"
           >
+            <AuthHeading title="What's your business called?">
+              This is the name your clients will see in the Client Portal when they go to pay you.
+            </AuthHeading>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">What's your business called?</h1>
-              <p className="text-xs text-muted-foreground mt-2">
-                This is the name your clients will see in the Client Portal when they go to pay you.
-              </p>
-            </div>
-            <div>
-              <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">
+              <label className={authLabel}>
                 Business Name
               </label>
               <input
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                className={inputCls}
+                className={authInput}
                 required
                 autoFocus
               />
             </div>
-            <button type="submit" className={btnCls}>
+            <button type="submit" className={authButton}>
               Continue
             </button>
           </motion.form>
@@ -398,14 +375,11 @@ const HomeOfficeOnboarding = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             onSubmit={handlePaymentsNext}
-            className="space-y-6"
+            className="space-y-5"
           >
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">How do your clients pay you?</h1>
-              <p className="text-xs text-muted-foreground mt-2">
-                Pick all that apply. We'll show these in your Client Portal so clients know how to send payment. You can add Stripe later from Profile.
-              </p>
-            </div>
+            <AuthHeading title="How do your clients pay you?">
+              Pick all that apply. We'll show these in your Client Portal so clients know how to send payment. You can add Stripe later from Profile.
+            </AuthHeading>
             <div className="grid grid-cols-2 gap-2">
               {PAYMENT_OPTIONS.map((opt) => {
                 const on = methods.includes(opt.value);
@@ -414,9 +388,7 @@ const HomeOfficeOnboarding = () => {
                     key={opt.value}
                     type="button"
                     onClick={() => toggleMethod(opt.value)}
-                    className={`px-4 py-3 text-sm border transition-colors ${
-                      on ?"border-brand text-brand" :"border-border text-muted-foreground hover:border-white/30"
-                    }`}
+                    className={`${authOption} ${on ? authOptionOn : authOptionOff}`}
                   >
                     {opt.label}
                   </button>
@@ -425,17 +397,17 @@ const HomeOfficeOnboarding = () => {
             </div>
             {methods.includes("zelle") && (
               <div>
-                <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Zelle</label>
-                <input value={zelle} onChange={(e) => setZelle(e.target.value)} className={inputCls} placeholder="email or phone" />
+                <label className={authLabel}>Zelle</label>
+                <input value={zelle} onChange={(e) => setZelle(e.target.value)} className={authInput} placeholder="email or phone" />
               </div>
             )}
             {methods.includes("cashapp") && (
               <div>
-                <label className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Cash App</label>
-                <input value={cashapp} onChange={(e) => setCashapp(e.target.value)} className={inputCls} placeholder="$yourtag" />
+                <label className={authLabel}>Cash App</label>
+                <input value={cashapp} onChange={(e) => setCashapp(e.target.value)} className={authInput} placeholder="$yourtag" />
               </div>
             )}
-            <button type="submit" className={btnCls}>Continue</button>
+            <button type="submit" className={authButton}>Continue</button>
           </motion.form>
         ) : step === 6 ? (
           <motion.form
@@ -443,33 +415,24 @@ const HomeOfficeOnboarding = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             onSubmit={handleSaveProfile}
-            className="space-y-6"
+            className="space-y-5"
           >
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                How did you find us?
-              </h1>
-              <p className="text-xs text-muted-foreground mt-2">
-                Helps us know what's working.
-              </p>
-            </div>
+            <AuthHeading title="How did you find us?">
+              Helps us know what's working.
+            </AuthHeading>
             <div className="space-y-2">
               {REFERRAL_OPTIONS.map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => setReferral(opt)}
-                  className={`w-full text-left px-4 py-3 text-sm border transition-colors ${
-                    referral === opt
-                      ?"border-brand text-brand"
-                      :"border-border text-muted-foreground hover:border-white/30"
-                  }`}
+                  className={`${authOption} w-full text-left ${referral === opt ? authOptionOn : authOptionOff}`}
                 >
                   {opt}
                 </button>
               ))}
             </div>
-            <button type="submit" disabled={loading || !referral} className={btnCls}>
+            <button type="submit" disabled={loading || !referral} className={authButton}>
               {loading ?"Saving..." :"Continue"}
             </button>
           </motion.form>
@@ -479,29 +442,24 @@ const HomeOfficeOnboarding = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="space-y-6"
+            className="space-y-5"
           >
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                One last step.
-              </h1>
-              <p className="text-xs text-muted-foreground mt-2">
-                Start your 7-day free trial. Cancel anytime before it ends and you won't be charged.
-              </p>
-            </div>
+            <AuthHeading title="One last step.">
+              Start your 7-day free trial. Cancel anytime before it ends and you won't be charged.
+            </AuthHeading>
 
             <motion.div
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.1, duration: 0.5 }}
-              className="border border-white/15 p-6"
+              className="rounded-lg border border-border p-6 md:p-8"
             >
               <div className="flex items-baseline gap-2">
-                <span className="text-4xl font-bold tracking-tight">$20</span>
-                <span className="text-[10px] text-muted-foreground uppercase tracking-widest">/ month</span>
+                <span className="font-display text-4xl font-medium tracking-tight">$20</span>
+                <span className="text-xs text-muted-foreground">/ month</span>
               </div>
-              <p className="mt-2 text-xs text-brand uppercase tracking-widest">7 days free</p>
-              <ul className="mt-5 space-y-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-xs text-brand-ink uppercase tracking-widest">7 days free</p>
+              <ul className="mt-5 space-y-2 text-sm text-muted-foreground">
                 {[
 "Full Home Office suite",
 "Work Assistant, Bills, Invoices",
@@ -521,7 +479,7 @@ const HomeOfficeOnboarding = () => {
               <button
                 onClick={verifyAndEnter}
                 disabled={verifying}
-                className={btnCls}
+                className={authButton}
               >
                 {verifying ?"Verifying..." :"Enter Home Office"}
               </button>
@@ -529,38 +487,37 @@ const HomeOfficeOnboarding = () => {
               <button
                 onClick={handleSubscribe}
                 disabled={checkoutLoading}
-                className={btnCls}
+                className={authButton}
               >
                 {checkoutLoading ?"Loading checkout..." :"Start Free Trial"}
               </button>
             )}
 
             {params.get("checkout") ==="cancel" && (
-              <p className="text-[11px] text-white/40 text-center">
+              <p className="text-sm text-muted-foreground text-center">
                 Checkout canceled. You can try again above.
               </p>
             )}
 
-            <div className="flex items-center justify-between pt-2 text-[10px] uppercase tracking-widest">
+            <div className="flex items-center justify-between pt-2">
               <button
                 type="button"
                 onClick={() => setStep(6)}
-                className="text-muted-foreground hover:text-brand transition-colors"
+                className={authLink}
               >
                 ← Back
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/home-office/welcome")}
-                className="text-muted-foreground hover:text-brand transition-colors"
+                className={authLink}
               >
                 Exit
               </button>
             </div>
           </motion.div>
         )}
-      </div>
-    </div>
+    </AuthLayout>
   );
 };
 

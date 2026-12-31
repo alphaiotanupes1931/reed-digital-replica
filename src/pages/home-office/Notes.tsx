@@ -69,7 +69,7 @@ function Workspace({ onNew }: { onNew: () => void }) {
   return (
     <div className="grid items-start gap-6 md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]">
       <div className={cn("min-w-0", selected && "hidden md:block")}>
-        <input type="search" aria-label="Search notes" placeholder="Search notes" value={q} onChange={(e) => setQ(e.target.value)} className={cn(inputCls, "mb-3 rounded-full")} />
+        <input type="search" aria-label="Search notes" placeholder="Search notes" value={q} onChange={(e) => setQ(e.target.value)} className={cn(inputCls, "mb-3")} />
         <Panel flush>
           {list.isError ? <ErrorState error={list.error} retry={() => list.refetch()} /> : list.isPending ? <ListSkeleton /> : notes.length === 0
             ? <p className="px-5 py-10 text-center text-sm text-muted-foreground">{term ? `No notes mention “${term}”.` : "Your saved notes appear here."}</p>
@@ -80,7 +80,7 @@ function Workspace({ onNew }: { onNew: () => void }) {
                   return (
                     <li key={n.id}>
                       <button type="button" aria-current={selected === n.id || undefined} onClick={() => setParams({ note: n.id })}
-                        className={cn("block w-full px-5 py-3.5 text-left transition-colors focus-visible:outline-offset-[-2px]", selected === n.id ? "bg-accent" : "hover:bg-accent/60")}>
+                        className={cn("block w-full px-5 py-3.5 text-left transition-colors focus-visible:outline-offset-[-2px]", selected === n.id ? "bg-primary/5" : "hover:bg-secondary")}>
                         <span className="block truncate text-sm font-medium">{n.title || first || "Untitled note"}</span>
                         <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{(n.title ? first : rest.join(" ").trim()) || "No other text"}</span>
                         <span className="mt-1 block text-xs text-muted-foreground">{n.pinned && <span className="font-medium text-brand-ink">Pinned · </span>}{formatDate(n.updated_at)}</span>
@@ -169,7 +169,7 @@ function NoteEditor({ id, note, onClose }: { id: string; note: Note | null; onCl
     <Panel flush className="flex min-h-[60svh] flex-col [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/70 px-3 py-2.5 md:px-4">
         <Button variant="quiet" className="h-9 md:hidden" onClick={onClose}>‹ Notes</Button>
-        <input type="date" aria-label="Note date" value={draft.note_date} onChange={(e) => e.target.value && change({ note_date: e.target.value })} className="h-9 rounded-full bg-transparent px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent" />
+        <input type="date" aria-label="Note date" value={draft.note_date} onChange={(e) => e.target.value && change({ note_date: e.target.value })} className="h-9 rounded-md bg-transparent px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-secondary" />
         <span role="status" className={cn("order-last w-full px-2.5 text-[13px] sm:order-none sm:w-auto", state === "error" ? "text-destructive" : "text-muted-foreground")}>{STATE[state] || (note ? `Edited ${formatDate(note.updated_at)}` : "")}</span>
         <span className="ml-auto flex">
           <Button variant="quiet" className={cn("h-9", pinned && "text-brand-ink")} aria-pressed={pinned} disabled={!exists || pin.isPending} onClick={() => pin.mutate(!pinned)}>{pinned ? "Unpin" : "Pin"}</Button>

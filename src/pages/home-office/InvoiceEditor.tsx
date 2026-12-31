@@ -135,7 +135,7 @@ function Editor({ invoice, start, clients }: { invoice?: Invoice; start: Form; c
                 ) : (
                   <div className="flex gap-2">
                     <Choice {...p} value={form.client_id} onChange={(v) => set("client_id", v)} placeholder="Choose a client" options={clients.map((c) => ({ value: c.id, label: c.company_name }))} />
-                    <Button type="button" variant="soft" className="h-11 shrink-0 rounded-xl" onClick={() => setAddingClient(true)}>New</Button>
+                    <Button type="button" variant="soft" className="h-11 shrink-0" onClick={() => setAddingClient(true)}>New</Button>
                   </div>
                 )}
               </Field>
@@ -203,7 +203,7 @@ function Editor({ invoice, start, clients }: { invoice?: Invoice; start: Form; c
           </Panel>
         </div>
 
-        <aside className="lg:sticky lg:top-24">
+        <aside className="lg:sticky lg:top-28">
           <Panel title="Summary">
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">

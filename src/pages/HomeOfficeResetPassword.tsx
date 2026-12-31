@@ -3,8 +3,7 @@ import { useNavigate } from"react-router-dom";
 import { motion } from"framer-motion";
 import { supabase } from"@/integrations/supabase/client";
 import { useToast } from"@/hooks/use-toast";
-import Header from"@/components/Header";
-import Footer from"@/components/Footer";
+import AuthLayout, { AuthHeading, authButton, authInput, authLabel } from "@/components/home-office/AuthLayout";
 
 const RULES = [
   { test: (p: string) => p.length >= 8, label:"At least 8 characters" },
@@ -60,17 +59,9 @@ const HomeOfficeResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="pt-32 pb-20">
-        <div className="container max-w-md mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center mb-10"
-          >
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">Reset Password</h1>
-            <p className="text-sm text-brand italic mt-1">by RDG</p>
+    <AuthLayout>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+            <AuthHeading title="Reset Password">by RDG</AuthHeading>
           </motion.div>
 
           {!ready ? (
@@ -78,22 +69,22 @@ const HomeOfficeResetPassword = () => {
               Validating reset link...
             </p>
           ) : (
-            <form onSubmit={handleSubmit} className="border border-border rounded-2xl p-8 space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-xs uppercase tracking-widest mb-2">New Password</label>
+                <label className={authLabel}>New Password</label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-border bg-background px-4 py-3 text-sm rounded-xl focus:outline-none focus:border-brand"
+                  className={authInput}
                   required
                   autoComplete="new-password"
                 />
-                <ul className="mt-3 space-y-1 text-[10px] uppercase tracking-widest">
+                <ul className="mt-3 space-y-1 text-xs">
                   {RULES.map((r) => {
                     const ok = r.test(password);
                     return (
-                      <li key={r.label} className={ok ?"text-brand" :"text-muted-foreground"}>
+                      <li key={r.label} className={ok ?"text-brand-ink" :"text-muted-foreground"}>
                         [{ok ?"x" :""}] {r.label}
                       </li>
                     );
@@ -101,12 +92,12 @@ const HomeOfficeResetPassword = () => {
                 </ul>
               </div>
               <div>
-                <label className="block text-xs uppercase tracking-widest mb-2">Confirm</label>
+                <label className={authLabel}>Confirm</label>
                 <input
                   type="password"
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
-                  className="w-full border border-border bg-background px-4 py-3 text-sm rounded-xl focus:outline-none focus:border-brand"
+                  className={authInput}
                   required
                   autoComplete="new-password"
                 />
@@ -114,16 +105,13 @@ const HomeOfficeResetPassword = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-brand text-brand-foreground rounded-full py-3 rounded-full text-xs uppercase tracking-widest hover:bg-brand/90 transition-colors disabled:opacity-50"
+                className={authButton}
               >
                 {loading ?"Updating..." :"Update Password"}
               </button>
             </form>
           )}
-        </div>
-      </main>
-      <Footer />
-    </div>
+    </AuthLayout>
   );
 };
 

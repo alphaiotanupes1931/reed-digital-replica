@@ -1,7 +1,6 @@
 import { useEffect, useState } from"react";
-import { useNavigate, Link } from"react-router-dom";
-import { motion } from"framer-motion";
-import hoLogo from"@/assets/ho-logo.png.asset.json";
+import { useNavigate } from"react-router-dom";
+import AuthLayout, { AuthHeading, authButton, authInput, authLabel, authLink } from "@/components/home-office/AuthLayout";
 import { supabase } from"@/integrations/supabase/client";
 import { useToast } from"@/hooks/use-toast";
 
@@ -15,11 +14,6 @@ const PASSWORD_RULES = [
 ];
 
 const validatePassword = (p: string) => PASSWORD_RULES.every((r) => r.test(p));
-
-const inputCls =
-"w-full bg-background border border-border text-foreground px-4 py-2.5 text-sm rounded-xl focus:outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground";
-const btnCls =
-"w-full bg-foreground text-background rounded-full py-3 text-xs uppercase tracking-widest hover:bg-foreground/85 transition-colors disabled:opacity-50";
 
 const clearStoredAuth = () => {
   sessionStorage.removeItem("ho-token");
@@ -115,24 +109,10 @@ const HomeOfficeLogin = () => {
   const onSubmit = mode ==="login" ? handleLogin : handleSignup;
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <nav className="border-b border-border px-6 py-4 flex items-center justify-between">
-        <Link to="/" className="flex items-center" aria-label="Home Office">
-          <img src={hoLogo.url} alt="Home Office" className="h-7 w-auto" />
-        </Link>
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">Home Office</span>
-      </nav>
-
-      <main className="flex-1 flex items-center justify-center px-6 py-16">
-        <div className="w-full max-w-md">
-          <div className="mb-8 text-center">
-            <h1 className="text-3xl md:text-4xl tracking-tight font-bold">
-              {mode ==="login" ?"Welcome back" :"Create your account"}
-            </h1>
-            <p className="mt-3 text-sm text-muted-foreground">
-              {mode ==="login" ?"Sign in to your Home Office." :"Set up your workspace in under a minute."}
-            </p>
-          </div>
+    <AuthLayout>
+          <AuthHeading title={mode ==="login" ?"Welcome back" :"Create your account"}>
+            {mode ==="login" ?"Sign in to your Home Office." :"Set up your workspace in under a minute."}
+          </AuthHeading>
 
           <div className="flex gap-6 mb-6 text-xs uppercase tracking-widest border-b border-border">
             {(["login","signup"] as Mode[]).map((m) => (
@@ -153,12 +133,12 @@ const HomeOfficeLogin = () => {
 
           <form onSubmit={onSubmit} className="space-y-5">
             <div>
-              <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">Email</label>
+              <label className={authLabel}>Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={inputCls}
+                className={authInput}
                 placeholder="you@studio.com"
                 required
                 autoComplete="email"
@@ -166,12 +146,12 @@ const HomeOfficeLogin = () => {
             </div>
 
             <div>
-              <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">Password</label>
+              <label className={authLabel}>Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={inputCls}
+                className={authInput}
                 placeholder="••••••••"
                 required
                 autoComplete={mode ==="signup" ?"new-password" :"current-password"}
@@ -181,7 +161,7 @@ const HomeOfficeLogin = () => {
                   {PASSWORD_RULES.map((r) => {
                     const ok = r.test(password);
                     return (
-                      <li key={r.label} className={ok ?"text-brand" :"text-muted-foreground"}>
+                      <li key={r.label} className={ok ?"text-brand-ink" :"text-muted-foreground"}>
                         [{ok ?"x" :""}] {r.label}
                       </li>
                     );
@@ -190,7 +170,7 @@ const HomeOfficeLogin = () => {
               )}
             </div>
 
-            <button type="submit" disabled={loading} className={btnCls}>
+            <button type="submit" disabled={loading} className={authButton}>
               {loading ?"Working..." : mode ==="login" ?"Sign in" :"Create account"}
             </button>
 
@@ -200,14 +180,14 @@ const HomeOfficeLogin = () => {
                   <button
                     type="button"
                     onClick={() => navigate("/home-office/forgot-password")}
-                    className="text-muted-foreground hover:text-foreground"
+                    className={authLink}
                   >
                     Forgot password?
                   </button>
                   <button
                     type="button"
                     onClick={() => setMode("signup")}
-                    className="text-muted-foreground hover:text-foreground"
+                    className={authLink}
                   >
                     Create account
                   </button>
@@ -216,16 +196,14 @@ const HomeOfficeLogin = () => {
                 <button
                   type="button"
                   onClick={() => setMode("login")}
-                  className="text-muted-foreground hover:text-foreground ml-auto"
+                  className={`${authLink} ml-auto`}
                 >
                   ← I already have an account
                 </button>
               )}
             </div>
           </form>
-        </div>
-      </main>
-    </div>
+    </AuthLayout>
   );
 };
 

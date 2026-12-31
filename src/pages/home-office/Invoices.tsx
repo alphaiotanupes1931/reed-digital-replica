@@ -70,7 +70,7 @@ export default function Invoices() {
             {view === "list" && (
               <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
                 <Segmented label="Filter by status" value={filter} onChange={(v) => set("status", v === "all" ? "" : v)} options={FILTERS} />
-                <input type="search" aria-label="Filter invoices" placeholder="Filter by number or client" value={q} onChange={(e) => set("q", e.target.value)} className={cn(inputCls, "h-10 rounded-full lg:w-56")} />
+                <input type="search" aria-label="Filter invoices" placeholder="Filter by number or client" value={q} onChange={(e) => set("q", e.target.value)} className={cn(inputCls, "h-10 lg:w-56")} />
               </div>
             )}
           </div>
@@ -86,7 +86,7 @@ export default function Invoices() {
                 <ul className="divide-y divide-border/70">
                   {shown.map((i) => (
                     <li key={i.id}>
-                      <Link to={`/home-office/invoices/${i.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-accent/60 focus-visible:outline-offset-[-2px] xl:grid-cols-[6.5rem_minmax(0,1fr)_9rem_6rem_8rem] md:px-6">
+                      <Link to={`/home-office/invoices/${i.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-secondary focus-visible:outline-offset-[-2px] xl:grid-cols-[6.5rem_minmax(0,1fr)_9rem_6rem_8rem] md:px-6">
                         <span className="hidden text-sm tabular-nums text-muted-foreground xl:block">{i.invoice_number}</span>
                         <span className="min-w-0">
                           <span className="block truncate text-[15px] font-medium">{i.clients?.company_name ?? "Client"}</span>

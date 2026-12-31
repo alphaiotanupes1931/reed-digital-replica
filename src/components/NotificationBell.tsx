@@ -31,7 +31,7 @@ export default function NotificationBell() {
           {unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-[11px] font-semibold text-background">{unread}</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="max-h-96 w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl p-0 shadow-float">
+      <PopoverContent align="end" className="max-h-96 w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-sm p-0 shadow-lg">
         <p className="border-b border-border px-5 py-3.5 text-sm font-semibold">Inbox</p>
         {isError ? (
           <p role="alert" className="px-5 py-8 text-center text-sm text-destructive">Notifications couldn't be loaded.</p>

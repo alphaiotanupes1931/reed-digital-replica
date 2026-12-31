@@ -28,3 +28,9 @@
 - [x] Remove platform branding from the app, server fallbacks and README.
 
 - [ ] Stop fixed-term monthly card plans on their end date (waits on the owner's yes; changes live billing).
+
+# Home Office Brand Continuity
+
+- [x] Remove the separate Home Office theme; restyle shell, landing page, sign-in, setup, recovery and passcode screens to match the site.
+- [ ] Open the Sign up tab from "Start free trial" (waits on the owner's yes; this pass was visual only).
+- [ ] Correct the "Stripe checkout, instant payouts" line on the landing page (waits on the owner's wording).

@@ -84,12 +84,12 @@ export default function Planner() {
         actions={<>{day !== today && <Button variant="quiet" onClick={() => go(today)}>Go to today</Button>}<Button variant="soft" onClick={copyUpdate}>Copy standup update</Button></>} />
       <div className="mb-6 flex items-center gap-1">
         <Button variant="quiet" className="h-9 w-9 p-0 text-lg" aria-label="Previous day" onClick={() => go(addDays(day, -1))}>‹</Button>
-        <div className="grid min-w-0 flex-1 grid-cols-7 gap-1 rounded-2xl border border-border/80 bg-card p-1.5 shadow-panel">
+        <div className="grid min-w-0 flex-1 grid-cols-7 gap-1 rounded-lg border border-border bg-card p-1.5">
           {week.map((d) => {
             const left = (tasks.data ?? []).filter((t) => t.task_date === d && !t.completed).length;
             return (
               <button key={d} type="button" onClick={() => go(d)} aria-pressed={d === day} aria-label={`${formatDate(d, { weekday: "long", month: "long", day: "numeric" })}, ${left} open`}
-                className={cn("flex flex-col items-center rounded-xl py-2 transition-colors", d === day ? "bg-foreground text-background" : "hover:bg-accent")}>
+                className={cn("flex flex-col items-center rounded-md py-2 transition-colors", d === day ? "bg-foreground text-background" : "hover:bg-secondary")}>
                 <span className={cn("text-xs", d === day ? "text-background/70" : "text-muted-foreground")}>{formatDate(d, { weekday: "short" })}</span>
                 <span className={cn("mt-0.5 font-display text-base font-semibold tabular-nums", d === today && d !== day && "text-brand-ink")}>{Number(d.slice(8))}</span>
                 <span aria-hidden className={cn("mt-1 h-1 w-1 rounded-full", left ? "bg-brand" : "bg-transparent")} />
@@ -103,7 +103,7 @@ export default function Planner() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 gap-6">
           {day === today && !!earlier.data?.length && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/40 bg-brand/5 px-5 py-3.5 text-sm md:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/40 bg-brand/5 px-5 py-3.5 text-sm md:px-6">
               <span>{earlier.data.length === 1 ? "1 task is" : `${earlier.data.length} tasks are`} unfinished from earlier days.</span>
               <Button variant="soft" className="h-8 text-[13px]" disabled={carry.isPending} onClick={() => carry.mutate(earlier.data.map((t) => t.id))}>Move to today</Button>
             </div>
@@ -122,7 +122,7 @@ export default function Planner() {
               : (
                 <>
                   {open.length > 0 ? <ul className="divide-y divide-border/70">{open.map(row)}</ul> : <p className="px-6 py-8 text-center text-sm text-muted-foreground">Everything's done for this day.</p>}
-                  {done.length > 0 && <><p className="border-t border-border/70 bg-muted/40 px-5 py-2.5 text-[13px] font-medium text-muted-foreground md:px-6">Done · {done.length}</p><ul className="divide-y divide-border/70 border-t border-border/70">{done.map(row)}</ul></>}
+                  {done.length > 0 && <><p className="border-t border-border/70 bg-muted px-5 py-2.5 text-[13px] font-medium text-muted-foreground md:px-6">Done · {done.length}</p><ul className="divide-y divide-border/70 border-t border-border/70">{done.map(row)}</ul></>}
                 </>
               )}
           </Panel>

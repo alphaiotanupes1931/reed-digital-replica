@@ -46,7 +46,7 @@ function Share() {
           <div className="grid gap-3">
             <div className="flex gap-2"><input readOnly aria-label="Accountant link" value={link} onFocus={(e) => e.target.select()} className={inputCls} /><Button variant="soft" className="h-11" onClick={() => copy(link, "Link")}>Copy</Button></div>
             {passcode ? (
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted px-4 py-3">
                 <div><p className="text-[13px] text-muted-foreground">Passcode. Save it now, it's only shown once.</p><p className="mt-0.5 font-display text-2xl font-semibold tabular-nums tracking-widest">{passcode}</p></div>
                 <Button variant="soft" onClick={() => copy(passcode, "Passcode")}>Copy</Button>
               </div>
@@ -137,7 +137,7 @@ function Banks() {
                 <div className="min-w-0 flex-1 basis-44"><p className="truncate text-[15px] font-medium">{t.merchant_name || t.name}</p><p className="text-[13px] text-muted-foreground">{formatDate(t.txn_date)} · {(t.category || "Uncategorized").replace(/_/g, " ").toLowerCase()}</p></div>
                 <span className="text-[15px] font-medium tabular-nums">{formatMoney(t.amount)}</span>
                 <div className="flex gap-1.5">{([[true, "Write-off"], [false, "Personal"]] as const).map(([value, label]) => (
-                  <button key={label} type="button" aria-pressed={t.is_write_off === value} disabled={mark.isPending} onClick={() => mark.mutate({ id: t.id, value: t.is_write_off === value ? null : value })} className={cn("h-8 rounded-full border px-3 text-[13px] transition-colors", t.is_write_off === value ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground")}>{label}</button>
+                  <button key={label} type="button" aria-pressed={t.is_write_off === value} disabled={mark.isPending} onClick={() => mark.mutate({ id: t.id, value: t.is_write_off === value ? null : value })} className={cn("h-8 rounded-md border px-3 text-[13px] transition-colors", t.is_write_off === value ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground")}>{label}</button>
                 ))}</div>
               </li>))}</ul>
           </Panel>

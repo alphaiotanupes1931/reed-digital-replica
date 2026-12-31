@@ -1,7 +1,8 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { friendlyError, InvoiceStatus } from "@/lib/home-office";
+import { sectionOf } from "@/components/home-office/nav";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,20 +12,22 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const inputCls =
-  "h-11 w-full min-w-0 rounded-xl border border-input bg-card px-3.5 text-[15px] text-foreground placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] focus:outline-none focus-visible:border-foreground/50 focus-visible:ring-4 focus-visible:ring-ring/15 aria-[invalid=true]:border-destructive disabled:opacity-60 md:text-sm";
+  "h-11 w-full min-w-0 rounded-md border border-input bg-background px-3.5 text-base text-foreground placeholder:text-muted-foreground transition-colors focus:outline-none focus-visible:border-foreground focus-visible:ring-1 focus-visible:ring-ring aria-[invalid=true]:border-destructive disabled:opacity-60 md:text-sm";
 export const areaCls = cn(inputCls, "h-auto min-h-24 resize-y py-3 leading-relaxed");
 
 export function PageHeader({ title, description, back, actions }: { title: ReactNode; description?: ReactNode; back?: { to: string; label: string }; actions?: ReactNode }) {
+  const { pathname } = useLocation();
+  const eyebrow = "mb-4 text-xs uppercase tracking-[0.3em] text-muted-foreground";
   return (
     <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {back && (
-          <Link to={back.to} className="mb-3 inline-flex text-[13px] text-muted-foreground transition-colors hover:text-foreground">
-            <span aria-hidden className="mr-1.5">‹</span>{back.label}
+        {back ? (
+          <Link to={back.to} className={cn(eyebrow, "flex w-fit transition-colors hover:text-foreground")}>
+            <span aria-hidden className="mr-2">‹</span>{back.label}
           </Link>
-        )}
-        <h1 className="break-words text-[28px] font-semibold leading-tight md:text-[34px]">{title}</h1>
-        {description && <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{description}</p>}
+        ) : <p className={eyebrow}>{sectionOf(pathname)}</p>}
+        <h1 className="break-words text-3xl font-medium leading-tight tracking-tight md:text-4xl">{title}</h1>
+        {description && <p className="mt-3 max-w-2xl text-base text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -33,11 +36,11 @@ export function PageHeader({ title, description, back, actions }: { title: React
 
 export function Panel({ title, description, action, children, className, flush }: { title?: ReactNode; description?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string; flush?: boolean }) {
   return (
-    <section className={cn("min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-panel", className)}>
+    <section className={cn("min-w-0 overflow-hidden rounded-lg border border-border bg-card", className)}>
       {(title || action) && (
         <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5 md:px-6", flush && "border-b border-border/70 pb-4")}>
           <div className="min-w-0">
-            {title && <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>}
+            {title && <h2 className="text-lg font-medium tracking-tight">{title}</h2>}
             {description && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{description}</p>}
           </div>
           {action}
@@ -52,19 +55,19 @@ export function Stat({ label, value, detail, tone, to }: { label: string; value:
   const body = (
     <>
       <p className="text-[13px] text-muted-foreground">{label}</p>
-      <p className={cn("mt-2 whitespace-nowrap font-display text-[clamp(16px,15.5cqi,28px)] font-semibold leading-none tracking-tight tabular-nums", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</p>
+      <p className={cn("mt-2 whitespace-nowrap font-display text-[clamp(16px,15.5cqi,28px)] font-medium leading-none tracking-tight tabular-nums", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</p>
       {detail && <p className="mt-2.5 text-[13px] leading-snug text-muted-foreground">{detail}</p>}
     </>
   );
-  const cls = "block min-w-0 rounded-2xl border border-border/80 bg-card p-5 shadow-panel [container-type:inline-size]";
-  return to ? <Link to={to} className={cn(cls, "transition-all hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-float")}>{body}</Link> : <div className={cls}>{body}</div>;
+  const cls = "block min-w-0 rounded-lg border border-border bg-card p-5 [container-type:inline-size]";
+  return to ? <Link to={to} className={cn(cls, "transition-colors hover:border-primary")}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       <span aria-hidden className="mb-5 h-px w-10 bg-brand" />
-      <p className="font-display text-lg font-semibold tracking-tight">{title}</p>
+      <p className="font-display text-lg font-medium tracking-tight">{title}</p>
       <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">{body}</p>
       {action && <div className="mt-6">{action}</div>}
     </div>
@@ -74,7 +77,7 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
 export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center px-6 py-14 text-center">
-      <p className="font-display text-lg font-semibold tracking-tight">We couldn't load this</p>
+      <p className="font-display text-lg font-medium tracking-tight">We couldn't load this</p>
       <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{friendlyError(error)}</p>
       {retry && <Button variant="soft" className="mt-6" onClick={retry}>Try again</Button>}
     </div>
@@ -95,14 +98,14 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 const PILL: Record<InvoiceStatus, [string, string]> = {
-  draft: ["Draft", "bg-muted text-muted-foreground"],
-  sent: ["Sent", "bg-brand/10 text-brand-ink"],
-  overdue: ["Overdue", "bg-destructive/10 text-destructive"],
-  paid: ["Paid", "bg-success/10 text-success"],
-  archived: ["Archived", "bg-muted text-muted-foreground"],
+  draft: ["Draft", "border-border text-muted-foreground"],
+  sent: ["Sent", "border-primary/40 text-brand-ink"],
+  overdue: ["Overdue", "border-destructive/40 text-destructive"],
+  paid: ["Paid", "border-success/40 text-success"],
+  archived: ["Archived", "border-border text-muted-foreground"],
 };
 export const StatusPill = ({ status }: { status: InvoiceStatus }) => (
-  <span className={cn("inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium", PILL[status][1])}>{PILL[status][0]}</span>
+  <span className={cn("inline-flex items-center border px-2 py-0.5 font-sans text-[10px] font-medium uppercase leading-4 tracking-widest", PILL[status][1])}>{PILL[status][0]}</span>
 );
 
 /** Label, control and inline message. The control receives the id and error wiring. */
@@ -129,10 +132,10 @@ export function Choice({ value, onChange, options, placeholder, id, className, .
   return (
     <Select value={value || undefined} onValueChange={onChange}>
       <SelectTrigger id={id} className={cn(inputCls, "focus:ring-0 focus:ring-offset-0", className)} {...aria}><SelectValue placeholder={placeholder} /></SelectTrigger>
-      <SelectContent className="rounded-xl">
+      <SelectContent>
         {options.map((o) => {
           const opt = typeof o === "string" ? { value: o, label: o } : o;
-          return <SelectItem key={opt.value} value={opt.value} className="rounded-lg py-2">{opt.label}</SelectItem>;
+          return <SelectItem key={opt.value} value={opt.value} className="py-2 focus:bg-secondary focus:text-foreground">{opt.label}</SelectItem>;
         })}
       </SelectContent>
     </Select>
@@ -142,10 +145,10 @@ export function Choice({ value, onChange, options, placeholder, id, className, .
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: NoInfer<T>) => void; options: { value: NoInfer<T>; label: string }[]; label: string }) {
   return (
     <div className="max-w-full overflow-x-auto scrollbar-hide">
-      <div role="group" aria-label={label} className="inline-flex gap-1 rounded-full bg-muted p-1">
+      <div role="group" aria-label={label} className="inline-flex gap-1">
         {options.map((o) => (
           <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
-            className={cn("h-8 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-all focus-visible:outline-offset-[-2px]", value === o.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("h-9 whitespace-nowrap rounded-full border px-4 text-sm transition-colors focus-visible:outline-offset-[-2px]", value === o.value ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
             {o.label}
           </button>
         ))}
@@ -155,7 +158,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
 }
 
 export function Stepper({ label, onPrev, onNext, nextDisabled, unit }: { label: ReactNode; onPrev: () => void; onNext: () => void; nextDisabled?: boolean; unit: string }) {
-  const cls = "h-9 w-9 rounded-full p-0 text-lg leading-none";
+  const cls = "h-9 w-9 p-0 text-lg leading-none";
   return (
     <div className="flex items-center gap-1">
       <Button type="button" variant="quiet" className={cls} aria-label={`Previous ${unit}`} onClick={onPrev}>‹</Button>
@@ -168,9 +171,9 @@ export function Stepper({ label, onPrev, onNext, nextDisabled, unit }: { label: 
 export function FormDialog({ open, onOpenChange, title, description, children, wide }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; children: ReactNode; wide?: boolean }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-h-[92svh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border-border/60 bg-card p-6 shadow-float sm:rounded-3xl md:p-8", wide ? "max-w-2xl" : "max-w-lg")}>
+      <DialogContent className={cn("max-h-[92svh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg bg-card p-6 shadow-lg md:p-8", wide ? "max-w-2xl" : "max-w-lg")}>
         <DialogHeader className="text-left">
-          <DialogTitle className="text-xl font-semibold tracking-tight">{title}</DialogTitle>
+          <DialogTitle className="text-xl font-medium tracking-tight">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {children}
@@ -197,13 +200,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       <AlertDialog open={open} onOpenChange={(o) => { if (!o) answer(false); }}>
-        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-3xl bg-card p-7 shadow-float sm:rounded-3xl">
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-lg bg-card p-7 shadow-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle className="tracking-tight">{ask?.title}</AlertDialogTitle>
+            <AlertDialogTitle className="font-medium tracking-tight">{ask?.title}</AlertDialogTitle>
             <AlertDialogDescription className="leading-relaxed">{ask?.body}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-full border-foreground/30 hover:border-foreground hover:bg-background hover:text-foreground">Cancel</AlertDialogCancel>
             <AlertDialogAction className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => answer(true)}>{ask?.confirm}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

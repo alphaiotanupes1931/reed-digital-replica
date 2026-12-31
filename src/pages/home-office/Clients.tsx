@@ -33,7 +33,7 @@ export default function Clients() {
       <PageHeader title="Client Portal" description="Everyone you work with, their projects and what they owe."
         actions={<><Button variant="soft" asChild><Link to="/portal" target="_blank">View as a client</Link></Button><Button variant="ink" onClick={() => setAdding(true)}>Add client</Button></>} />
       {(clients.data?.length ?? 0) > 5 && (
-        <input type="search" aria-label="Filter clients" placeholder="Filter by name or email" value={q} className={cn(inputCls, "mb-4 rounded-full sm:max-w-xs")}
+        <input type="search" aria-label="Filter clients" placeholder="Filter by name or email" value={q} className={cn(inputCls, "mb-4 sm:max-w-xs")}
           onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })} />
       )}
       <Panel flush>
@@ -48,7 +48,7 @@ export default function Clients() {
                 const owed = sumMoney(info?.owed ?? []);
                 return (
                   <li key={c.id}>
-                    <Link to={`/home-office/clients/${c.id}`} className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-accent/60 focus-visible:outline-offset-[-2px] md:px-6">
+                    <Link to={`/home-office/clients/${c.id}`} className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-secondary focus-visible:outline-offset-[-2px] md:px-6">
                       <span className="min-w-0">
                         <span className="block truncate text-[15px] font-medium">{c.company_name}</span>
                         <span className="block truncate text-[13px] text-muted-foreground">{c.owner_name ? `${c.owner_name} · ` : ""}{c.email}</span>

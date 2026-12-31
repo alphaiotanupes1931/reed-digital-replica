@@ -107,7 +107,7 @@ export default function Bills() {
           <p className="text-sm">{goal > 0 ? <><span className="font-medium tabular-nums">{formatMoney(net)}</span> of your {formatMoney(goal)} monthly goal, after business expenses</> : "Set a monthly income goal to see how close you are."}</p>
           <Button variant="quiet" className="h-8 text-[13px]" onClick={() => { setGoalDraft(goal ? String(goal) : ""); setGoalOpen(true); }}>{goal > 0 ? "Change goal" : "Set goal"}</Button>
         </div>
-        {goal > 0 && <div role="progressbar" aria-label="Monthly goal" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100} className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>}
+        {goal > 0 && <div role="progressbar" aria-label="Monthly goal" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100} className="mt-4 h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>}
       </Panel>
 
       <div className="grid gap-6">
@@ -126,7 +126,7 @@ export default function Bills() {
                     const late = !paid && s.kind !== "income" && !e.hidden && !!due && due < todayISO();
                     const bill = budget.data!.bills.get(e.id);
                     return (
-                      <li key={e.id} className={cn("px-5 py-4 md:px-6", e.hidden && "bg-muted/40")}>
+                      <li key={e.id} className={cn("px-5 py-4 md:px-6", e.hidden && "bg-muted")}>
                         <div className="flex items-start gap-3.5">
                           <Checkbox className="mt-1 h-5 w-5 rounded-md border-input data-[state=checked]:border-success data-[state=checked]:bg-success data-[state=checked]:text-background" checked={paid} disabled={settle.isPending || e.hidden}
                             aria-label={`${e.name}: ${s.settled.toLowerCase()} for ${formatMonth(month)}`} onCheckedChange={(v) => settle.mutate({ entry: e, paid: v === true })} />
@@ -143,7 +143,7 @@ export default function Bills() {
                             <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
                               {bill && CHECKS.map(([key, label]) => (
                                 <button key={key} type="button" aria-pressed={bill[key]} disabled={patchBill.isPending} onClick={() => patchBill.mutate({ id: e.id, patch: { [key]: !bill[key] } })}
-                                  className={cn("h-7 rounded-full border px-2.5 text-xs transition-colors", bill[key] ? "border-brand/50 bg-brand/10 font-medium text-brand-ink" : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground")}>{label}</button>
+                                  className={cn("h-7 rounded-md border px-2.5 text-xs transition-colors", bill[key] ? "border-brand/50 bg-brand/10 font-medium text-brand-ink" : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground")}>{label}</button>
                               ))}
                               <span className="ml-auto flex gap-0.5">
                                 <Button variant="quiet" className="h-8 px-3 text-[13px]" onClick={() => hide.mutate(e)} aria-label={`${e.hidden ? "Show" : "Hide"} ${e.name}`}>{e.hidden ? "Show" : "Hide"}</Button>

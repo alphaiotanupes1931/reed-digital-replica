@@ -9,7 +9,7 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 /** Escapes a term for a PostgREST `ilike` inside `or(...)`. */
 export const likeTerm = (q: string) => `"%${q.replace(/[\\%_]/g, "\\$&").replace(/["\\]/g, "\\$&")}%"`;
 
-const rowCls = "flex flex-col items-start gap-0.5 rounded-xl px-3 py-2.5";
+const rowCls = "flex flex-col items-start gap-0.5 rounded-md px-3 py-2.5 data-[selected=true]:bg-secondary data-[selected=true]:text-foreground";
 
 export default function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const navigate = useNavigate();

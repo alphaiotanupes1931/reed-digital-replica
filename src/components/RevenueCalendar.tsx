@@ -36,7 +36,7 @@ export default function RevenueCalendar({ invoices }: { invoices: PaidInvoice[] 
               const t = total(d);
               return (
                 <button key={d} type="button" disabled={!t} aria-pressed={selected === d} aria-label={`${formatDate(d)}, ${formatMoney(t)}`} onClick={() => setSelected(selected === d ? null : d)}
-                  className={cn("flex h-14 flex-col items-center justify-center rounded-xl text-sm tabular-nums transition-colors sm:h-16", selected === d ? "bg-foreground text-background" : t ? "bg-brand/10 hover:bg-brand/20" : "text-muted-foreground", d === today && selected !== d && "font-semibold text-brand-ink")}>
+                  className={cn("flex h-14 flex-col items-center justify-center rounded-md text-sm tabular-nums transition-colors sm:h-16", selected === d ? "bg-foreground text-background" : t ? "bg-brand/10 hover:bg-brand/20" : "text-muted-foreground", d === today && selected !== d && "font-semibold text-brand-ink")}>
                   {Number(d.slice(8))}{t > 0 && <span className="text-[11px] font-medium">{compact(t)}</span>}
                 </button>
               );
@@ -45,7 +45,7 @@ export default function RevenueCalendar({ invoices }: { invoices: PaidInvoice[] 
         ) : (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`).map((k) => (
-              <button key={k} type="button" onClick={() => { setMonth(k); setView("month"); }} className="rounded-xl border border-border/80 p-3.5 text-left transition-colors hover:bg-accent">
+              <button key={k} type="button" onClick={() => { setMonth(k); setView("month"); }} className="rounded-md border border-border p-3.5 text-left transition-colors hover:border-primary">
                 <span className="block text-[13px] text-muted-foreground">{formatDate(`${k}-01`, { month: "long" })}</span><span className="mt-1 block font-display text-lg font-semibold tabular-nums">{compact(total(k))}</span>
               </button>
             ))}

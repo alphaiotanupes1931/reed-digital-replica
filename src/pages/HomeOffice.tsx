@@ -64,7 +64,7 @@ export default function Dashboard() {
           {invoices.isError ? <ErrorState error={invoices.error} retry={() => invoices.refetch()} /> : invoices.isPending ? <ListSkeleton rows={3} /> : open.length === 0
             ? <EmptyState title="Nothing outstanding" body={invoices.data.length ? "Every invoice you've sent is paid." : "Invoices you send will show here until they're paid."} action={<Button variant="soft" asChild><Link to="/home-office/invoices/new">New invoice</Link></Button>} />
             : <ul className="divide-y divide-border/70">{open.slice(0, 5).map((i) => (
-                <li key={i.id}><Link to={`/home-office/invoices/${i.id}`} className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-accent/60 focus-visible:outline-offset-[-2px] md:px-6">
+                <li key={i.id}><Link to={`/home-office/invoices/${i.id}`} className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-secondary focus-visible:outline-offset-[-2px] md:px-6">
                   <span className="min-w-0"><span className="block truncate text-[15px] font-medium">{i.clients?.company_name}</span><span className="text-[13px] text-muted-foreground">Due {formatDate(i.due_date)}</span></span>
                   <span className="flex shrink-0 items-center gap-3"><StatusPill status={invoiceStatus(i)} /><span className="text-[15px] font-medium tabular-nums">{formatMoney(invoiceBalance(i) || billedAmount(i))}</span></span>
                 </Link></li>))}</ul>}
@@ -74,7 +74,7 @@ export default function Dashboard() {
             ? <EmptyState title="No notes yet" body="Jot something down and it's saved as you type." action={<Button variant="soft" asChild><Link to="/home-office/notes">Write a note</Link></Button>} />
             : <ul className="divide-y divide-border/70">{notes.data.map((n) => {
                 const [first, ...rest] = n.content.trim().split("\n");
-                return <li key={n.id}><Link to={`/home-office/notes?note=${n.id}`} className="block px-5 py-3.5 transition-colors hover:bg-accent/60 focus-visible:outline-offset-[-2px] md:px-6">
+                return <li key={n.id}><Link to={`/home-office/notes?note=${n.id}`} className="block px-5 py-3.5 transition-colors hover:bg-secondary focus-visible:outline-offset-[-2px] md:px-6">
                   <span className="flex justify-between gap-4"><span className="truncate text-[15px] font-medium">{n.title || first || "Untitled note"}</span><span className="shrink-0 text-[13px] text-muted-foreground">{formatDate(n.updated_at, { month: "short", day: "numeric" })}</span></span>
                   <span className="block truncate text-[13px] text-muted-foreground">{(n.title ? first : rest.join(" ").trim()) || "No other text"}</span>
                 </Link></li>;
