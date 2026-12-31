@@ -62,3 +62,11 @@
 - [x] Resets cover every new kind of saved data. Tests, browser walkthrough, deploy.
 - [ ] Automatic reminder emails with nobody pressing send (waits on the owner's yes; needs a daily job).
 - [ ] Card payments for other businesses, not only Reed Digital Group (waits on the owner; it is a new payment path).
+
+# Detail Polish Pass
+
+- [x] Branded 404, a title for every page, no em dashes in the Home Office.
+- [x] Sign-in, setup and password screens, payment page, thank-you page, accountant page and email opt-out page rebuilt on the Home Office style.
+- [x] Plain error words, empty states, loading placeholders, pressed states, larger tap areas.
+- [ ] Referral bonus: 15% on the thank-you page, 10% on the Referral page (waits on the owner's answer).
+- [ ] Terms page says a 14-day trial and $5, $10 or $15 plans; the app is 7 days and $20 (waits on the owner; legal text).

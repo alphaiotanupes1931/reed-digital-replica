@@ -10,7 +10,7 @@ import Header from "@/components/Header";
 import { ACCOUNTANT_NAV, HOME, isAt, OWNER_NAV } from "@/components/home-office/nav";
 import { Account, AccountContext, fetchProfile, must } from "@/hooks/use-home-office";
 import { todayISO } from "@/lib/home-office";
-import { ConfirmProvider, ErrorState, ListSkeleton } from "@/components/home-office/ui";
+import { ConfirmProvider, ErrorState, PageSkeleton } from "@/components/home-office/ui";
 import PageErrorBoundary from "@/components/home-office/PageErrorBoundary";
 import GlobalSearch from "@/components/home-office/GlobalSearch";
 import NotificationBell from "@/components/NotificationBell";
@@ -127,9 +127,6 @@ function Shell({ account }: { account: Account }) {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const items = [...OWNER_NAV, ...ACCOUNTANT_NAV].flatMap((g) => g.items);
-    const current = items.find(([, to]) => isAt(pathname, to));
-    document.title = `${current?.[0] ?? "Home Office"} | Reed Digital Group`;
   }, [pathname]);
 
   return (
@@ -158,7 +155,7 @@ function Shell({ account }: { account: Account }) {
             </div>
           </div>
           <main key={pathname} className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-24 pt-8 sm:px-6 md:px-8 md:pt-10">
-            <PageErrorBoundary><Suspense fallback={<ListSkeleton />}><Outlet /></Suspense></PageErrorBoundary>
+            <PageErrorBoundary><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></PageErrorBoundary>
           </main>
         </div>
       </div>
@@ -167,15 +164,18 @@ function Shell({ account }: { account: Account }) {
   );
 }
 
+/** The same frame as the finished page, so nothing jumps when it opens. */
 const ShellSkeleton = () => (
-  <div role="status" aria-label="Opening your Home Office" className="flex min-h-screen bg-background">
-    <div className="hidden w-[15.5rem] border-r border-border bg-card p-6 md:block">
-      <Skeleton className="h-9 w-36" />
-      <div className="mt-10 space-y-5">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-4 w-28" />)}</div>
-    </div>
-    <div className="mx-auto w-full max-w-6xl px-6 pt-28">
-      <Skeleton className="h-9 w-64" />
-      <div className="mt-10 grid gap-4 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-lg" />)}</div>
+  <div className="flex min-h-screen flex-col bg-background pt-[68px] md:pt-20">
+    <Header />
+    <div role="status" aria-label="Opening your Home Office" className="flex flex-1">
+      <div className="hidden w-[17.5rem] shrink-0 border-r border-border p-6 md:block">
+        <div className="space-y-7">{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-5 w-40" />)}</div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex h-[73px] items-center border-b border-border px-4 sm:px-6 md:px-8"><Skeleton className="h-12 w-28 rounded-full" /></div>
+        <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 md:px-8 md:pt-10"><PageSkeleton /></div>
+      </div>
     </div>
   </div>
 );
@@ -189,8 +189,7 @@ export default function HomeOfficeLayout() {
     document.body.classList.add("home-office-shell");
     // The site header's own menus are moved by script, which the style rule in index.css can't stop.
     MotionGlobalConfig.skipAnimations = true;
-    const title = document.title;
-    return () => { document.body.classList.remove("home-office-shell"); MotionGlobalConfig.skipAnimations = false; document.title = title; };
+    return () => { document.body.classList.remove("home-office-shell"); MotionGlobalConfig.skipAnimations = false; };
   }, []);
 
   useEffect(() => {
@@ -233,7 +232,8 @@ export default function HomeOfficeLayout() {
   if (session === null) return <Navigate to={pathname === HOME ? "/home-office/welcome" : "/home-office/login"} replace />;
   if (account.isError) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background pt-20">
+        <Header />
         <ErrorState error={account.error} retry={() => account.refetch()} />
         <Button variant="quiet" onClick={signOut}>Sign out</Button>
       </div>

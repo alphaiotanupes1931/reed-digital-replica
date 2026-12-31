@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Client, Estimate, Invoice, must, useAccount, useClients, useEstimates, useInvoices, useSave } from "@/hooks/use-home-office";
 import { addDays, earlierItems, formatMoney, invoiceTotals, itemsOf, lineTotal, PAY_LABELS, processingFee, takesCards, todayISO } from "@/lib/home-office";
-import { areaCls, Choice, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, More, PageHeader, Panel, Segmented, tickCls, useUnsavedGuard } from "@/components/home-office/ui";
+import { areaCls, Choice, EmptyState, ErrorState, Field, FormDialog, inputCls, PageSkeleton, More, PageHeader, Panel, Segmented, tickCls, useUnsavedGuard } from "@/components/home-office/ui";
 import ClientDialog from "@/components/home-office/ClientDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -49,7 +49,7 @@ export default function InvoiceEditorPage({ kind = "invoice" }: { kind?: Kind })
   const clients = useClients();
   const failed = invoices.error ?? clients.error ?? estimates.error;
   if (failed) return <Panel><ErrorState error={failed} retry={() => { invoices.refetch(); clients.refetch(); estimates.refetch(); }} /></Panel>;
-  if (!invoices.data || !clients.data || !estimates.data) return <Panel flush><ListSkeleton rows={6} /></Panel>;
+  if (!invoices.data || !clients.data || !estimates.data) return <PageSkeleton />;
 
   const cards = takesCards(profile?.business_name);
   const mine = profile?.payment_methods ?? [];

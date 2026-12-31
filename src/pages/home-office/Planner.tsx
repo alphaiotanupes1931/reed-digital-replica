@@ -116,7 +116,7 @@ export default function Planner() {
           <Panel flush>
             <form onSubmit={submit} className="border-b border-border p-4 md:px-7">
               <div className="flex flex-wrap gap-2">
-                <input aria-label="New task" aria-invalid={!!error} value={title} maxLength={300} placeholder={`What do you need to do ${day === today ? "today" : `on ${formatDate(day, { weekday: "long" })}`}?`} onChange={(e) => { setTitle(e.target.value); setError(""); }} className={cn(inputCls, "w-full flex-1 basis-52")} />
+                <input id="new-task" aria-label="New task" aria-invalid={!!error} value={title} maxLength={300} placeholder={`What do you need to do ${day === today ? "today" : `on ${formatDate(day, { weekday: "long" })}`}?`} onChange={(e) => { setTitle(e.target.value); setError(""); }} className={cn(inputCls, "w-full flex-1 basis-52")} />
                 <input aria-label="Time, optional" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={cn(inputCls, "w-36 flex-none")} />
                 <div className="w-44 flex-none"><Choice aria-label="How often" value={repeat} onChange={setRepeat} options={REPEATS} /></div>
                 <Button type="submit" variant="ink" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add"}</Button>
@@ -124,7 +124,7 @@ export default function Planner() {
               {error && <p role="alert" className="mt-2 text-base text-destructive">{error}</p>}
             </form>
             {tasks.isError ? <ErrorState error={tasks.error} retry={() => tasks.refetch()} /> : tasks.isPending ? <ListSkeleton rows={3} /> : list.length === 0
-              ? <EmptyState title="Nothing to do yet" body={day < today ? "There was nothing on this day." : "Type something in the box above and press Add."} />
+              ? <EmptyState title="Nothing to do yet" body={day < today ? "There was nothing on this day." : "Type something in the box above and press Add."} action={day < today ? <Button variant="soft" onClick={() => go(today)}>Go to today</Button> : <Button variant="soft" onClick={() => document.getElementById("new-task")?.focus()}>Add something</Button>} />
               : (
                 <>
                   {open.length > 0 ? <ul className="divide-y divide-border">{open.map(row)}</ul> : <p className="px-6 py-8 text-center text-base text-foreground/70">Everything is done for this day.</p>}
@@ -182,7 +182,7 @@ function Goals() {
       </form>
       {goals.isError ? <p role="alert" className="mt-4 text-base text-destructive">Goals couldn't be loaded. <button type="button" className="underline" onClick={() => goals.refetch()}>Try again</button></p>
         : goals.isPending ? <p role="status" className="mt-4 text-base text-foreground/70">Loading…</p>
-        : goals.data.length > 0 && (
+        : goals.data.length === 0 ? <p className="mt-4 text-base text-foreground/70">No goals yet. Type your first one above.</p> : (
           <ul className="mt-4 space-y-3">
             {goals.data.map((g) => (
               <li key={g.id} className="flex items-start gap-3 text-base">

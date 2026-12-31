@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/hooks/use-page-title";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Clock, User } from "lucide-react";
 import Header from "@/components/Header";
@@ -197,6 +198,7 @@ const blogPosts: Record<string, {
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();
   const post = slug ? blogPosts[slug] : null;
+  usePageTitle(`${post?.title ?? "Post Not Found"} | Reed Digital Group`);
 
   if (!post) {
     return (

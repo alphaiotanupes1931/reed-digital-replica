@@ -12,7 +12,7 @@ const Nonprofits = () => (
         <div className="container max-w-4xl">
           <div className="max-w-3xl mb-16">
             <span className="section-label">Mission-Driven Organizations</span>
-            <h1 className="text-4xl md:text-5xl font-medium tracking-tight mt-4 mb-6">Digital services that support your mission.</h1>
+            <h1 className="text-4xl md:text-5xl font-medium leading-tight tracking-tight mt-4 mb-6">Digital services that support your mission.</h1>
             <p className="text-muted-foreground leading-relaxed">Reed Digital Group LLC works with businesses, government, and mission-driven organizations on professional websites, applications, and digital communications. Start with the people you serve and the actions your website needs to make easier.</p>
           </div>
           <section className="mb-16" aria-labelledby="nonprofit-needs">

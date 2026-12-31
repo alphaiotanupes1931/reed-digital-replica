@@ -99,7 +99,7 @@ export default function Taxes() {
 
   return (
     <>
-      <PageHeader title={<>Taxes <span className="text-brand-ink">{year}</span></>} description="Keep your tax records here, ready for your accountant."
+      <PageHeader title={`Taxes ${year}`} description="Keep your tax records here, ready for your accountant."
         actions={<Choice aria-label="Tax year" value={year} onChange={setYear} options={years} className="w-32" />} />
       {!profile?.stripe_income_choice && (
         <Panel className="mb-6" title="Do your clients pay you by card through Stripe?" description="If yes, connect it and we add that money for you. If you are not sure, press No.">

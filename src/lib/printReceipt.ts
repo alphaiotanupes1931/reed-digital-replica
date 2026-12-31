@@ -127,7 +127,7 @@ export function documentParts(opts: DocumentOptions, type: DocumentType) {
       isEstimate ? `Made ${longDate(inv.issue_date || inv.created_at)}` : `Issued ${longDate(inv.issue_date || inv.created_at)}`,
       isReceipt ? `Paid ${paidOn}` : isEstimate ? `Good until ${longDate(inv.due_date)}` : `Due ${longDate(inv.due_date)}`,
       ...(monthly ? [`Monthly from ${longDate(inv.plan_start_date)}`, inv.plan_months ? `${inv.plan_months} payments` : "Until cancelled"] : []),
-      ...(type === "invoice" && inv.payment_method ? [`Pay by ${methodLabel(inv.payment_method).toLowerCase()}`] : []),
+      ...(type === "invoice" && inv.payment_method ? [`Pay by ${methodLabel(inv.payment_method).replace(/\b(Card|Cash)\b(?! App)/g, (w) => w.toLowerCase())}`] : []),
     ],
     headline: settled ? { amount: formatMoney(total), rest: ` paid on ${paidOn}` }
       : isEstimate ? { amount: formatMoney(total), rest: ` good until ${longDate(inv.due_date)}` }

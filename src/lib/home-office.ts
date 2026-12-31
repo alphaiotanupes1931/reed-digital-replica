@@ -21,7 +21,7 @@ export const addMonths = (month: string, n: number) => {
   return toISODate(new Date(y, m - 1 + n, 1)).slice(0, 7);
 };
 export const formatDate = (v?: string | null, opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric" }) =>
-  v ? parseDate(v).toLocaleDateString("en-US", opts) : "—";
+  v ? parseDate(v).toLocaleDateString("en-US", opts) : "No date";
 export const formatMonth = (month: string) => formatDate(`${month}-01`, { month: "long", year: "numeric" });
 export const daysInMonth = (month: string) => {
   const [y, m] = month.split("-").map(Number);
@@ -229,8 +229,27 @@ export function friendlyError(e: unknown): string {
   if (err?.code === "42501") return "You don't have access to change this record.";
   if (/exceeded the maximum allowed size|payload too large/i.test(msg)) return "That file is too big. Pick one smaller than 20 MB.";
   if (/mime type/i.test(msg)) return "That kind of file can't be saved here. Use a photo, PDF, Word or Excel file.";
-  if (/non-2xx/i.test(msg)) return "That didn't go through. Please try again in a moment.";
-  return msg || "Something went wrong. Please try again.";
+  for (const [pattern, words] of SERVER_WORDS) if (pattern.test(msg)) return words;
+  // Our own messages are whole sentences. Anything else was written for a programmer, so it stays out of sight.
+  const ours = !err?.code && !(e instanceof TypeError) && /^[A-Z][^{}<>=_]*[.?!]$/.test(msg);
+  if (ours) return msg;
+  if (msg) console.error("Hidden from the page:", e);
+  return "That didn't go through. Please try again in a moment.";
 }
+const SERVER_WORDS: [RegExp, string][] = [
+  [/^sign in required|^unauthorized|missing authorization|no user\/email|no active session/i, "Your session has ended. Sign in again to continue."],
+  [/incorrect passcode/i, "That passcode isn't right. Please check it and try again."],
+  [/not currently published/i, "These records aren't being shared right now. Ask the owner to turn sharing on."],
+  [/^invalid link|token and passcode/i, "This link isn't working. Ask the person who sent it for a new one."],
+  [/client not found/i, "We couldn't find that client. They may have been deleted."],
+  [/invoice not found/i, "We couldn't find that invoice. It may have been deleted."],
+  [/already paid|nothing is left to pay/i, "This invoice is already paid."],
+  [/already signed/i, "This contract is already signed."],
+  [/invalid email|email required/i, "That email address doesn't look right. Please check it."],
+  [/no accountant found/i, "We couldn't find an accountant with that number. Please check it."],
+  [/no active accountant/i, "You are not connected to an accountant yet."],
+  [/cannot link to yourself/i, "That is your own number. Ask your accountant for theirs."],
+  [/^stripe error|stripe not configured/i, "Stripe didn't answer. Check your Stripe key, then try again."],
+];
 
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());

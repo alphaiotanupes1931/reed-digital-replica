@@ -1,200 +1,99 @@
-import { useState } from"react";
-import { useNavigate } from"react-router-dom";
-import { motion } from"framer-motion";
-import { supabase } from"@/integrations/supabase/client";
-import { useToast } from"@/hooks/use-toast";
-import AuthLayout, { AuthEyebrow, AuthHeading, authButton, authButtonOutline, authInput, authLabel, authLink } from "@/components/home-office/AuthLayout";
-
-const PASSWORD_RULES = [
-  { test: (p: string) => p.length >= 8, label:"At least 8 characters" },
-  { test: (p: string) => /[A-Z]/.test(p), label:"1 uppercase letter" },
-  { test: (p: string) => /[0-9]/.test(p), label:"1 number" },
-  { test: (p: string) => /[^A-Za-z0-9]/.test(p), label:"1 special character" },
-];
+import { FormEvent, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import AuthLayout, { authButton, AuthHeading, AuthNote, PasswordField } from "@/components/home-office/AuthLayout";
+import { Field, inputCls } from "@/components/home-office/ui";
+import { Button } from "@/components/ui/button";
+import { callFunction } from "@/hooks/use-home-office";
+import { supabase } from "@/integrations/supabase/client";
+import { authError, isStrong } from "@/lib/auth-errors";
+import { isEmail } from "@/lib/home-office";
 
 const HomeOfficeForgotPassword = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [step, setStep] = useState<1 | 2>(1);
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState<"" | "lookup" | "email" | "reset">("");
   const [failedAttempts, setFailedAttempts] = useState(0);
-
   const [email, setEmail] = useState("");
-  const [birthdate, setBirthdate] = useState("");
-  const [q1, setQ1] = useState("");
-  const [q2, setQ2] = useState("");
-  const [a1, setA1] = useState("");
-  const [a2, setA2] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [sendingLink, setSendingLink] = useState(false);
+  const [questions, setQuestions] = useState<[string, string]>(["", ""]);
+  const [form, setForm] = useState({ birthdate: "", a1: "", a2: "", password: "", again: "" });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [note, setNote] = useState("");
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
-  const sendResetEmail = async () => {
-    if (!email) {
-      toast({ title:"Enter your email first", variant:"destructive" });
-      return;
+  const run = async (what: typeof busy, work: () => Promise<void>) => {
+    setBusy(what);
+    setErrors({});
+    setNote("");
+    try { await work(); } catch (e) {
+      const tries = what === "reset" ? failedAttempts + 1 : 0;
+      setFailedAttempts(tries);
+      setErrors({ form: authError(e) + (tries >= 5 ? " If it still doesn't work, write to treed@reeddigitalgroup.com and we will help." : "") });
     }
-    setSendingLink(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/home-office/reset-password`,
-      });
-      if (error) throw error;
-      toast({
-        title:"Reset link sent",
-        description: `Check ${email} for a link to set a new password.`,
-      });
-    } catch (err: any) {
-      toast({ title:"Couldn't send email", description: err.message, variant:"destructive" });
-    } finally {
-      setSendingLink(false);
-    }
+    setBusy("");
+  };
+  const emailOk = () => {
+    if (isEmail(email)) return true;
+    setNote("");
+    setErrors({ email: email.trim() ? "That email address doesn't look right. Please check it." : "Please type your email first." });
+    return false;
   };
 
-  const lookup = async (e: React.FormEvent) => {
+  const sendLink = () => emailOk() && run("email", async () => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/home-office/reset-password` });
+    if (error) throw error;
+    setNote(`Check your email. If ${email.trim()} has an account, a link to pick a new password is on its way.`);
+  });
+
+  const lookup = (e: FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("ho-recovery", {
-        body: { action:"get_questions", email },
-      });
-      if (error || data?.error) throw new Error(data?.error || error?.message ||"Lookup failed");
-      setQ1(data.question_1);
-      setQ2(data.question_2);
+    if (emailOk()) run("lookup", async () => {
+      const found = await callFunction<{ question_1: string; question_2: string }>("ho-recovery", { action: "get_questions", email: email.trim() });
+      setQuestions([found.question_1, found.question_2]);
       setStep(2);
-    } catch (err: any) {
-      toast({ title:"Couldn't continue", description: err.message, variant:"destructive" });
-    } finally {
-      setLoading(false);
-    }
+    });
   };
 
-  const reset = async (e: React.FormEvent) => {
+  const reset = (e: FormEvent) => {
     e.preventDefault();
-    if (!PASSWORD_RULES.every((r) => r.test(newPassword))) {
-      toast({ title:"Weak password", description:"8+ chars, 1 uppercase, 1 number, 1 special.", variant:"destructive" });
-      return;
-    }
-    if (newPassword !== confirm) {
-      toast({ title:"Passwords don't match", variant:"destructive" });
-      return;
-    }
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("ho-recovery", {
-        body: {
-          action:"reset_password",
-          email,
-          birthdate,
-          answer_1: a1,
-          answer_2: a2,
-          new_password: newPassword,
-        },
-      });
-      // supabase-js returns the response body in `data` even on non-2xx for edge functions
-      let errMsg: string | undefined = data?.error;
-      if (!errMsg && error) {
-        try {
-          const resp = (error as any)?.context?.response;
-          if (resp) {
-            const body = await resp.clone().json();
-            errMsg = body?.error;
-          }
-        } catch { /* ignore */ }
-        errMsg = errMsg || error.message ||"Reset failed";
-      }
-      if (errMsg) throw new Error(errMsg);
-      toast({ title:"Password updated", description:"You can now log in." });
-      navigate("/home-office/login");
-    } catch (err: any) {
-      const next = failedAttempts + 1;
-      setFailedAttempts(next);
-      const description =
-        next >= 5
-          ? `${err.message} If you keep having trouble, please contact treed@reeddigitalgroup.com for assistance.`
-          : err.message;
-      toast({
-        title: next >= 5 ?"Still having trouble?" :"Verification failed",
-        description,
-        variant:"destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
+    const next: Record<string, string> = {};
+    if (!form.birthdate) next.birthdate = "Please pick your birthday.";
+    if (!form.a1.trim()) next.a1 = "Please type your answer.";
+    if (!form.a2.trim()) next.a2 = "Please type your answer.";
+    if (!isStrong(form.password)) next.password = "Your password still needs the things listed below.";
+    else if (form.password !== form.again) next.again = "The two passwords don't match.";
+    if (Object.keys(next).length) return setErrors(next);
+    run("reset", async () => {
+      await callFunction("ho-recovery", { action: "reset_password", email: email.trim(), birthdate: form.birthdate, answer_1: form.a1, answer_2: form.a2, new_password: form.password });
+      navigate("/home-office/login", { state: { note: "Your new password is saved. Sign in with it below." } });
+    });
   };
 
   return (
     <AuthLayout>
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        <AuthEyebrow>Account Recovery</AuthEyebrow>
-        <AuthHeading title={step === 1 ?"Verify your account" :"Answer your questions"}>
-          {step === 1
-            ?"Enter the email tied to your Home Office account."
-            :"We'll reset your password if everything matches."}
-        </AuthHeading>
-
-        {step === 1 ? (
-          <form onSubmit={lookup} className="space-y-5">
-            <div>
-              <label className={authLabel}>Email</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} required autoFocus />
-            </div>
-            <button type="submit" disabled={loading} className={authButton}>
-              {loading ?"Looking up..." :"Continue"}
-            </button>
-            <button
-              type="button"
-              onClick={sendResetEmail}
-              disabled={sendingLink}
-              className={authButtonOutline}
-            >
-              {sendingLink ?"Sending..." :"Email me a reset link instead"}
-            </button>
-            <button type="button" onClick={() => navigate("/home-office/login")} className={`${authLink} block w-full text-center`}>
-              ← Back to login
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={reset} className="space-y-5">
-            <div>
-              <label className={authLabel}>Birthdate</label>
-              <input type="date" value={birthdate} onChange={(e) => setBirthdate(e.target.value)} className={authInput} required />
-            </div>
-            <div>
-              <label className={authLabel}>{q1}</label>
-              <input value={a1} onChange={(e) => setA1(e.target.value)} className={authInput} required />
-            </div>
-            <div>
-              <label className={authLabel}>{q2}</label>
-              <input value={a2} onChange={(e) => setA2(e.target.value)} className={authInput} required />
-            </div>
-            <div>
-              <label className={authLabel}>New password</label>
-              <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={authInput} required autoComplete="new-password" />
-              <ul className="mt-3 space-y-1 text-xs">
-                {PASSWORD_RULES.map((r) => {
-                  const ok = r.test(newPassword);
-                  return (
-                    <li key={r.label} className={ok ?"text-brand-ink" :"text-muted-foreground"}>
-                      [{ok ?"x" :""}] {r.label}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-            <div>
-              <label className={authLabel}>Confirm password</label>
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={authInput} required autoComplete="new-password" />
-            </div>
-            <button type="submit" disabled={loading} className={authButton}>
-              {loading ?"Verifying..." :"Reset Password"}
-            </button>
-            <button type="button" onClick={() => setStep(1)} className={`${authLink} block w-full text-center`}>
-              ← Start over
-            </button>
-          </form>
-        )}
-      </motion.div>
+      <AuthHeading eyebrow={`Step ${step} of 2`} title={step === 1 ? "Forgot your password?" : "Answer your questions"}>
+        {step === 1 ? "Type the email you sign in with." : "If everything matches, your new password works right away."}
+      </AuthHeading>
+      {step === 1 ? (
+        <form noValidate onSubmit={lookup} className="grid gap-5">
+          <Field label="Email" error={errors.email}>{(p) => <input {...p} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />}</Field>
+          <AuthNote good>{note}</AuthNote>
+          <AuthNote>{errors.form}</AuthNote>
+          <Button type="submit" variant="ink" className={authButton} disabled={!!busy}>{busy === "lookup" ? "Looking…" : "Answer my questions"}</Button>
+          <Button type="button" variant="soft" className={authButton} disabled={!!busy} onClick={sendLink}>{busy === "email" ? "Sending…" : "Email me a link instead"}</Button>
+          <Button variant="quiet" className="justify-self-center" asChild><Link to="/home-office/login">Back to sign in</Link></Button>
+        </form>
+      ) : (
+        <form noValidate onSubmit={reset} className="grid gap-5">
+          <Field label="Your birthday" error={errors.birthdate}>{(p) => <input {...p} type="date" autoComplete="bday" value={form.birthdate} onChange={(e) => set({ birthdate: e.target.value })} className={inputCls} />}</Field>
+          <Field label={questions[0]} error={errors.a1}>{(p) => <input {...p} autoComplete="off" value={form.a1} onChange={(e) => set({ a1: e.target.value })} className={inputCls} />}</Field>
+          <Field label={questions[1]} error={errors.a2}>{(p) => <input {...p} autoComplete="off" value={form.a2} onChange={(e) => set({ a2: e.target.value })} className={inputCls} />}</Field>
+          <PasswordField label="New password" isNew rules value={form.password} onChange={(password) => set({ password })} error={errors.password} />
+          <PasswordField label="New password again" isNew value={form.again} onChange={(again) => set({ again })} error={errors.again} />
+          <AuthNote>{errors.form}</AuthNote>
+          <Button type="submit" variant="ink" className={authButton} disabled={!!busy}>{busy ? "Checking…" : "Save my new password"}</Button>
+          <Button type="button" variant="quiet" className="justify-self-center" onClick={() => { setStep(1); setErrors({}); }}>Go back</Button>
+        </form>
+      )}
     </AuthLayout>
   );
 };

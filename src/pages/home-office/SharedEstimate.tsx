@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import InvoiceSheet from "@/components/home-office/InvoiceSheet";
-import { PublicMain, PublicState } from "@/components/home-office/PublicPage";
+import { PublicBrand, PublicMain, PublicState } from "@/components/home-office/PublicPage";
 import { Button } from "@/components/ui/button";
 import { BusinessDetails, printDocument } from "@/lib/printReceipt";
 import { downloadDocument } from "@/lib/pdf";
@@ -28,7 +28,7 @@ export default function SharedEstimate() {
       return data as unknown as Shared | null;
     },
   });
-  usePublicPage(data ? `Estimate ${data.estimate.estimate_number} | ${data.business.name}` : "Estimate");
+  usePublicPage();
   if (!data) return <PublicState what="estimate" missing={!LINK_KEY.test(token) || data === null} error={isError && error} retry={() => refetch()} />;
 
   const { business, client, estimate } = data;
@@ -44,11 +44,13 @@ export default function SharedEstimate() {
   };
   return (
     <PublicMain>
+      <PublicBrand business={business} />
       <section className="mb-6 rounded-lg border-2 border-foreground bg-card p-6 md:p-7">
         {state === "sent" ? (
           <>
             <h1 className="text-xl font-medium">{business.name} can do this for</h1>
             <p className="mt-1 font-display text-4xl font-medium tracking-tight tabular-nums">{formatMoney(estimate.price)}</p>
+            <p className="mt-2 text-lg text-foreground/70">Good until {formatDate(estimate.valid_until)}</p>
             {sure ? (
               <div className="mt-5">
                 <p className="text-lg">{sure === "yes" ? `You agree to pay ${formatMoney(estimate.price)} for ${estimate.service}. Is that right?` : "Are you sure you want to say no?"}</p>

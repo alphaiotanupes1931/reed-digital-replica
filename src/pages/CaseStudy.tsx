@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/hooks/use-page-title";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, Clock, Users, Target } from "lucide-react";
 import Header from "@/components/Header";
@@ -78,6 +79,7 @@ const caseStudies: Record<string, {
 const CaseStudyPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const study = slug ? caseStudies[slug] : null;
+  usePageTitle(`${study?.title ?? "Case Study Not Found"} | Reed Digital Group`);
 
   if (!study) {
     return (

@@ -124,7 +124,7 @@ const AppsLegal = ({ kind }: { kind?: "terms" | "privacy" }) => {
       <main className="flex-1 px-6 md:px-10 py-16 md:py-24">
         <div className="max-w-2xl mx-auto">
           <p className="text-[11px] uppercase tracking-widest text-brand mb-3">Legal · Updated {doc.updated}</p>
-          <h1 className="text-3xl md:text-5xl font-bold tracking-tight mb-12">{doc.title}</h1>
+          <h1 className="text-3xl md:text-5xl font-medium tracking-tight mb-12">{doc.title}</h1>
 
           <div className="space-y-10">
             {doc.sections.map((s) => (

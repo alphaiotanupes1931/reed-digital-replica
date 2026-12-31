@@ -1,15 +1,13 @@
-import { useState, useEffect } from"react";
-import { motion, AnimatePresence } from"framer-motion";
-import { ArrowRight } from"lucide-react";
-import { Button } from"@/components/ui/button";
-import { Input } from"@/components/ui/input";
-import { supabase } from"@/integrations/supabase/client";
-import { toast } from"@/hooks/use-toast";
-import { useSearchParams, Link } from"react-router-dom";
-import logo from"@/assets/rdg-header-logo.png";
-import { BusinessDetails, printInvoice, printReceipt } from"@/lib/printReceipt";
-import { depositDue, formatMoney, invoiceBalance, itemsOf, lineTotal, paidSoFar } from"@/lib/home-office";
-
+import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { AuthHeader, AuthHeading, AuthNote, authButton, useStillPage } from "@/components/home-office/AuthLayout";
+import { EmptyState, Field, inputCls, Panel, Segmented, StatusPill } from "@/components/home-office/ui";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { BusinessDetails, printInvoice, printReceipt } from "@/lib/printReceipt";
+import { depositDue, formatDate, formatMoney, friendlyError, invoiceBalance, invoiceStatus, isEmail, itemsOf, lineTotal, paidSoFar, processingFee, round2 } from "@/lib/home-office";
+import { cn } from "@/lib/utils";
 
 interface Invoice {
   id: string;
@@ -39,388 +37,94 @@ interface Invoice {
   plan_monthly_amount?: number | null;
 }
 
-const PROCESSING_FEE_RATE = 0.029;
-const PROCESSING_FEE_FLAT = 1.30;
-
-const InvoiceDetailsCard = ({
-  invoice,
-  clientName,
-  clientEmail,
-  clientAddress,
-  business,
-}: {
+interface CardProps {
   invoice: Invoice;
-  clientName: string;
-  clientEmail: string;
-  clientAddress: string | null;
-  business: BusinessDetails | null;
-}) => {
-  const isPaid = invoice.status ==="paid";
-  const depositPending = depositDue(invoice) > 0;
-  const basePrice = invoice.price;
-  const isMonthly = invoice.payment_plan ==="monthly";
-  const monthlyBase = invoice.plan_monthly_amount || invoice.price;
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="border border-border mb-6 bg-background"
-    >
-      {/* Header */}
-      <div className="border-b-2 border-foreground p-6 flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          {business?.logo_url ? <img src={business.logo_url} alt={business.name} className="h-8 max-w-[10rem] object-contain" /> : <span className="text-lg font-bold text-foreground">{business?.name}</span>}
-          <span className="text-xs text-foreground uppercase tracking-widest">Invoice{invoice.invoice_number ? ` ${invoice.invoice_number}` :""}</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => {
-              const ok = printInvoice({ invoice, clientName, clientEmail, clientAddress, business });
-              if (!ok) toast({ title: "Pop-up blocked", description: "Allow pop-ups to save your invoice as a PDF.", variant: "destructive" });
-            }}
-            className="text-[10px] uppercase tracking-widest border border-border rounded-full px-3 py-1.5 hover:border-foreground transition-colors"
-          >
-            Invoice
-          </button>
-          {isPaid && <button
-            onClick={() => {
-              const ok = printReceipt({ invoice, clientName, clientEmail, clientAddress, business });
-              if (!ok) toast({ title: "Pop-up blocked", description: "Allow pop-ups to print your receipt.", variant: "destructive" });
-            }}
-            className="text-[10px] uppercase tracking-widest border border-border rounded-full px-3 py-1.5 hover:border-foreground transition-colors"
-          >
-            Receipt
-          </button>}
-          {isPaid ? (
-            <span className="text-xl font-black uppercase tracking-widest text-emerald-500 border-2 border-emerald-500 px-3 py-1">
-              PAID
-            </span>
-          ) : (
-            <span className="text-sm font-bold uppercase tracking-widest text-primary">
-              {depositPending ? "DEPOSIT DUE" : "PENDING"}
-            </span>
-          )}
-        </div>
-      </div>
-
-
-      {/* Bill To / From */}
-      <div className="border-b-2 border-foreground p-6 grid md:grid-cols-2 gap-6">
-        <div>
-          <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Bill To</p>
-          <p className="text-lg font-bold text-foreground">{clientName}</p>
-          <p className="text-sm text-foreground">{clientEmail}</p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">From</p>
-          <p className="text-lg font-bold text-foreground">{business?.name}</p>
-          {[business?.address, business?.email, business?.phone].filter(Boolean).map((v) => <p key={v} className="whitespace-pre-line text-sm text-foreground">{v}</p>)}
-        </div>
-      </div>
-
-      {/* Line items */}
-      <div className="p-6">
-        {Array.isArray(invoice.line_items) && invoice.line_items.length > 0 && itemsOf(invoice).map((item, i) => (
-          <div key={i} className="flex justify-between items-center gap-4 py-2 text-sm text-muted-foreground">
-            <span>{item.description}{item.quantity !== 1 ? ` × ${item.quantity}` :""}</span>
-            <span>{formatMoney(lineTotal(item))}</span>
-          </div>
-        ))}
-        <div className="flex justify-between items-center py-2 border-b border-border">
-          <span className="text-sm text-foreground">
-            {invoice.service}
-            {isMonthly && <span className="text-muted-foreground"> · Monthly</span>}
-          </span>
-          <span className="text-sm font-bold text-foreground">
-            ${(isMonthly ? monthlyBase : basePrice).toLocaleString()}
-            {isMonthly &&" / mo"}
-          </span>
-        </div>
-        <div className="flex justify-between items-center pt-4">
-          <span className="text-lg font-bold text-foreground">{isMonthly ?"Monthly total" :"Total"}</span>
-          <span className="text-2xl font-bold text-foreground">
-            ${(isMonthly ? monthlyBase : basePrice).toLocaleString()}
-            {isMonthly && <span className="text-base font-normal text-muted-foreground"> / month</span>}
-          </span>
-        </div>
-        {!isPaid && paidSoFar(invoice) > 0 && (
-          <div className="flex justify-between items-center pt-3 text-sm text-foreground">
-            <span>Already paid {formatMoney(paidSoFar(invoice))}</span>
-            <span className="font-bold">{formatMoney(invoiceBalance(invoice))} left to pay</span>
-          </div>
-        )}
-        {isMonthly && (
-          <p className="text-xs text-muted-foreground mt-3">
-            {invoice.plan_months
-              ? `${invoice.plan_months} monthly payments`
-              :"Ongoing monthly billing — no end date"}
-          </p>
-        )}
-      </div>
-    </motion.div>
-  );
-};
-
-const PaymentOptions = ({
-  invoice,
-  onPay,
-  onPayMonthly,
-  payingId,
-  zelleHandle,
-  bizMethods,
-}: {
-  invoice: Invoice;
-  onPay: (inv: Invoice, deposit: boolean) => void;
-  onPayMonthly: (inv: Invoice) => void;
-  payingId: string | null;
-  zelleHandle?: string | null;
-  bizMethods?: string[] | null;
-}) => {
-  const isPaid = invoice.status ==="paid";
-  const depositPending = depositDue(invoice) > 0;
-
-  // Prefer the business's current profile setting so toggling Zelle/Stripe in
-  // the profile applies to every invoice. Fall back to per-invoice override.
-  const methods =
-    bizMethods && bizMethods.length > 0
-      ? bizMethods.map((m) => m.trim().toLowerCase()).filter(Boolean)
-      : (invoice.payment_method ||"stripe")
-          .split(",")
-          .map((m) => m.trim().toLowerCase())
-          .filter(Boolean);
-  const allowStripe = methods.includes("stripe");
-  // Only the business's own Zelle details are ever shown.
-  const zelleEmail = zelleHandle?.trim() ||"";
-  const allowZelle = methods.includes("zelle") && !!zelleEmail;
-
-  const baseAmount = depositPending && invoice.deposit_amount
-    ? invoice.deposit_amount
-    : invoiceBalance(invoice);
-
-  const stripeFee = Math.round((baseAmount * PROCESSING_FEE_RATE + PROCESSING_FEE_FLAT) * 100) / 100;
-  const stripeTotal = Math.round((baseAmount + stripeFee) * 100) / 100;
-  const zelleTotal = baseAmount;
-
-  const zelleUrl = `mailto:${zelleEmail}?subject=${encodeURIComponent("Zelle payment —" + invoice.service)}`;
-
-  const zelleSuffix = depositPending ?"-dep" :"-once";
-  const stripeSuffix = depositPending ?"-dep" :"-once";
-
-  if (isPaid) return null;
-
-  const isMonthlyPlan = invoice.payment_plan ==="monthly";
-  const monthlyBase = invoice.plan_monthly_amount || invoice.price;
-  const monthlyFee = Math.round((monthlyBase * PROCESSING_FEE_RATE + PROCESSING_FEE_FLAT) * 100) / 100;
-  const monthlyStripe = Math.round((monthlyBase + monthlyFee) * 100) / 100;
-
-  // ── Monthly plan: Stripe (recommended, auto-charged) vs Zelle (manual each month)
-  if (isMonthlyPlan && !depositPending) {
-    const bothMonthly = allowZelle && allowStripe;
-    return (
-      <>
-        <div className="mb-3 border border-border bg-muted/30 p-4">
-          <p className="text-xs text-foreground">
-            This is a <span className="font-bold">monthly</span> plan
-            {invoice.plan_months ? ` (${invoice.plan_months} payments)` :" with no end date (ongoing)"}.
-            {" "}For monthly billing it is recommended to use Stripe so your payment is charged automatically each month.
-          </p>
-        </div>
-        <div className={`mb-8 grid gap-4 ${bothMonthly ?"md:grid-cols-[1fr_auto_1fr] items-stretch" :"grid-cols-1"}`}>
-          {allowZelle && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="border border-border bg-background p-6 flex flex-col"
-            >
-              <div className="flex-1">
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Pay monthly with</p>
-                <h3 className="text-2xl font-bold text-foreground mb-1">Zelle</h3>
-                <p className="text-3xl font-bold text-foreground mb-2">
-                  ${monthlyBase.toLocaleString()}<span className="text-base font-normal text-muted-foreground"> / month</span>
-                </p>
-                <p className="text-xs text-emerald-500">No processing fee</p>
-                <p className="text-xs text-muted-foreground mt-1">Send to: {zelleEmail}</p>
-                <p className="text-xs text-primary mt-2">
-                  You are responsible for sending this payment every month on your own — it is not automatic.
-                </p>
-              </div>
-              <a
-                href={zelleUrl}
-                className="mt-6 w-full h-14 flex items-center justify-center text-sm uppercase tracking-widest border border-border text-foreground hover:bg-foreground hover:text-background transition-colors"
-              >
-                Pay with Zelle
-              </a>
-            </motion.div>
-          )}
-
-          {bothMonthly && (
-            <div className="flex items-center justify-center">
-              <span className="text-4xl md:text-5xl font-black text-primary tracking-tight">OR</span>
-            </div>
-          )}
-
-          {allowStripe && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="border-2 border-foreground bg-background p-6 flex flex-col"
-            >
-              <div className="flex-1">
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Recommended · Monthly</p>
-                <h3 className="text-2xl font-bold text-foreground mb-1">Card (Stripe)</h3>
-                <p className="text-3xl font-bold text-foreground mb-2">
-                  ${monthlyStripe.toLocaleString()}<span className="text-base font-normal text-muted-foreground"> / month</span>
-                </p>
-                <p className="text-xs text-emerald-500 font-bold">Includes ${monthlyFee.toLocaleString()} processing fee per month</p>
-                <p className="text-xs text-muted-foreground mt-1">Charged automatically every month</p>
-              </div>
-              <button
-                onClick={() => onPayMonthly(invoice)}
-                disabled={payingId === invoice.id +"-monthly"}
-                className="mt-6 w-full h-14 text-sm uppercase tracking-widest bg-foreground text-background hover:opacity-85 transition-opacity disabled:opacity-50"
-              >
-                {payingId === invoice.id +"-monthly" ?"Processing..." : `Start Monthly Plan — $${monthlyStripe.toLocaleString()}/mo`}
-              </button>
-              <p className="text-[10px] text-muted-foreground mt-3 text-center">
-                {invoice.plan_months
-                  ? `Cancels automatically after ${invoice.plan_months} payments.`
-                  :"Continues each month until cancelled."}
-              </p>
-            </motion.div>
-          )}
-        </div>
-      </>
-    );
-  }
-
-  if (depositPending) {
-    return (
-      <>
-        <div className="mb-8">
-        <button
-          onClick={() => onPay(invoice, true)}
-          disabled={payingId === invoice.id +"-dep"}
-          className="w-full h-14 text-sm uppercase tracking-widest border border-border text-foreground hover:bg-foreground hover:text-background transition-colors disabled:opacity-50"
-        >
-          {payingId === invoice.id +"-dep" ?"Processing..." : `Pay Deposit — $${invoice.deposit_amount?.toLocaleString()}`}
-        </button>
-        </div>
-      </>
-    );
-  }
-
-  const both = allowZelle && allowStripe;
-
-  return (
-    <>
-      <div className={`mb-8 grid gap-4 ${both ?"md:grid-cols-[1fr_auto_1fr] items-stretch" :"grid-cols-1"}`}>
-      {/* Zelle Card */}
-      {allowZelle && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="border border-border bg-background p-6 flex flex-col"
-        >
-          <div className="flex-1">
-            <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Pay with</p>
-            <h3 className="text-2xl font-bold text-foreground mb-1">Zelle</h3>
-            <p className="text-3xl font-bold text-foreground mb-2">${zelleTotal.toLocaleString()}</p>
-            <p className="text-xs text-emerald-500">No processing fee</p>
-            <p className="text-xs text-muted-foreground mt-1">Send to: {zelleEmail}</p>
-          </div>
-          <a
-            href={zelleUrl}
-            className="mt-6 w-full h-14 flex items-center justify-center text-sm uppercase tracking-widest border border-border text-foreground hover:bg-foreground hover:text-background transition-colors"
-          >
-            Pay with Zelle
-          </a>
-        </motion.div>
-      )}
-
-      {/* OR Divider */}
-      {both && (
-        <div className="flex items-center justify-center">
-          <span className="text-4xl md:text-5xl font-black text-primary tracking-tight">OR</span>
-        </div>
-      )}
-
-      {/* Stripe Card */}
-      {allowStripe && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="border border-border bg-background p-6 flex flex-col"
-        >
-          <div className="flex-1">
-            <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Pay with</p>
-            <h3 className="text-2xl font-bold text-foreground mb-1">Card (Stripe)</h3>
-            <p className="text-3xl font-bold text-foreground mb-2">${stripeTotal.toLocaleString()}</p>
-            <p className="text-xs text-emerald-500 font-bold">Includes ${stripeFee.toLocaleString()} processing fee</p>
-          </div>
-          <button
-            onClick={() => onPay(invoice, false)}
-            disabled={payingId === invoice.id + stripeSuffix}
-            className="mt-6 w-full h-14 text-sm uppercase tracking-widest border border-border text-foreground hover:bg-foreground hover:text-background transition-colors disabled:opacity-50"
-          >
-            {payingId === invoice.id + stripeSuffix
-              ?"Processing..."
-              :"Pay with Card (Stripe)"}
-          </button>
-        </motion.div>
-      )}
-      </div>
-    </>
-  );
-};
-
-const InvoiceDocument = ({
-  invoice,
-  clientName,
-  clientEmail,
-  clientAddress,
-  business,
-  onPay,
-  onPayMonthly,
-  payingId,
-  zelleHandle,
-  bizMethods,
-}: {
-  invoice: Invoice;
-  clientName: string;
-  clientEmail: string;
-  clientAddress: string | null;
+  client: { name: string; email: string; address: string | null };
   business: BusinessDetails | null;
   onPay: (inv: Invoice, deposit: boolean) => void;
   onPayMonthly: (inv: Invoice) => void;
   payingId: string | null;
   zelleHandle?: string | null;
   bizMethods?: string[] | null;
-}) => {
+}
+
+/** One invoice: what is owed and when, how to pay it, then what it was for. */
+function InvoiceCard({ invoice, client, business, ...pay }: CardProps) {
+  const paid = invoice.status === "paid";
+  const monthly = invoice.payment_plan === "monthly";
+  const deposit = depositDue(invoice);
+  const each = invoice.plan_monthly_amount || invoice.price;
+  const now = deposit || (monthly ? each : invoiceBalance(invoice));
+  const late = invoiceStatus(invoice) === "overdue";
+  const due = (deposit && invoice.deposit_due_date) || invoice.due_date;
+  const doc = { invoice, clientName: client.name, clientEmail: client.email, clientAddress: client.address, business };
+  const print = (run: typeof printInvoice) => { if (!run(doc)) toast.error("Allow pop-ups for this site to print."); };
+  const items = Array.isArray(invoice.line_items) && invoice.line_items.length > 0 ? itemsOf(invoice) : [];
   return (
-    <div className="mb-12">
-      <InvoiceDetailsCard
-        invoice={invoice}
-        clientName={clientName}
-        clientEmail={clientEmail}
-        clientAddress={clientAddress}
-        business={business}
-      />
-      <PaymentOptions
-        invoice={invoice}
-        onPay={onPay}
-        onPayMonthly={onPayMonthly}
-        payingId={payingId}
-        zelleHandle={zelleHandle}
-        bizMethods={bizMethods}
-      />
+    <article className={cn("rounded-lg border bg-card", paid ? "border-border" : "border-2 border-foreground")}>
+      <div className="p-6 md:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="break-words text-xl font-medium">{invoice.service}</h2>
+            <p className="mt-1 text-base text-foreground/70">{invoice.invoice_number ? `Invoice ${invoice.invoice_number}` : "Invoice"}{business?.name ? ` from ${business.name}` : ""}</p>
+          </div>
+          <StatusPill status={invoiceStatus(invoice)} />
+        </div>
+        <p className="mt-6 text-lg">{paid ? "You paid" : deposit ? "First payment" : "To pay"}</p>
+        <p className="font-display text-4xl font-medium tracking-tight tabular-nums">{formatMoney(paid ? invoice.price : now)}{monthly && !deposit && <span className="text-lg font-normal"> each month</span>}</p>
+        {paid ? invoice.paid_at && <p className="mt-2 text-lg text-foreground/70">on {formatDate(invoice.paid_at)}</p>
+          : <p className={cn("mt-2 text-lg", late ? "font-medium text-destructive" : "text-foreground/70")}>{late ? "Late. It was due" : "Due"} {formatDate(due)}</p>}
+        {!paid && <Ways invoice={invoice} deposit={deposit} now={now} monthly={monthly && !deposit} {...pay} />}
+      </div>
+
+      <dl className="border-t border-border px-6 py-5 text-lg md:px-8">
+        {items.map((item, i) => <Line key={i} label={`${item.description}${item.quantity !== 1 ? ` × ${item.quantity}` : ""}`}>{formatMoney(lineTotal(item))}</Line>)}
+        <Line strong label={monthly ? "Total each month" : "Total"}>{formatMoney(monthly ? each : invoice.price)}</Line>
+        {!paid && paidSoFar(invoice) > 0 && <><Line label="Already paid">{formatMoney(paidSoFar(invoice))}</Line><Line strong label="Left to pay">{formatMoney(invoiceBalance(invoice))}</Line></>}
+      </dl>
+      <div className="flex flex-wrap gap-2 border-t border-border px-6 py-5 md:px-8">
+        <Button variant="soft" onClick={() => print(printInvoice)}>Print invoice</Button>
+        {paid && <Button variant="soft" onClick={() => print(printReceipt)}>Print receipt</Button>}
+      </div>
+    </article>
+  );
+}
+const Line = ({ label, strong, children }: { label: string; strong?: boolean; children: ReactNode }) => (
+  <div className={cn("flex justify-between gap-4 py-1.5", strong && "font-medium")}><dt className="min-w-0 break-words">{label}</dt><dd className="shrink-0 tabular-nums">{children}</dd></div>
+);
+
+/** The ways to pay. The amounts match what the card page charges. */
+function Ways({ invoice, deposit, now, monthly, onPay, onPayMonthly, payingId, zelleHandle, bizMethods }: Omit<CardProps, "client" | "business"> & { deposit: number; now: number; monthly: boolean }) {
+  // The business's current choices win, so changing them applies to every invoice.
+  const methods = (bizMethods?.length ? bizMethods : (invoice.payment_method || "stripe").split(",")).map((m) => m.trim().toLowerCase());
+  // A first payment is always taken by card.
+  const card = deposit > 0 || methods.includes("stripe");
+  const zelle = !deposit && methods.includes("zelle") && zelleHandle?.trim();
+  const busy = payingId === invoice.id + (monthly ? "-monthly" : deposit ? "-dep" : "-once");
+  const fee = processingFee(now);
+  return (
+    <div className="mt-6">
+      {card && (
+        <>
+          <Button variant="ink" className="h-auto min-h-16 w-full whitespace-normal py-3 text-lg sm:text-xl" disabled={!!payingId} onClick={() => (monthly ? onPayMonthly(invoice) : onPay(invoice, deposit > 0))}>
+            {busy ? "Opening…" : `Pay by card, ${formatMoney(round2(now + fee))}${monthly ? " a month" : ""}`}
+          </Button>
+          <p className="mt-2 text-base text-foreground/70">This includes a {formatMoney(fee)} card fee.{monthly && ` Your card is charged by itself every month.${invoice.plan_months ? ` This plan is for ${invoice.plan_months} payments.` : " It goes on until you cancel."}`}</p>
+        </>
+      )}
+      {zelle && (
+        <div className="mt-5 text-lg">
+          <p className="font-medium">{card ? "Or pay with Zelle, with no fee:" : "Pay with Zelle:"}</p>
+          <p className="mt-1">Send {formatMoney(now)} to <span className="break-words font-medium">{zelle}</span></p>
+          {monthly && <p className="mt-1 text-base text-foreground/70">With Zelle, you need to send it yourself each month.</p>}
+        </div>
+      )}
+      {!card && !zelle && <p className="text-lg">Please ask us how to pay this one.</p>}
     </div>
   );
-};
+}
+
+const SIGNATURE = { fontFamily: "'Dancing Script','Brush Script MT',cursive" };
 
 const InvoicePortal = () => {
   const [email, setEmail] = useState(() => localStorage.getItem("portal-email") ||"");
@@ -433,6 +137,10 @@ const InvoicePortal = () => {
   const [loading, setLoading] = useState(false);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
+  const [emailError, setEmailError] = useState("");
+  const [signError, setSignError] = useState("");
+  const cameBack = searchParams.get("payment");
+  useStillPage();
   const [tab, setTab] = useState<"current" |"past">("current");
 
   type ContractInfo = {
@@ -454,8 +162,7 @@ const InvoicePortal = () => {
     payment_methods?: string[] | null;
   };
   const [selectedBiz, setSelectedBiz] = useState<Business | null>(null);
-  const [businesses, setBusinesses] = useState<Business[]>([]);
-  const [bizLookupLoading, setBizLookupLoading] = useState(true);
+    const [bizLookupLoading, setBizLookupLoading] = useState(true);
   const [bizError, setBizError] = useState<string | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
 
@@ -465,22 +172,16 @@ const InvoicePortal = () => {
     const { data, error } = await supabase.rpc("list_businesses");
     setBizLookupLoading(false);
     if (error || !Array.isArray(data)) {
-      setBizError("Could not load businesses");
+      setBizError("This page didn't load all the way. Check your internet, then try again.");
       return [];
     }
     const list = (data as Business[]).filter((b) =>
       (b.business_name ||"").toLowerCase().includes("reed digital group")
     );
-    setBusinesses(list);
-    if (list.length > 0) setSelectedBiz(list[0]);
+    if (!list.length) setBizError("Invoices can't be opened here right now. Please try again later.");
+    else setSelectedBiz(list[0]);
     return list;
   };
-
-  useEffect(() => {
-    if (searchParams.get("payment") ==="success") {
-      toast({ title:"Payment successful", description:"Thank you." });
-    }
-  }, [searchParams]);
 
   useEffect(() => {
     (async () => {
@@ -493,13 +194,15 @@ const InvoicePortal = () => {
 
   const loadClientData = async (emailAddr: string, biz: Business, showError = true) => {
     const addr = emailAddr.toLowerCase().trim();
-    const { data: clientRows } = await supabase
+    const { data: clientRows, error: lookupError } = await supabase
       .rpc("get_portal_client", { p_email: addr, p_owner: biz.user_id });
     const clientData = Array.isArray(clientRows) ? clientRows[0] : null;
 
     if (!clientData) {
-      if (showError) toast({ title:"No account found", description: `No invoices for ${addr}.`, variant:"destructive" });
-      localStorage.removeItem("portal-email");
+      if (showError) setEmailError(lookupError
+        ? "We couldn't look that up. Please try again in a moment."
+        : `We have no invoices for ${addr}. Use the email your invoice was sent to.`);
+      if (!lookupError) localStorage.removeItem("portal-email");
       return false;
     }
 
@@ -518,7 +221,7 @@ const InvoicePortal = () => {
     const { data: portal, error: portalError } = await supabase
       .rpc("get_portal_invoices", { p_email: addr, p_owner: biz.user_id });
     if (portalError) {
-      toast({ title:"Your invoices couldn't be loaded", description:"Please try again in a moment.", variant:"destructive" });
+      setEmailError("Your invoices didn't open. Please try again in a moment.");
       return false;
     }
     const result = portal as unknown as { business: BusinessDetails; client: { address: string | null }; invoices: Invoice[] } | null;
@@ -532,10 +235,9 @@ const InvoicePortal = () => {
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedBiz) {
-      setBizError("Select a business first");
-      return;
-    }
+    if (!isEmail(email)) return setEmailError(email.trim() ? "That email address doesn't look right. Please check it." : "Please type your email.");
+    setEmailError("");
+    if (!selectedBiz) return;
     setLoading(true);
     await loadClientData(email, selectedBiz);
     setLoading(false);
@@ -553,9 +255,11 @@ const InvoicePortal = () => {
         },
       });
       if (res.error) throw res.error;
-      if (res.data?.url) window.location.href = res.data.url;
-    } catch (err: any) {
-      toast({ title:"Oopsie daisy...", description:"There is a technical issue. Contact support.", variant:"destructive" });
+      if (!res.data?.url) throw new Error("No card page");
+      window.location.href = res.data.url;
+    } catch (err) {
+      console.error("Card page didn't open:", err);
+      toast.error("The card page didn't open. Nothing was charged. Please try again in a moment.");
       setPayingId(null);
     }
   };
@@ -570,9 +274,11 @@ const InvoicePortal = () => {
         },
       });
       if (res.error) throw res.error;
-      if (res.data?.url) window.location.href = res.data.url;
-    } catch (err: any) {
-      toast({ title:"Oopsie daisy...", description:"There is a technical issue. Contact support.", variant:"destructive" });
+      if (!res.data?.url) throw new Error("No card page");
+      window.location.href = res.data.url;
+    } catch (err) {
+      console.error("Card page didn't open:", err);
+      toast.error("The card page didn't open. Nothing was charged. Please try again in a moment.");
       setPayingId(null);
     }
   };
@@ -580,296 +286,95 @@ const InvoicePortal = () => {
   const submitSignature = async () => {
     if (!clientEmail) return;
     const name = signName.trim();
-    if (name.length < 2) {
-      toast({ title:"Enter your full legal name", variant:"destructive" });
-      return;
-    }
+    if (name.length < 2) return setSignError("Please type your full legal name.");
+    setSignError("");
     setSigning(true);
     try {
       const res = await supabase.functions.invoke("sow-response", {
         body: { email: clientEmail, client_id: clientId, action:"sign_contract", signed_name: name },
       });
       if (res.error) throw res.error;
-      toast({ title:"Contract signed", description:"Thank you." });
+      toast.success("Signed. Thank you.");
       setContract((c) => c ? { ...c, signed_name: name, signed_at: new Date().toISOString() } : c);
       setConfirmingSign(false);
       setSignName("");
-    } catch (err: any) {
-      toast({ title:"Could not sign", description: err.message, variant:"destructive" });
+    } catch (err) {
+      setSignError(friendlyError(err));
     }
     setSigning(false);
   };
 
+  const signOut = () => {
+    localStorage.removeItem("portal-email");
+    setLoggedIn(false);
+    setInvoices([]);
+    setEmail("");
+  };
+  const current = invoices.filter((i) => i.status !== "paid"), past = invoices.filter((i) => i.status === "paid");
+  const shown = tab === "current" ? current : past;
+  const notice = cameBack === "success" ? "Your payment went through. Thank you."
+    : cameBack === "cancelled" ? "You left the card page, so nothing was charged. You can pay whenever you are ready." : "";
+
+  if (!loggedIn) return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <AuthHeader label="Pay your invoice" />
+      <main className="mx-auto w-full max-w-lg flex-1 px-5 pb-20 pt-10 md:pt-20">
+        <AuthHeading title="Pay your invoice">Type the email your invoice was sent to.</AuthHeading>
+        <form noValidate onSubmit={handleEmailSubmit} className="grid gap-5">
+          <AuthNote good>{notice}</AuthNote>
+          <Field label="Email" error={emailError}>{(p) => <input {...p} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />}</Field>
+          <AuthNote>{bizError}</AuthNote>
+          {bizError ? <Button type="button" variant="ink" className={authButton} onClick={loadBusinesses}>Try again</Button>
+            : <Button type="submit" variant="ink" className={authButton} disabled={loading || bizLookupLoading}>{loading ? "Looking…" : "See my invoices"}</Button>}
+          <Button variant="quiet" className="justify-self-center" asChild><Link to="/">Back to the home page</Link></Button>
+        </form>
+      </main>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
-      {!loggedIn && <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-0">
-        <img src={logo} alt="" className="w-[500px] md:w-[700px] opacity-[0.03]" />
-      </div>}
-
-      {/* Top bar */}
-      <div className="border-b border-border relative z-10">
-        <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3 hover:opacity-70 transition-opacity">
-            {!loggedIn && <img src={logo} alt="RDG" className="h-5" />}
-            <span className="text-xs text-foreground uppercase tracking-widest">Pay Invoice</span>
-          </Link>
-          {loggedIn && (
-            <button
-              onClick={() => {
-                localStorage.removeItem("portal-email");
-                setLoggedIn(false);
-                setInvoices([]);
-                setEmail("");
-              }}
-              className="text-xs text-foreground hover:text-primary transition-colors uppercase tracking-widest"
-            >
-              Sign out
-            </button>
-          )}
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-4">
+          {business?.logo_url ? <img src={business.logo_url} alt={business.name} className="max-h-11 max-w-44 object-contain" /> : <p className="min-w-0 break-words font-display text-xl font-medium tracking-tight">{business?.name}</p>}
+          <Button variant="soft" onClick={signOut}>Sign out</Button>
         </div>
-      </div>
+      </header>
+      <main className="mx-auto max-w-3xl px-5 pb-20 pt-10">
+        <h1 className="break-words text-3xl font-medium tracking-tight md:text-4xl">Hello{clientName ? `, ${clientName}` : ""}</h1>
+        <p className="mb-8 mt-2 break-words text-lg text-foreground/70">{clientEmail}</p>
+        {notice && <div className="mb-6"><AuthNote good>{notice}</AuthNote></div>}
 
-      <div className="max-w-3xl mx-auto px-6 relative z-10">
-        <AnimatePresence mode="wait">
-          {!loggedIn ? (
-            <motion.div
-              key="login"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.5 }}
-              className="flex flex-col items-center justify-center min-h-[70vh]"
-            >
-              <motion.h1
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                className="text-5xl md:text-7xl font-bold text-foreground tracking-tight mb-2 text-center"
-              >
-                Pay Invoice
-              </motion.h1>
-              <p className="text-sm text-muted-foreground mb-12 text-center">Enter your info to see your bill.</p>
+        {contract && (
+          <Panel className="mb-8" title="Your contract" description={contract.signed_at ? undefined : "Please read it, then sign at the bottom."}>
+            <div tabIndex={0} role="region" aria-label="Contract words" className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-border p-4 text-base leading-relaxed">{contract.text}</div>
+            {contract.signed_name && contract.signed_at ? (
+              <div className="mt-5"><p className="break-words text-3xl" style={SIGNATURE}>{contract.signed_name}</p><p className="mt-1 text-lg font-medium text-success">Signed on {formatDate(contract.signed_at)}</p></div>
+            ) : (
+              <form noValidate className="mt-5 grid gap-4" onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                if (signName.trim().length < 2) return setSignError("Please type your full legal name.");
+                setSignError("");
+                if (confirmingSign) submitSignature(); else setConfirmingSign(true);
+              }}>
+                <Field label="Type your full legal name to sign" error={signError}>{(p) => <input {...p} value={signName} maxLength={120} autoComplete="name" onChange={(e) => { setSignName(e.target.value); setConfirmingSign(false); }} className={inputCls} />}</Field>
+                {confirmingSign && <div><p className="break-words text-3xl" style={SIGNATURE}>{signName}</p><p className="mt-3 text-lg">You agree to be legally bound by this contract. Your typed name is your signature.</p></div>}
+                <div className="flex flex-wrap gap-3"><Button type="submit" variant="ink" disabled={signing}>{signing ? "Signing…" : confirmingSign ? "Yes, I agree and sign" : "Sign the contract"}</Button>{confirmingSign && <Button type="button" variant="soft" disabled={signing} onClick={() => setConfirmingSign(false)}>Go back</Button>}</div>
+              </form>
+            )}
+          </Panel>
+        )}
 
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-                className="w-full max-w-sm mb-6"
-              >
-                <p className="text-xs text-muted-foreground text-center mb-2">Business</p>
-                <select
-                  value={selectedBiz?.user_id ||""}
-                  onChange={(e) => {
-                    const biz = businesses.find((b) => b.user_id === e.target.value) || null;
-                    setSelectedBiz(biz);
-                    setBizError(null);
-                  }}
-                  disabled={bizLookupLoading}
-                  className="w-full h-12 px-3 bg-transparent border border-border rounded-xl text-sm text-center text-foreground focus:outline-none focus:border-foreground"
-                >
-                  {bizLookupLoading && <option value="">Loading...</option>}
-                  {!bizLookupLoading && businesses.length === 0 && <option value="">No businesses available</option>}
-                  {businesses.map((b) => (
-                    <option key={b.user_id} value={b.user_id}>
-                      {b.business_name}
-                    </option>
-                  ))}
-                </select>
-                <div className="mt-2 min-h-[1.25rem] text-center text-xs">
-                  {bizError && <span className="text-destructive">{bizError}</span>}
-                </div>
-              </motion.div>
-
-              <motion.form
-                onSubmit={handleEmailSubmit}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.7 }}
-                className="w-full max-w-sm"
-              >
-                <div className="mb-4">
-                  <Input
-                    type="email"
-                    placeholder="your@email.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="h-14 bg-transparent border-0 border-b border-border text-center text-base focus-visible:ring-0 focus-visible:border-foreground placeholder:text-foreground/30 text-foreground"
-                    required
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  disabled={loading || !selectedBiz}
-                  variant="outline"
-                  className="w-full h-12 text-xs uppercase tracking-widest rounded-full bg-foreground text-background hover:bg-foreground/85 border-transparent"
-                >
-                  {loading ? (
-                    <motion.div
-                      animate={{ rotate: 360 }}
-                      transition={{ repeat: Infinity, duration: 1, ease:"linear" }}
-                      className="h-4 w-4 border border-foreground/30 border-t-foreground rounded-full"
-                    />
-                  ) : (
-                    <>
-                      Continue
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </>
-                  )}
-                </Button>
-              </motion.form>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="portal"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5 }}
-            >
-              <div className="py-10 border-b border-border">
-                <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
-                  {clientName ? `Hi, ${clientName}` :"Hi"}
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1">{clientEmail}</p>
-              </div>
-
-              {contract && (
-                <div className="mt-8 border border-border bg-background">
-                  <div className="border-b-2 border-foreground p-6 flex items-center justify-between">
-                    <span className="text-xs text-foreground uppercase tracking-widest">Contract</span>
-                    {contract.signed_name && contract.signed_at ? (
-                      <span className="text-xl font-black uppercase tracking-widest text-emerald-500 border-2 border-emerald-500 px-3 py-1">SIGNED</span>
-                    ) : (
-                      <span className="text-sm font-bold uppercase tracking-widest text-primary">AWAITING SIGNATURE</span>
-                    )}
-                  </div>
-                  <div className="p-6">
-                    <pre className="whitespace-pre-wrap text-xs leading-relaxed text-foreground">{contract.text}</pre>
-                  </div>
-                  {contract.signed_name && contract.signed_at ? (
-                    <div className="border-t-2 border-foreground p-6 flex items-center justify-between">
-                      <div>
-                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Signed by</p>
-                        <p className="text-3xl mt-1" style={{ fontFamily:"'Dancing Script','Brush Script MT',cursive" }}>{contract.signed_name}</p>
-                        <p className="text-[10px] text-muted-foreground mt-1">on {new Date(contract.signed_at).toLocaleString()}</p>
-                      </div>
-                      <div
-                        className="border border-emerald-500 text-emerald-500 px-4 py-2 font-black text-xl uppercase tracking-widest -rotate-6"
-                        style={{ boxShadow:"inset 0 0 0 2px hsl(var(--background))" }}
-                      >
-                        ✓ Signed
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="border-t-2 border-foreground p-6 space-y-3">
-                      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Type your full legal name to sign</p>
-                      <Input
-                        value={signName}
-                        onChange={(e) => setSignName(e.target.value)}
-                        placeholder="Your full name"
-                        className="h-14 bg-transparent border-0 border-b border-border rounded-xl text-2xl focus-visible:ring-0 focus-visible:border-foreground placeholder:text-foreground/30"
-                        style={{ fontFamily:"'Dancing Script','Brush Script MT',cursive" }}
-                      />
-                      {signName.trim().length >= 2 && (
-                        <p className="text-xs text-muted-foreground">Preview: <span className="text-2xl text-foreground" style={{ fontFamily:"'Dancing Script','Brush Script MT',cursive" }}>{signName}</span></p>
-                      )}
-                      <Button
-                        onClick={() => setConfirmingSign(true)}
-                        disabled={signName.trim().length < 2}
-                        className="h-12 px-8 text-xs uppercase tracking-widest rounded-xl"
-                      >
-                        Submit Signature
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {confirmingSign && (
-                <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={() => !signing && setConfirmingSign(false)}>
-                  <div className="bg-background border border-border max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
-                    <p className="text-xs uppercase tracking-widest text-muted-foreground">Confirm signature</p>
-                    <p className="mt-4 text-sm text-foreground leading-relaxed">
-                      By clicking <span className="font-bold">Confirm & Sign</span>, you agree to be legally bound by the terms of this contract. Your typed name will serve as your electronic signature.
-                    </p>
-                    <p className="mt-4 text-3xl border-y border-border py-3 text-center" style={{ fontFamily:"'Dancing Script','Brush Script MT',cursive" }}>{signName}</p>
-                    <div className="mt-6 flex gap-3">
-                      <button onClick={() => setConfirmingSign(false)} disabled={signing} className="flex-1 h-11 border border-border text-xs uppercase tracking-widest hover:bg-muted">Cancel</button>
-                      <Button onClick={submitSignature} disabled={signing} className="flex-1 h-11 text-xs uppercase tracking-widest rounded-xl">
-                        {signing ?"Signing..." :"Confirm & Sign"}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {(() => {
-                const current = invoices.filter((i) => i.status !=="paid");
-                const past = invoices.filter((i) => i.status ==="paid");
-                const shown = tab ==="current" ? current : past;
-                return (
-                  <div className="pt-8">
-                    <div className="flex gap-2 mb-6">
-                      <button
-                        onClick={() => setTab("current")}
-                        className={`h-10 px-5 text-xs uppercase tracking-widest rounded-full border transition-colors ${
-                          tab ==="current"
-                            ?"bg-foreground text-background border-transparent"
-                            :"border-border text-foreground hover:bg-muted"
-                        }`}
-                      >
-                        Current ({current.length})
-                      </button>
-                      <button
-                        onClick={() => setTab("past")}
-                        className={`h-10 px-5 text-xs uppercase tracking-widest rounded-full border transition-colors ${
-                          tab ==="past"
-                            ?"bg-foreground text-background border-transparent"
-                            :"border-border text-foreground hover:bg-muted"
-                        }`}
-                      >
-                        Past Invoices ({past.length})
-                      </button>
-                    </div>
-
-                    {shown.length === 0 ? (
-                      <div className="py-20 text-center border-2 border-dashed border-border">
-                        <p className="text-2xl font-bold text-foreground">
-                          {tab ==="current" ?"No invoice yet" :"No past invoices"}
-                        </p>
-                        <p className="text-sm text-muted-foreground mt-2">
-                          {tab ==="current" ?"Check back soon." :"Paid invoices will appear here."}
-                        </p>
-                      </div>
-                    ) : (
-                      shown.map((inv) => (
-                        <InvoiceDocument
-                          key={inv.id}
-                          invoice={inv}
-                          clientName={clientName}
-                          clientEmail={clientEmail}
-                          clientAddress={clientAddress}
-                          business={business}
-                          onPay={handlePay}
-                          onPayMonthly={handlePayMonthly}
-                          payingId={payingId}
-                          zelleHandle={selectedBiz?.zelle_handle ?? null}
-                          bizMethods={selectedBiz?.payment_methods ?? null}
-                        />
-                      ))
-                    )}
-                  </div>
-                );
-              })()}
-
-              {business?.email && <div className="border-t border-border mt-12 py-8 text-center">
-                <p className="text-xs text-muted-foreground">
-                  Need help? Email <a href={`mailto:${business.email}`} className="text-primary hover:underline">{business.email}</a>
-                </p>
-              </div>}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+        <div className="mb-6"><Segmented label="Which invoices" value={tab} onChange={setTab} options={[{ value: "current", label: `To pay (${current.length})` }, { value: "past", label: `Paid (${past.length})` }]} /></div>
+        {shown.length === 0 ? (
+          <Panel>{tab === "current"
+            ? <EmptyState title="Nothing to pay" body="You are all caught up. New invoices show up here." action={past.length > 0 ? <Button variant="soft" onClick={() => setTab("past")}>See paid invoices</Button> : undefined} />
+            : <EmptyState title="No paid invoices yet" body="Invoices you have paid show up here." action={<Button variant="soft" onClick={() => setTab("current")}>See what is due</Button>} />}</Panel>
+        ) : (
+          <div className="grid gap-8">{shown.map((inv) => <InvoiceCard key={inv.id} invoice={inv} client={{ name: clientName, email: clientEmail, address: clientAddress }} business={business} onPay={handlePay} onPayMonthly={handlePayMonthly} payingId={payingId} zelleHandle={selectedBiz?.zelle_handle} bizMethods={selectedBiz?.payment_methods} />)}</div>
+        )}
+        {business?.email && <p className="mt-10 text-base text-foreground/70">Need help? Write to <a href={`mailto:${business.email}`} className="break-words font-medium text-foreground underline underline-offset-4">{business.email}</a></p>}
+      </main>
     </div>
   );
 };

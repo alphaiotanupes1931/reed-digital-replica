@@ -15,3 +15,5 @@
 - Client emails go through the `send_email` action of `invoice-admin`, which writes the words, link and address from saved rows; browser code only names what to send, so the sender can't be used to mail strangers.
 - Pages a client opens (`/i`, `/e`, `/c`) are reached only by a random token through `SECURITY DEFINER` functions; the tables stay closed to signed-out visitors.
 - Work out what an invoice, receipt or estimate says once, in `documentParts`; the page, print and PDF only draw it, so the three can't disagree.
+- Name every browser tab in `src/lib/page-titles.ts`; only a page whose name depends on its content calls `usePageTitle`, so no route falls back to one shared title.
+- Show failures through `friendlyError` (sign-in: `authError`), which hides anything not written as a plain sentence, so raw server text never reaches a page.

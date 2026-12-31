@@ -13,7 +13,7 @@ export default function MessageThread({ messages, me, them, busy, onSend }: { me
   useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [last]);
   return (
     <>
-      {messages.length > 0 && (
+      {messages.length === 0 ? <p className="mb-5 text-lg text-foreground/70">No messages yet. Write the first one below.</p> : (
         <ul ref={list} tabIndex={0} aria-label="Messages" className="mb-5 max-h-[26rem] space-y-3 overflow-y-auto">
           {messages.map((m) => (
             <li key={m.id} className={cn("max-w-[85%] rounded-lg border px-4 py-3", m.author === me ? "ml-auto border-foreground bg-foreground text-background" : "border-border bg-secondary")}>

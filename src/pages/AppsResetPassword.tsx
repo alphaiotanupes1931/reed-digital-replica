@@ -1,3 +1,4 @@
+import { authError } from "@/lib/auth-errors";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -51,7 +52,7 @@ const AppsResetPassword = () => {
       toast({ title: "Password updated", description: "You're all set. Redirecting…" });
       setTimeout(() => navigate("/apps"), 800);
     } catch (err: any) {
-      toast({ title: "Could not update password", description: err.message, variant: "destructive" });
+      toast({ title: "Could not update password", description: authError(err), variant: "destructive" });
     } finally {
       setLoading(false);
     }

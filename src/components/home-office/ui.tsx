@@ -15,7 +15,7 @@ export const inputCls =
   "h-12 w-full min-w-0 rounded-md border border-foreground/30 bg-background px-3.5 text-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:border-foreground focus-visible:ring-1 focus-visible:ring-ring aria-[invalid=true]:border-destructive disabled:opacity-60";
 export const areaCls = cn(inputCls, "h-auto min-h-24 resize-y py-3 leading-relaxed");
 /** A large tick box that turns green when it is on. */
-export const tickCls = "h-7 w-7 rounded-md border-2 border-foreground/50 data-[state=checked]:border-success data-[state=checked]:bg-success data-[state=checked]:text-background [&_svg]:h-5 [&_svg]:w-5";
+export const tickCls = "relative after:absolute after:-inset-2.5 after:content-[''] h-7 w-7 rounded-md border-2 border-foreground/50 data-[state=checked]:border-success data-[state=checked]:bg-success data-[state=checked]:text-background [&_svg]:h-5 [&_svg]:w-5";
 
 export function PageHeader({ title, description, back, actions }: { title: ReactNode; description?: ReactNode; back?: { to: string; label: string }; actions?: ReactNode }) {
   const { pathname } = useLocation();
@@ -98,6 +98,14 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   );
 }
 
+/** A whole page on its way: its heading, then its first box. */
+export const PageSkeleton = ({ rows = 5 }: { rows?: number }) => (
+  <>
+    <div aria-hidden className="mb-8"><Skeleton className="h-4 w-28" /><Skeleton className="mt-5 h-9 w-64 max-w-full" /><Skeleton className="mt-4 h-5 w-80 max-w-full" /></div>
+    <Panel flush><ListSkeleton rows={rows} /></Panel>
+  </>
+);
+
 const PILL: Record<InvoiceStatus, [string, string]> = {
   draft: ["Not sent", "border-foreground/30 text-foreground/70"],
   sent: ["Sent", "border-primary/40 text-brand-ink"],
@@ -139,8 +147,8 @@ export function Choice({ value, onChange, options, placeholder, id, className, .
   // When the list and the value change together, the hidden form control reports "" for a moment.
   // An empty choice is never real, and an empty item stops the whole page from drawing.
   return (
-    <Select value={value || undefined} onValueChange={(v) => { if (v) onChange(v); }}>
-      <SelectTrigger id={id} className={cn(inputCls, "focus:ring-0 focus:ring-offset-0", className)} {...aria}><SelectValue placeholder={placeholder} /></SelectTrigger>
+    <Select value={value} onValueChange={(v) => { if (v) onChange(v); }}>
+      <SelectTrigger id={id} className={cn(inputCls, "text-left focus:ring-0 focus:ring-offset-0", className)} {...aria}><SelectValue placeholder={placeholder} /></SelectTrigger>
       <SelectContent>
         {options.map((o) => {
           const opt = typeof o === "string" ? { value: o, label: o } : o;

@@ -5,7 +5,7 @@ import type { TablesUpdate } from "@/integrations/supabase/types";
 import { must, useAccount, useEstimates, useSave, useSendEmail } from "@/hooks/use-home-office";
 import { formatDate, formatMoney, takesCards, todayISO } from "@/lib/home-office";
 import { estimateDocument, estimateState } from "@/lib/estimates";
-import { EmptyState, ErrorState, EstimatePill, ListSkeleton, More, PageHeader, Panel, useConfirm } from "@/components/home-office/ui";
+import { EmptyState, ErrorState, EstimatePill, PageSkeleton, More, PageHeader, Panel, useConfirm } from "@/components/home-office/ui";
 import InvoiceSheet from "@/components/home-office/InvoiceSheet";
 import { CopyLink } from "@/components/home-office/SendButtons";
 import { printDocument } from "@/lib/printReceipt";
@@ -32,7 +32,7 @@ export default function EstimateDetail() {
   const pdf = useSave(async () => { if (!(await downloadDocument(doc, "estimate"))) throw new Error("Allow pop-ups for this site to print."); });
 
   if (estimates.isError) return <Panel><ErrorState error={estimates.error} retry={() => estimates.refetch()} /></Panel>;
-  if (estimates.isPending || (!e && estimates.isFetching)) return <Panel flush><ListSkeleton rows={6} /></Panel>;
+  if (estimates.isPending || (!e && estimates.isFetching)) return <PageSkeleton />;
   if (!e) return <Panel><EmptyState title="Estimate not found" body="It may have been deleted." action={<Button variant="ink" asChild><Link to={LIST}>All estimates</Link></Button>} /></Panel>;
 
   const state = estimateState(e);

@@ -91,7 +91,7 @@ const PricingPage = () => {
               <ScrollReveal>
                 <div className="text-center mb-16">
                   <span className="section-label">Pricing</span>
-                  <h1 className="mt-4 mb-6 text-4xl md:text-5xl font-bold tracking-tight">
+                  <h1 className="mt-4 mb-6 text-4xl md:text-5xl font-medium tracking-tight">
                     Simple Pricing
                   </h1>
                   <p className="text-muted-foreground text-sm max-w-md mx-auto mb-8">

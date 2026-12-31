@@ -1,11 +1,10 @@
-import { motion } from"framer-motion";
-import { Link } from"react-router-dom";
-import { Heart } from"lucide-react";
-import logo from"@/assets/rdg-header-logo.png";
-import kimoraPhoto from"@/assets/team/kimora-taylor.jpg";
-import seydinaPhoto from"@/assets/team/seydina-salla.jpg";
-import terellPhoto from"@/assets/team/terell-reed.jpg";
-import jadenPhoto from"@/assets/team/jaden-koranteng.jpg";
+import { Link } from "react-router-dom";
+import { AuthHeader, useStillPage } from "@/components/home-office/AuthLayout";
+import { Button } from "@/components/ui/button";
+import kimoraPhoto from "@/assets/team/kimora-taylor.jpg";
+import seydinaPhoto from "@/assets/team/seydina-salla.jpg";
+import terellPhoto from "@/assets/team/terell-reed.jpg";
+import jadenPhoto from "@/assets/team/jaden-koranteng.jpg";
 
 const team = [
   {
@@ -39,193 +38,44 @@ const team = [
 ];
 
 const InvoiceThankYou = () => {
+  useStillPage();
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
-      {/* Faded background logo */}
-      <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-0">
-        <img src={logo} alt="" className="w-[500px] md:w-[700px] opacity-[0.03]" />
-      </div>
-
-      {/* Top bar */}
-      <div className="border-b border-border">
-        <div className="max-w-3xl mx-auto px-6 py-4 flex items-center gap-4">
-          <img src={logo} alt="RDG" className="h-6" />
-          <span className="text-xs text-foreground uppercase tracking-[0.3em]">
-            Payment Confirmation
-          </span>
+    <div className="min-h-screen bg-background">
+      <AuthHeader label="Payment complete" />
+      <main className="mx-auto max-w-3xl px-5 pb-20 pt-12 md:pt-20">
+        <h1 className="text-4xl font-medium tracking-tight md:text-5xl">Thank you</h1>
+        <p className="mt-4 text-xl text-foreground/70">Your payment went through. We are glad to be working with you.</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button variant="ink" className="h-14 px-7 text-lg" asChild><Link to="/portal">See my invoices</Link></Button>
+          <Button variant="soft" className="h-14 px-7 text-lg" asChild><Link to="/">Go to the home page</Link></Button>
         </div>
-      </div>
 
-      <div className="max-w-3xl mx-auto px-6 relative z-10">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="py-16 text-center"
-        >
-          <img src={logo} alt="Reed Digital Group" className="h-12 mx-auto mb-8" />
-          <h1 className="text-4xl md:text-6xl font-bold text-foreground tracking-tight mb-4">
-            <em>Thank You</em>
-          </h1>
-          <div className="w-16 h-[2px] bg-primary mx-auto mb-4" />
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <Heart className="w-4 h-4 text-primary fill-primary" />
-            <p className="text-sm text-muted-foreground">
-              For trusting us to bring your vision to life.
-            </p>
-          </div>
-          <p className="text-xs text-muted-foreground max-w-md mx-auto mb-6">
-            It's been an honor — your success is our success.
-          </p>
-          <div className="border-2 border-primary/30 p-6 max-w-lg mx-auto text-left">
-            <p className="text-xs text-primary uppercase tracking-[0.3em] mb-3">
-              What Happens Next
-            </p>
-            <p className="text-sm text-foreground leading-relaxed">
-              All of your property — including source code, documentation, design assets, and any other tools
-              or tech stack used for this project — will be delivered to you within the next week.
-              You'll receive everything via the links section on your invoice portal.
-            </p>
-            <p className="text-sm text-foreground leading-relaxed mt-3">
-              Thank you for choosing Reed Digital Group. We're honored to have been part of your journey.
-            </p>
-          </div>
-        </motion.div>
+        <section className="mt-12 rounded-lg border border-border bg-card p-6 md:p-8">
+          <h2 className="text-2xl font-medium tracking-tight">What happens next</h2>
+          <p className="mt-3 text-lg">If this was your last payment, we will send you everything we made for your project within a week. That includes the source code, the designs and the instructions.</p>
+          <p className="mt-3 text-lg">If you have more payments to make, we keep working and will be in touch.</p>
+        </section>
 
-        {/* Team Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.3 }}
-          className="border border-border rounded-2xl p-8 md:p-12 mb-8"
-        >
-          <p className="text-xs text-primary uppercase tracking-[0.3em] mb-2">
-            A Special Thanks
-          </p>
-          <h2 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight mb-8">
-            Meet the Team Behind Your Project
-          </h2>
-          <p className="text-base text-foreground leading-relaxed mb-10">
-            Every project at Reed Digital Group is powered by a team of dedicated young professionals
-            who care deeply about the work they do. We wanted to take a moment to introduce the
-            people who helped make your vision a reality.
-          </p>
+        <section className="mt-6 rounded-lg border border-border bg-card p-6 md:p-8">
+          <h2 className="text-2xl font-medium tracking-tight">Know someone who needs us?</h2>
+          <p className="mt-3 text-lg">Send them our way and you earn <span className="font-medium">15% of their project total</span>. Just ask them to mention your name.</p>
+        </section>
 
-          <div className="grid md:grid-cols-2 gap-8">
-            {team.map((member, i) => (
-              <motion.div
-                key={member.name}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.5 + i * 0.15 }}
-                className="border border-border rounded-2xl p-6"
-              >
-                <div className="w-20 h-20 mb-4 overflow-hidden border border-border">
-                  <img
-                    src={member.photo}
-                    alt={member.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <h3 className="text-lg font-bold text-foreground mb-1">
-                  {member.name}
-                </h3>
-                <p className="text-xs text-primary uppercase tracking-[0.2em] mb-3">
-                  {member.title}
-                </p>
-                <p className="text-sm text-foreground leading-relaxed">
-                  {member.description}
-                </p>
-              </motion.div>
+        <section className="mt-16">
+          <h2 className="text-2xl font-medium tracking-tight md:text-3xl">The team behind your project</h2>
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            {team.map((member) => (
+              <article key={member.name} className="rounded-lg border border-border bg-card p-6">
+                <img src={member.photo} alt={member.name} loading="lazy" className="h-24 w-24 rounded-md object-cover" />
+                <h3 className="mt-4 text-xl font-medium">{member.name}</h3>
+                <p className="mt-1 text-base text-brand-ink">{member.title}</p>
+                <p className="mt-3 text-base leading-relaxed text-foreground/80">{member.description}</p>
+              </article>
             ))}
           </div>
-        </motion.div>
-
-      {/* Sticky Note — fixed to the side, follows scroll */}
-      <motion.div
-        initial={{ opacity: 0, x: 40 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.8, delay: 1 }}
-        className="fixed top-32 right-4 z-50 hidden lg:block w-56"
-        style={{ transform:"rotate(2deg)" }}
-      >
-        <div className="bg-[hsl(45,80%,75%)] p-5 shadow-[4px_6px_16px_rgba(0,0,0,0.2)] relative">
-          <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-[hsl(45,20%,90%)] opacity-60" />
-          <p className="text-[10px] text-[hsl(30,20%,25%)] uppercase tracking-[0.2em] mb-2 font-bold">
-            📌 Referral Bonus
-          </p>
-          <p className="text-xs text-[hsl(30,20%,20%)] leading-relaxed mb-2">
-            Refer someone to us and earn{""}
-            <span className="font-bold underline">15% of the project total</span> as a bonus!
-            Have them mention your name.
-          </p>
-          <p className="text-[10px] text-[hsl(30,20%,30%)]">
-            📧{""}
-            <a href="mailto:treed@reeddigitalgroup.com" className="underline">
-              treed@reeddigitalgroup.com
-            </a>
-          </p>
-        </div>
-      </motion.div>
-
-      {/* Mobile referral note (inline, since fixed side doesn't work on small screens) */}
-      <div className="lg:hidden max-w-3xl mx-auto px-6 mb-8">
-        <div
-          className="bg-[hsl(45,80%,75%)] p-5 shadow-[4px_4px_12px_rgba(0,0,0,0.15)] relative mx-auto max-w-sm"
-          style={{ transform:"rotate(-1deg)" }}
-        >
-          <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-[hsl(45,20%,90%)] opacity-60" />
-          <p className="text-[10px] text-[hsl(30,20%,25%)] uppercase tracking-[0.2em] mb-2 font-bold">
-            📌 Referral Bonus
-          </p>
-          <p className="text-xs text-[hsl(30,20%,20%)] leading-relaxed mb-2">
-            Refer someone to us and earn{""}
-            <span className="font-bold underline">15% of the project total</span> as a bonus!
-            Have them mention your name.
-          </p>
-          <p className="text-[10px] text-[hsl(30,20%,30%)]">
-            📧{""}
-            <a href="mailto:treed@reeddigitalgroup.com" className="underline">
-              treed@reeddigitalgroup.com
-            </a>
-          </p>
-        </div>
-      </div>
-
-        {/* CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.1 }}
-          className="py-12 text-center"
-        >
-          <Link
-            to="/"
-            className="inline-flex items-center gap-4 h-14 px-10 text-sm uppercase tracking-[0.2em] border border-border text-foreground hover:bg-foreground hover:text-background rounded-xl transition-colors"
-          >
-            <img src={logo} alt="" className="h-4" />
-            Visit the RDG Home
-          </Link>
-        </motion.div>
-      </div>
-
-      {/* Footer */}
-      <div className="border-t border-border mt-12">
-        <div className="max-w-3xl mx-auto px-6 py-12 flex flex-col items-center gap-4">
-          <img src={logo} alt="RDG" className="h-10 opacity-40" />
-          <p className="text-xs text-muted-foreground text-center">
-            If you have any questions, please contact{""}
-            <a href="mailto:treed@reeddigitalgroup.com" className="text-primary hover:underline">
-              treed@reeddigitalgroup.com
-            </a>
-            {""}or{""}
-            <a href="mailto:treed@reeddigitalgroup.com" className="text-primary hover:underline">
-              treed@reeddigitalgroup.com
-            </a>
-          </p>
-        </div>
-      </div>
+        </section>
+        <p className="mt-12 text-lg text-foreground/70">Questions? Write to <a href="mailto:treed@reeddigitalgroup.com" className="break-words font-medium text-foreground underline underline-offset-4">treed@reeddigitalgroup.com</a></p>
+      </main>
     </div>
   );
 };

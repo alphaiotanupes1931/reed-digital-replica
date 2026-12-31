@@ -7,7 +7,7 @@ import type { Json, TablesUpdate } from "@/integrations/supabase/types";
 import { callFunction, Client, must, useAccount, useClients, useInvoices, useSave, useUnreadMessages } from "@/hooks/use-home-office";
 import { billedAmount, formatDate, formatMoney, invoiceBalance, invoiceStatus, paidSoFar, sumMoney, takesCards } from "@/lib/home-office";
 import { removeFiles } from "@/lib/files";
-import { areaCls, Choice, EmptyState, ErrorState, Field, inputCls, ListSkeleton, PageHeader, Panel, Segmented, Stat, StatusPill, useConfirm, useUnsavedGuard } from "@/components/home-office/ui";
+import { areaCls, Choice, EmptyState, ErrorState, Field, inputCls, ListSkeleton, PageSkeleton, PageHeader, Panel, Segmented, Stat, StatusPill, useConfirm, useUnsavedGuard } from "@/components/home-office/ui";
 import { Files, Messages, TheirPage } from "@/components/home-office/ClientRoom";
 import ClientDialog from "@/components/home-office/ClientDialog";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,7 @@ export default function ClientDetail() {
 
   const failed = clients.error ?? invoices.error;
   if (failed) return <Panel><ErrorState error={failed} retry={() => { clients.refetch(); invoices.refetch(); }} /></Panel>;
-  if (clients.isPending || invoices.isPending || (!client && clients.isFetching)) return <Panel flush><ListSkeleton rows={6} /></Panel>;
+  if (clients.isPending || invoices.isPending || (!client && clients.isFetching)) return <PageSkeleton />;
   if (!client) return <Panel><EmptyState title="Client not found" body="They may have been deleted." action={<Button variant="ink" asChild><Link to="/home-office/clients">All clients</Link></Button>} /></Panel>;
 
   const theirs = invoices.data.filter((i) => i.client_id === client.id);

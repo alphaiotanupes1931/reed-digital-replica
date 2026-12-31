@@ -1,19 +1,14 @@
-import { useEffect, useState } from"react";
-import { useNavigate } from"react-router-dom";
-import AuthLayout, { AuthHeading, authButton, authInput, authLabel, authLink } from "@/components/home-office/AuthLayout";
-import { supabase } from"@/integrations/supabase/client";
-import { useToast } from"@/hooks/use-toast";
+import { FormEvent, useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import AuthLayout, { authButton, AuthHeading, AuthNote, PasswordField } from "@/components/home-office/AuthLayout";
+import { Field, inputCls } from "@/components/home-office/ui";
+import { Button } from "@/components/ui/button";
+import { usePageTitle } from "@/hooks/use-page-title";
+import { supabase } from "@/integrations/supabase/client";
+import { authError, isStrong } from "@/lib/auth-errors";
+import { isEmail } from "@/lib/home-office";
 
-type Mode ="login" |"signup";
-
-const PASSWORD_RULES = [
-  { test: (p: string) => p.length >= 8, label:"At least 8 characters" },
-  { test: (p: string) => /[A-Z]/.test(p), label:"1 uppercase letter" },
-  { test: (p: string) => /[0-9]/.test(p), label:"1 number" },
-  { test: (p: string) => /[^A-Za-z0-9]/.test(p), label:"1 special character" },
-];
-
-const validatePassword = (p: string) => PASSWORD_RULES.every((r) => r.test(p));
+type Mode = "login" | "signup";
 
 const clearStoredAuth = () => {
   sessionStorage.removeItem("ho-token");
@@ -26,183 +21,88 @@ const clearStoredAuth = () => {
   }
 };
 
-
-
 const HomeOfficeLogin = () => {
-  const [mode, setMode] = useState<Mode>("login");
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<Mode>(params.get("mode") === "signup" ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
+  const [note, setNote] = useState<string>((useLocation().state as { note?: string } | null)?.note ?? "");
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const signup = mode === "signup";
+  usePageTitle(`${signup ? "Create Account" : "Sign in"} | Home Office`);
 
   // Send users to the right place only after they enter credentials.
   const routeAfterAuth = async (accessToken: string, userId: string) => {
     sessionStorage.setItem("ho-token", accessToken);
-    // Owner bypass — skip onboarding/paywall entirely
+    // The owners' accounts skip setup and the payment step.
     const { data: u } = await supabase.auth.getUser();
-    if (u.user?.email?.toLowerCase() ==="terellebony@gmail.com" || u.user?.email?.toLowerCase() ==="kimorataylor294@gmail.com") {
+    if (u.user?.email?.toLowerCase() === "terellebony@gmail.com" || u.user?.email?.toLowerCase() === "kimorataylor294@gmail.com") {
       navigate("/home-office");
       return;
     }
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("onboarded")
-      .eq("user_id", userId)
-      .maybeSingle();
-    navigate(profile?.onboarded ?"/home-office" :"/home-office/onboarding");
+    const { data: profile } = await supabase.from("profiles").select("onboarded").eq("user_id", userId).maybeSingle();
+    navigate(profile?.onboarded ? "/home-office" : "/home-office/onboarding");
   };
 
   useEffect(() => {
     clearStoredAuth();
-    supabase.auth.signOut({ scope:"global" } as any).catch(() => undefined);
+    supabase.auth.signOut({ scope: "global" }).catch(() => undefined);
   }, []);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const switchTo = (next: Mode) => { setMode(next); setErrors({}); setNote(""); };
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const next: typeof errors = {};
+    if (!isEmail(email)) next.email = email.trim() ? "That email address doesn't look right. Please check it." : "Please type your email.";
+    if (!password) next.password = "Please type your password.";
+    else if (signup && !isStrong(password)) next.password = "Your password still needs the things listed below.";
+    setErrors(next);
+    setNote("");
+    if (Object.keys(next).length) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = signup
+        ? await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: `${window.location.origin}/home-office` } })
+        : await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw error;
       if (data.session) await routeAfterAuth(data.session.access_token, data.session.user.id);
-    } catch (err: any) {
-      toast({ title:"Login failed", description: err.message, variant:"destructive" });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validatePassword(password)) {
-      toast({
-        title:"Weak password",
-        description:"Must have 8+ chars, 1 uppercase, 1 number, 1 special character.",
-        variant:"destructive",
-      });
-      return;
-    }
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/home-office` },
-      });
-      if (error) throw error;
-      if (data.session) {
-        await routeAfterAuth(data.session.access_token, data.session.user.id);
-      } else {
-        toast({
-          title:"Check your email",
-          description: `We sent a confirmation link to ${email}. Click it to activate your account, then sign in.`,
-        });
-        setMode("login");
+      else {
+        switchTo("login");
+        setNote(`Check your email. We sent a link to ${email.trim()}. Press it, then come back here and sign in.`);
       }
-    } catch (err: any) {
-      toast({ title:"Signup failed", description: err.message, variant:"destructive" });
+    } catch (err) {
+      setErrors({ form: authError(err) });
     } finally {
       setLoading(false);
     }
   };
-
-  const onSubmit = mode ==="login" ? handleLogin : handleSignup;
 
   return (
     <AuthLayout>
-          <AuthHeading title={mode ==="login" ?"Welcome back" :"Create your account"}>
-            {mode ==="login" ?"Sign in to your Home Office." :"Set up your workspace in under a minute."}
-          </AuthHeading>
+      <AuthHeading title={signup ? "Create your account" : "Welcome back"}>
+        {signup ? "It takes about a minute." : "Sign in to your Home Office."}
+      </AuthHeading>
 
-          <div className="flex gap-6 mb-6 text-xs uppercase tracking-widest border-b border-border">
-            {(["login","signup"] as Mode[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMode(m)}
-                className={`pb-2 -mb-px border-b-2 transition-colors ${
-                  mode === m
-                    ?"border-foreground text-foreground"
-                    :"border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {m ==="login" ?"Sign in" :"Sign up"}
-              </button>
-            ))}
-          </div>
+      <div role="group" aria-label="Sign in or create an account" className="mb-8 grid grid-cols-2 gap-2">
+        {([["login", "I have an account"], ["signup", "I am new here"]] as const).map(([m, label]) => (
+          <button key={m} type="button" aria-pressed={mode === m} onClick={() => switchTo(m)}
+            className={`min-h-12 rounded-md border px-3 text-base ${mode === m ? "border-foreground bg-foreground text-background" : "border-foreground/30 hover:border-foreground"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
 
-          <form onSubmit={onSubmit} className="space-y-5">
-            <div>
-              <label className={authLabel}>Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={authInput}
-                placeholder="you@studio.com"
-                required
-                autoComplete="email"
-              />
-            </div>
-
-            <div>
-              <label className={authLabel}>Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={authInput}
-                placeholder="••••••••"
-                required
-                autoComplete={mode ==="signup" ?"new-password" :"current-password"}
-              />
-              {mode ==="signup" && (
-                <ul className="mt-3 space-y-1 text-xs">
-                  {PASSWORD_RULES.map((r) => {
-                    const ok = r.test(password);
-                    return (
-                      <li key={r.label} className={ok ?"text-brand-ink" :"text-muted-foreground"}>
-                        [{ok ?"x" :""}] {r.label}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-
-            <button type="submit" disabled={loading} className={authButton}>
-              {loading ?"Working..." : mode ==="login" ?"Sign in" :"Create account"}
-            </button>
-
-            <div className="flex items-center justify-between text-xs uppercase tracking-widest pt-2">
-              {mode ==="login" ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate("/home-office/forgot-password")}
-                    className={authLink}
-                  >
-                    Forgot password?
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode("signup")}
-                    className={authLink}
-                  >
-                    Create account
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setMode("login")}
-                  className={`${authLink} ml-auto`}
-                >
-                  ← I already have an account
-                </button>
-              )}
-            </div>
-          </form>
+      <form noValidate onSubmit={submit} className="grid gap-5">
+        <AuthNote good>{note}</AuthNote>
+        <Field label="Email" error={errors.email}>{(p) => <input {...p} type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} autoComplete="email" />}</Field>
+        <PasswordField label="Password" value={password} onChange={setPassword} error={errors.password} isNew={signup} rules={signup} />
+        <AuthNote>{errors.form}</AuthNote>
+        <Button type="submit" variant="ink" className={authButton} disabled={loading}>{loading ? "One moment…" : signup ? "Create my account" : "Sign in"}</Button>
+        {!signup && <Button variant="quiet" className="justify-self-center" asChild><Link to="/home-office/forgot-password">I forgot my password</Link></Button>}
+      </form>
     </AuthLayout>
   );
 };

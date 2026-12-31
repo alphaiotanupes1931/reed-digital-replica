@@ -37,7 +37,7 @@ const ContactPage = () => {
             <div className="container">
               <div className="max-w-2xl mx-auto text-center">
                 <span className="section-label">Contact</span>
-                <h1 className="mt-4 mb-6 text-4xl md:text-5xl font-bold tracking-tight">
+                <h1 className="mt-4 mb-6 text-4xl md:text-5xl font-medium tracking-tight">
                   Get in touch
                 </h1>
                 <p className="text-muted-foreground text-sm">

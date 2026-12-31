@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { Invoice, must, useAccount, useInvoices, useSave, useSendEmail } from "@/hooks/use-home-office";
 import { billedAmount, depositDue, formatDate, formatMoney, friendlyError, invoiceBalance, invoiceStatus, invoiceTotals, itemsOf, nextRepeat, paidSoFar, parseDate, todayISO } from "@/lib/home-office";
-import { EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, More, PageHeader, Panel, Segmented, StatusPill, tickCls, useConfirm } from "@/components/home-office/ui";
+import { EmptyState, ErrorState, Field, FormDialog, inputCls, PageSkeleton, More, PageHeader, Panel, Segmented, StatusPill, tickCls, useConfirm } from "@/components/home-office/ui";
 import InvoiceSheet from "@/components/home-office/InvoiceSheet";
 import { CopyLink } from "@/components/home-office/SendButtons";
 import { printInvoice, printReceipt } from "@/lib/printReceipt";
@@ -41,7 +41,7 @@ export default function InvoiceDetail() {
   const pdf = useSave(async (type: "invoice" | "receipt") => { if (!(await downloadDocument(doc, type))) throw new Error(POPUP); });
 
   if (invoices.isError) return <Panel><ErrorState error={invoices.error} retry={() => invoices.refetch()} /></Panel>;
-  if (invoices.isPending || (!invoice && invoices.isFetching)) return <Panel flush><ListSkeleton rows={6} /></Panel>;
+  if (invoices.isPending || (!invoice && invoices.isFetching)) return <PageSkeleton />;
   if (!invoice) return <Panel><EmptyState title="Invoice not found" body="It may have been deleted." action={<Button variant="ink" asChild><Link to="/home-office/invoices">All invoices</Link></Button>} /></Panel>;
 
   const status = invoiceStatus(invoice);

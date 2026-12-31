@@ -1,4 +1,5 @@
 import ScrollReveal from "@/components/ScrollReveal";
+import mitreLogo from "@/assets/client-mitre.png.asset.json";
 import baltimoreTimesLogo from "@/assets/baltimore-times-logo.png";
 
 const ARTICLE_URL = "https://baltimoretimes-online.com/latest-news/2023/04/28/morgan-state-university-students-take-home-prize-money-land-internships-after-hackathon/";
@@ -20,7 +21,7 @@ const features = [
   },
   {
     name: "MITRE",
-    logo: "https://www.mitre.org/themes/mitre/img/MITRE-logo_Blue.png",
+    logo: mitreLogo.url,
     isLocal: false,
     invert: false,
     url: null,

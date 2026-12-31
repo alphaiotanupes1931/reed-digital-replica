@@ -1,3 +1,4 @@
+import { authError } from "@/lib/auth-errors";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -69,7 +70,7 @@ const AppsOnboarding = () => {
     },
     {
       title: "What's your business called?",
-      subtitle: "Optional — leave blank if you're just trying things out.",
+      subtitle: "Optional. Leave it blank if you're just trying things out.",
       valid: true,
     },
     {
@@ -121,7 +122,7 @@ const AppsOnboarding = () => {
 
       navigate("/apps", { replace: true });
     } catch (err: any) {
-      toast({ title: "Could not save", description: err.message, variant: "destructive" });
+      toast({ title: "Could not save", description: authError(err), variant: "destructive" });
     } finally {
       setLoading(false);
     }

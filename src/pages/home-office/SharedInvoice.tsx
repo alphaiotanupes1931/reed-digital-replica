@@ -4,12 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import InvoiceSheet from "@/components/home-office/InvoiceSheet";
-import { PublicMain, PublicState } from "@/components/home-office/PublicPage";
+import { PublicBrand, PublicMain, PublicState } from "@/components/home-office/PublicPage";
 import { StatusPill } from "@/components/home-office/ui";
 import { Button } from "@/components/ui/button";
 import { BusinessDetails, DocumentInvoice, printInvoice, printReceipt } from "@/lib/printReceipt";
 import { downloadDocument } from "@/lib/pdf";
-import { depositDue, formatMoney, invoiceBalance, invoiceStatus, processingFee, round2 } from "@/lib/home-office";
+import { depositDue, formatDate, formatMoney, invoiceBalance, invoiceStatus, processingFee, round2 } from "@/lib/home-office";
+import { cn } from "@/lib/utils";
 import { LINK_KEY, usePublicPage } from "@/hooks/use-public-page";
 
 interface Shared {
@@ -31,7 +32,7 @@ export default function SharedInvoice() {
       return data as unknown as Shared | null;
     },
   });
-  usePublicPage(data ? `Invoice ${data.invoice.invoice_number ?? ""} | ${data.business.name}` : "Invoice");
+  usePublicPage();
   if (!data) return <PublicState what="invoice" missing={!LINK_KEY.test(token) || data === null} error={isError && error} retry={() => refetch()} />;
 
   const { business, client, invoice } = data;
@@ -41,6 +42,8 @@ export default function SharedInvoice() {
   const monthly = invoice.payment_plan === "monthly";
   const left = invoiceBalance(invoice), first = depositDue(invoice);
   const now = first || left;
+  const due = (first && invoice.deposit_due_date) || invoice.due_date;
+  const late = invoiceStatus(invoice) === "overdue";
   const methods = (invoice.payment_method ?? "").split(",").map((m) => m.trim());
   const card = business.pays_in_portal && methods.includes("stripe") && left > 0;
   const zelle = methods.includes("zelle") && business.zelle_handle, cashapp = methods.includes("cashapp") && business.cashapp_handle, cash = methods.includes("cash");
@@ -56,10 +59,12 @@ export default function SharedInvoice() {
   const blocked = () => toast.error("Allow pop-ups for this site to print.");
   return (
     <PublicMain>
-      {left > 0 && (card || zelle || cashapp || cash) && (
+      <PublicBrand business={business} />
+      {left > 0 ? (
         <section className="mb-6 rounded-lg border-2 border-foreground bg-card p-6 md:p-7">
-          <h1 className="text-xl font-medium">{first ? "First payment" : "To pay now"}</h1>
+          <h1 className="text-xl font-medium">{first ? `First payment to ${business.name}` : `To pay ${business.name}`}</h1>
           <p className="mt-1 font-display text-4xl font-medium tracking-tight tabular-nums">{formatMoney(now)}{monthly && <span className="text-lg font-normal"> each month</span>}</p>
+          {due && <p className={cn("mt-2 text-lg", late ? "font-medium text-destructive" : "text-foreground/70")}>{late ? "Late. It was due" : "Due"} {formatDate(due)}</p>}
           {card && (
             <div className="mt-5">
               <Button variant="ink" className="h-16 w-full text-xl" disabled={paying} onClick={pay}>{paying ? "Opening…" : `Pay by card, ${formatMoney(round2(now + processingFee(now)))}${monthly ? " a month" : ""}`}</Button>
@@ -74,8 +79,9 @@ export default function SharedInvoice() {
               {cash && <p>Cash or check: give it to {business.name}</p>}
             </div>
           )}
+          {!(card || zelle || cashapp || cash) && <p className="mt-5 text-lg">Ask {business.name} how they would like to be paid.</p>}
         </section>
-      )}
+      ) : <h1 className="mb-6 text-2xl font-medium tracking-tight md:text-3xl">{paid ? "This is paid. Thank you." : `Invoice from ${business.name}`}</h1>}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <StatusPill status={invoiceStatus(invoice)} />
         <div className="flex flex-wrap gap-2">

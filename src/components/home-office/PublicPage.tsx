@@ -13,7 +13,12 @@ export function PublicState({ missing, error, retry, what }: { missing: boolean;
     );
   }
   if (error) return <main className="min-h-screen bg-background pt-24"><ErrorState error={error} retry={retry} /></main>;
-  return <main role="status" aria-label={`Loading ${what}`} className="min-h-screen bg-background px-4 py-10"><Skeleton className="mx-auto h-[70vh] max-w-3xl rounded-lg" /></main>;
+  return <main role="status" aria-label={`Loading ${what}`} className="min-h-screen bg-background px-4 py-8 md:py-12"><div className="mx-auto max-w-3xl"><Skeleton className="mb-6 h-12 w-44" /><Skeleton className="mb-6 h-56 rounded-lg" /><Skeleton className="h-[60vh] rounded-lg" /></div></main>;
 }
+
+/** Whose page this is: the sender's own logo, or their name when there is none. */
+export const PublicBrand = ({ business }: { business: { name: string; logo_url?: string | null } }) => (
+  <div className="mb-6 flex min-h-12 items-center">{business.logo_url ? <img src={business.logo_url} alt={business.name} className="max-h-16 max-w-52 object-contain" /> : <p className="break-words font-display text-2xl font-medium tracking-tight">{business.name}</p>}</div>
+);
 
 export const PublicMain = ({ children }: { children: ReactNode }) => <main className="min-h-screen bg-background px-4 py-8 md:py-12"><div className="mx-auto max-w-3xl">{children}</div></main>;

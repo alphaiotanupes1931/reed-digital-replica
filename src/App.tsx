@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { lazy } from "react";
+import { PageTitles } from "./hooks/use-page-title";
 import CustomCursor from "./components/CustomCursor";
 import ScrollProgress from "./components/ScrollProgress";
 import RDGMemberPopup from "./components/RDGMemberPopup";
@@ -76,6 +77,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <PageTitles />
         <RDGMemberPopup />
         <AnimatePresence mode="wait">
           <Routes>

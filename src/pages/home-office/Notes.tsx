@@ -227,7 +227,7 @@ function Summaries() {
     if (period === "week") {
       const from = addDays(anchor, -((parseDate(anchor).getDay() + 6) % 7));
       const to = addDays(from, 6);
-      return { from, to, label: `${formatDate(from, { month: "short", day: "numeric" })} – ${formatDate(to, { month: "short", day: "numeric" })}` };
+      return { from, to, label: `${formatDate(from, { month: "short", day: "numeric" })} to ${formatDate(to, { month: "short", day: "numeric" })}` };
     }
     const month = anchor.slice(0, 7);
     if (period === "month") return { from: `${month}-01`, to: `${month}-${daysInMonth(month)}`, label: formatMonth(month) };

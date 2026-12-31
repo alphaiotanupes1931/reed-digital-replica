@@ -68,12 +68,12 @@ export default function Invoices() {
             <Stat label="Late" value={invoices.isPending ? "…" : formatMoney(stats.overdue)} tone={stats.overdueCount ? "bad" : undefined} />
             <Stat label={`Paid in ${stats.year}`} value={invoices.isPending ? "…" : formatMoney(stats.paidYear)} />
           </div>
-          <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="mb-6 flex flex-col gap-3">
             <Segmented label="View" value={view} onChange={(v) => set("view", v === "list" ? "" : v)} options={[{ value: "list", label: "Invoices" }, { value: "estimates", label: "Estimates" }, { value: "calendar", label: "Calendar of payments" }]} />
             {view === "list" && (
-              <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
-                <Choice aria-label="Which invoices to show" value={filter} onChange={(v) => set("status", v === "all" ? "" : v)} options={FILTERS} className="lg:w-60" />
-                <input type="search" aria-label="Find an invoice" placeholder="Find by client name" value={q} onChange={(e) => set("q", e.target.value)} className={cn(inputCls, "lg:w-64")} />
+              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+                <Choice aria-label="Which invoices to show" value={filter} onChange={(v) => set("status", v === "all" ? "" : v)} options={FILTERS} className="sm:w-60" />
+                <input type="search" aria-label="Find an invoice" placeholder="Find by client name" value={q} onChange={(e) => set("q", e.target.value)} className={cn(inputCls, "sm:w-72")} />
               </div>
             )}
           </div>

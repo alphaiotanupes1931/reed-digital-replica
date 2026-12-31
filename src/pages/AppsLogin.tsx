@@ -1,3 +1,4 @@
+import { authError } from "@/lib/auth-errors";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -47,7 +48,7 @@ const AppsLogin = () => {
       }
       throw new Error("No checkout URL returned");
     } catch (err: any) {
-      toast({ title: "Could not start checkout", description: err.message, variant: "destructive" });
+      toast({ title: "Could not start checkout", description: authError(err), variant: "destructive" });
       return false;
     }
   };
@@ -135,7 +136,7 @@ const AppsLogin = () => {
         }
       }
     } catch (err: any) {
-      toast({ title: "Authentication failed", description: err.message, variant: "destructive" });
+      toast({ title: "Authentication failed", description: authError(err), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -153,7 +154,7 @@ const AppsLogin = () => {
       if (result.error) throw result.error;
       if (!result.redirected) navigate("/apps");
     } catch (err: any) {
-      toast({ title: "Google sign-in failed", description: err.message, variant: "destructive" });
+      toast({ title: "Google sign-in failed", description: authError(err), variant: "destructive" });
       setLoading(false);
     }
   };
@@ -180,7 +181,7 @@ const AppsLogin = () => {
       if (error) throw error;
       setForgotSent(true);
     } catch (err: any) {
-      setForgotError(err.message || "Could not send reset email.");
+      setForgotError(authError(err));
     } finally {
       setForgotLoading(false);
     }

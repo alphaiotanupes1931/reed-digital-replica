@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { PublicMain, PublicState } from "@/components/home-office/PublicPage";
+import { PublicBrand, PublicMain, PublicState } from "@/components/home-office/PublicPage";
 import { areaCls, EstimatePill, Field, inputCls, Panel, StatusPill } from "@/components/home-office/ui";
 import MessageThread, { ThreadMessage } from "@/components/home-office/MessageThread";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,7 @@ export default function ClientPage() {
       return data as unknown as Data | null;
     },
   });
-  usePublicPage(data ? `${data.business.name} | ${data.client.name}` : "Your page");
+  usePublicPage();
   const write = useMutation({
     mutationFn: async (run: () => PromiseLike<{ error: unknown }>) => { const { error } = await run(); if (error) throw error; },
     onError: (e) => toast.error(friendlyError(e)),
@@ -64,8 +64,8 @@ export default function ClientPage() {
   return (
     <PublicMain>
       <header className="mb-8">
-        {business.logo_url ? <img src={business.logo_url} alt={business.name} className="max-h-16 max-w-52 object-contain" /> : <p className="text-xl font-medium">{business.name}</p>}
-        <h1 className="mt-6 text-3xl font-medium tracking-tight md:text-4xl">Hello, {client.person || client.name}</h1>
+        <PublicBrand business={business} />
+        <h1 className="text-3xl font-medium tracking-tight md:text-4xl">Hello, {client.person || client.name}</h1>
         <p className="mt-2 text-lg text-foreground/70">Your page with {business.name}.{business.phone && <> Need to talk? Call <a className="underline underline-offset-4" href={`tel:${business.phone.replace(/[^\d+]/g, "")}`}>{business.phone}</a>.</>}</p>
       </header>
       <div className="grid gap-6">

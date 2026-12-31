@@ -9,15 +9,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-brand text-brand-foreground hover:bg-brand/90",
+        default: "bg-brand text-brand-foreground hover:bg-brand/90 active:bg-brand/80",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
-        ink: "rounded-full bg-foreground text-background hover:bg-foreground/85",
-        soft: "rounded-full border border-foreground/40 bg-background text-foreground hover:border-foreground",
-        quiet: "text-foreground underline underline-offset-4 hover:bg-secondary",
-        danger: "text-destructive underline underline-offset-4 hover:bg-destructive/10",
+        ink: "rounded-full bg-foreground text-background hover:bg-foreground/85 active:bg-foreground/70",
+        soft: "rounded-full border border-foreground/40 bg-background text-foreground hover:border-foreground active:bg-secondary",
+        quiet: "text-foreground underline underline-offset-4 hover:bg-secondary active:bg-border",
+        danger: "text-destructive underline underline-offset-4 hover:bg-destructive/10 active:bg-destructive/20",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -28,7 +28,7 @@ const buttonVariants = cva(
       },
     },
     // The Home Office buttons are large so they are easy to read and press.
-    compoundVariants: [{ variant: ["ink", "soft", "quiet", "danger"], size: "default", class: "h-12 px-5 text-base" }],
+    compoundVariants: [{ variant: ["ink", "soft", "quiet", "danger"], size: "default", class: "h-12 px-5 text-base" }, { variant: ["quiet", "danger"], size: "default", class: "px-3" }],
     defaultVariants: {
       variant: "default",
       size: "default",
