@@ -46,3 +46,8 @@
 - [x] Remove Received/Expected figures, add the typed "Other" reason, split the tracker into Personal and Business, fix the entry-type white screen.
 - [x] Two-step Reset for each section in Settings.
 - [x] Simplicity pass: plain labels, larger text and buttons, fewer details per screen, no animation.
+
+# Invoice Print and Branding
+
+- [x] Print layout with page margins and paper text sizes, on the invoice, share and payment pages.
+- [x] Only the sender's own business details on every invoice and receipt.

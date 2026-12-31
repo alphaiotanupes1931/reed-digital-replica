@@ -34,6 +34,7 @@ export default function SharedInvoice() {
     const robots = document.querySelector('meta[name="robots"]');
     const [title, was] = [document.title, robots?.getAttribute("content")];
     robots?.setAttribute("content", "noindex");
+    document.title = "Invoice";
     return () => { document.body.classList.remove("home-office-shell"); document.title = title; if (was) robots?.setAttribute("content", was); };
   }, []);
   useEffect(() => { if (data) document.title = `Invoice ${data.invoice.invoice_number ?? ""} | ${data.business.name}`; }, [data]);

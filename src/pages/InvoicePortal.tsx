@@ -69,7 +69,7 @@ const InvoiceDetailsCard = ({
       {/* Header */}
       <div className="border-b-2 border-foreground p-6 flex items-start justify-between">
         <div className="flex items-center gap-3">
-          <img src={logo} alt="RDG" className="h-6" />
+          {business?.logo_url ? <img src={business.logo_url} alt={business.name} className="h-8 max-w-[10rem] object-contain" /> : <span className="text-lg font-bold text-foreground">{business?.name}</span>}
           <span className="text-xs text-foreground uppercase tracking-widest">Invoice{invoice.invoice_number ? ` ${invoice.invoice_number}` :""}</span>
         </div>
         <div className="flex items-center gap-3">
@@ -113,8 +113,8 @@ const InvoiceDetailsCard = ({
         </div>
         <div>
           <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">From</p>
-          <p className="text-lg font-bold text-foreground">{business?.name ||"Reed Digital Group"}</p>
-          <p className="text-sm text-foreground">{business?.email ||"treed@reeddigitalgroup.com"}</p>
+          <p className="text-lg font-bold text-foreground">{business?.name}</p>
+          {[business?.address, business?.email, business?.phone].filter(Boolean).map((v) => <p key={v} className="whitespace-pre-line text-sm text-foreground">{v}</p>)}
         </div>
       </div>
 
@@ -183,7 +183,9 @@ const PaymentOptions = ({
           .map((m) => m.trim().toLowerCase())
           .filter(Boolean);
   const allowStripe = methods.includes("stripe");
-  const allowZelle = methods.includes("zelle");
+  // Only the business's own Zelle details are ever shown.
+  const zelleEmail = zelleHandle?.trim() ||"";
+  const allowZelle = methods.includes("zelle") && !!zelleEmail;
 
   const baseAmount = depositPending && invoice.deposit_amount
     ? invoice.deposit_amount
@@ -195,8 +197,6 @@ const PaymentOptions = ({
   const stripeTotal = Math.round((baseAmount + stripeFee) * 100) / 100;
   const zelleTotal = baseAmount;
 
-  const zelleEmail =
-    zelleHandle && zelleHandle.trim().length > 0 ? zelleHandle.trim() :"reeddigitalgroup@gmail.com";
   const zelleUrl = `mailto:${zelleEmail}?subject=${encodeURIComponent("Zelle payment —" + invoice.service)}`;
 
   const zelleSuffix = depositPending ?"-dep" :"-once";
@@ -518,7 +518,7 @@ const InvoicePortal = () => {
     }
     const result = portal as unknown as { business: BusinessDetails; client: { address: string | null }; invoices: Invoice[] } | null;
     setClientId(clientData.id);
-    setBusiness(result ? { ...result.business, address: result.business.address || "Brandywine, Maryland\nUnited States", email: result.business.email || "treed@reeddigitalgroup.com" } : null);
+    setBusiness(result?.business ?? null);
     setClientAddress(result?.client.address ?? null);
     setInvoices(result?.invoices ?? []);
     setLoggedIn(true);
@@ -597,15 +597,15 @@ const InvoicePortal = () => {
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
-      <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-0">
+      {!loggedIn && <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-0">
         <img src={logo} alt="" className="w-[500px] md:w-[700px] opacity-[0.03]" />
-      </div>
+      </div>}
 
       {/* Top bar */}
       <div className="border-b border-border relative z-10">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 hover:opacity-70 transition-opacity">
-            <img src={logo} alt="RDG" className="h-5" />
+            {!loggedIn && <img src={logo} alt="RDG" className="h-5" />}
             <span className="text-xs text-foreground uppercase tracking-widest">Pay Invoice</span>
           </Link>
           {loggedIn && (
@@ -856,11 +856,11 @@ const InvoicePortal = () => {
                 );
               })()}
 
-              <div className="border-t border-border mt-12 py-8 text-center">
+              {business?.email && <div className="border-t border-border mt-12 py-8 text-center">
                 <p className="text-xs text-muted-foreground">
-                  Need help? Email <a href="mailto:treed@reeddigitalgroup.com" className="text-primary hover:underline">treed@reeddigitalgroup.com</a>
+                  Need help? Email <a href={`mailto:${business.email}`} className="text-primary hover:underline">{business.email}</a>
                 </p>
-              </div>
+              </div>}
             </motion.div>
           )}
         </AnimatePresence>
