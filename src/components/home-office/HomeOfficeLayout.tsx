@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/rdg-header-logo.png";
-import BrandLockup from "@/components/BrandLockup";
+import Header from "@/components/Header";
 import { ACCOUNTANT_NAV, HOME, OWNER_NAV } from "@/components/home-office/nav";
 import { Account, AccountContext, fetchProfile, must } from "@/hooks/use-home-office";
 import { todayISO } from "@/lib/home-office";
@@ -97,7 +97,6 @@ function useTaxSeasonNotice({ userId, profile, isAccountant }: Account) {
 
 function Shell({ account }: { account: Account }) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
   const { pathname } = useLocation();
   useTaxSeasonNotice(account);
 
@@ -110,12 +109,6 @@ function Shell({ account }: { account: Account }) {
   }, [account.isAccountant]);
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
     window.scrollTo(0, 0);
     const items = [...OWNER_NAV, ...ACCOUNTANT_NAV].flatMap((g) => g.items);
     const current = items.filter(([, to]) => pathname === to || pathname.startsWith(`${to}/`)).sort((a, b) => b[1].length - a[1].length)[0];
@@ -124,43 +117,45 @@ function Shell({ account }: { account: Account }) {
 
   const initials = account.displayName.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
-    <SidebarProvider className="flex-col" style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}>
-      {/* Same height, background and scroll behavior as the site header. */}
-      <header className={cn("sticky top-0 z-30 flex h-[60px] items-center gap-2 px-4 transition-all duration-300 md:h-20 md:gap-4 md:px-6", isScrolled ? "bg-background/95 shadow-sm backdrop-blur-sm" : "bg-background")}>
-        <SidebarTrigger className="h-9 w-9 shrink-0 text-muted-foreground hover:bg-secondary hover:text-foreground" />
-        <BrandLockup to={homeOf(account)} />
-        <div className="ml-auto flex items-center gap-1 md:gap-2">
-          {!account.isAccountant && (
-            <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search"
-              className="flex h-9 min-w-0 items-center gap-2.5 rounded-md border border-input bg-background px-2.5 text-sm text-muted-foreground transition-colors hover:border-foreground hover:text-foreground lg:w-64">
-              <Search className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="hidden truncate lg:inline">Search</span>
-              <kbd className="ml-auto hidden font-sans text-xs lg:inline">Ctrl K</kbd>
-            </button>
-          )}
-          <NotificationBell />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="quiet" className="h-10 gap-2.5 pl-1.5 pr-1.5 text-foreground lg:pr-3" aria-label={`Account menu for ${account.displayName}`}>
-                <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">{initials}</span>
-                <span className="hidden max-w-[12rem] truncate lg:inline">{account.displayName}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 rounded-sm py-2 shadow-lg">
-              <p className="truncate px-3 py-2 text-xs text-muted-foreground">{account.email}</p>
-              <DropdownMenuItem asChild className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to={`${HOME}/settings`}>Settings</Link></DropdownMenuItem>
-              <DropdownMenuItem asChild className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to="/">Reed Digital Group site</Link></DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none" onSelect={account.signOut}>Sign out</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
+    <SidebarProvider className="flex-col pt-[68px] md:pt-20" style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}>
+      <Header />
       <div className="flex w-full flex-1 md:[&>[data-state]>div:first-child]:h-0">
         <AppSidebar account={account} />
-        <main key={pathname} className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-20 pt-8 duration-300 animate-in fade-in slide-in-from-bottom-1 sm:px-6 md:px-8 md:pt-10">
-          <Suspense fallback={<ListSkeleton />}><Outlet /></Suspense>
-        </main>
+        <div className="min-w-0 flex-1">
+          <div role="group" aria-label="Home Office controls" className="flex items-center gap-2 border-b border-border px-4 py-3 sm:px-6 md:px-8">
+            <SidebarTrigger className="h-9 w-9 shrink-0 text-muted-foreground hover:bg-secondary hover:text-foreground" />
+            <span className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">Home Office</span>
+            <div className="ml-auto flex items-center gap-1 md:gap-2">
+              {!account.isAccountant && (
+                <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search"
+                  className="flex h-9 min-w-0 items-center gap-2.5 rounded-md border border-input bg-background px-2.5 text-sm text-muted-foreground transition-colors hover:border-foreground hover:text-foreground lg:w-64">
+                  <Search className="h-4 w-4 shrink-0" aria-hidden />
+                  <span className="hidden truncate lg:inline">Search</span>
+                  <kbd className="ml-auto hidden font-sans text-xs lg:inline">Ctrl K</kbd>
+                </button>
+              )}
+              <NotificationBell />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="quiet" className="h-10 gap-2.5 pl-1.5 pr-1.5 text-foreground lg:pr-3" aria-label={`Account menu for ${account.displayName}`}>
+                    <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">{initials}</span>
+                    <span className="hidden max-w-[12rem] truncate lg:inline">{account.displayName}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 rounded-sm py-2 shadow-lg">
+                  <p className="truncate px-3 py-2 text-xs text-muted-foreground">{account.email}</p>
+                  <DropdownMenuItem asChild className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to={`${HOME}/settings`}>Settings</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none"><Link to="/">Reed Digital Group site</Link></DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="px-3 py-2 focus:bg-secondary focus:text-foreground focus-visible:outline-none" onSelect={account.signOut}>Sign out</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+          <main key={pathname} className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-20 pt-8 duration-300 animate-in fade-in slide-in-from-bottom-1 sm:px-6 md:px-8 md:pt-10">
+            <Suspense fallback={<ListSkeleton />}><Outlet /></Suspense>
+          </main>
+        </div>
       </div>
       {!account.isAccountant && <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />}
     </SidebarProvider>

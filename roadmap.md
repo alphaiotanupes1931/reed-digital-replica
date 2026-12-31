@@ -34,3 +34,9 @@
 - [x] Remove the separate Home Office theme; restyle shell, landing page, sign-in, setup, recovery and passcode screens to match the site.
 - [ ] Open the Sign up tab from "Start free trial" (waits on the owner's yes; this pass was visual only).
 - [ ] Correct the "Stripe checkout, instant payouts" line on the landing page (waits on the owner's wording).
+
+# Home Office Session and Public Header
+
+- [x] Gate welcome content by the existing session and keep the signed-out landing page with a clear Log in link.
+- [x] Use the public Header above the interior sidebar; retain search, notifications, account menu and sign-out.
+- [x] Verify session states, desktop/mobile layouts, navigation and build (isolated session/network responses; no live account or payment changes).

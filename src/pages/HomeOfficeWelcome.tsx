@@ -1,4 +1,8 @@
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, Navigate } from "react-router-dom";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { HOME } from "@/components/home-office/nav";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -16,7 +20,30 @@ const features = [
 const solid = "inline-block text-center text-xs uppercase tracking-widest bg-foreground text-background rounded-full px-5 py-3 hover:bg-foreground/85 transition-colors";
 const outline = "inline-block text-center text-xs uppercase tracking-widest border border-foreground/30 rounded-full px-5 py-3 hover:border-foreground transition-colors";
 
-const HomeOfficeWelcome = () => (
+const HomeOfficeWelcome = () => {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+    let receivedAuthEvent = false;
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      receivedAuthEvent = true;
+      if (active) setSession(nextSession);
+    });
+    supabase.auth.getSession().then(({ data }) => {
+      if (active && !receivedAuthEvent) setSession(data.session);
+    });
+    return () => { active = false; data.subscription.unsubscribe(); };
+  }, []);
+
+  if (session === undefined) return (
+    <main role="status" className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+      Loading Home Office…
+    </main>
+  );
+  if (session) return <Navigate to={HOME} replace />;
+
+  return (
   <PageTransition>
     <div className="min-h-screen bg-background">
       <Header />
@@ -54,7 +81,7 @@ const HomeOfficeWelcome = () => (
               <p className="text-sm md:text-base text-muted-foreground mb-6">7-day free trial. Cancel anytime.</p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <Link to="/home-office/login?mode=signup" className={solid}>Start free trial</Link>
-                <Link to="/home-office/login" className={outline}>Sign in</Link>
+                <Link to="/home-office/login" className={outline}>Log in</Link>
               </div>
             </section>
           </ScrollReveal>
@@ -69,6 +96,7 @@ const HomeOfficeWelcome = () => (
       <Footer />
     </div>
   </PageTransition>
-);
+  );
+};
 
 export default HomeOfficeWelcome;
