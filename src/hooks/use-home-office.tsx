@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { BudgetEntry, EntryPayment, friendlyError, kindOf, paymentFor, Side } from "@/lib/home-office";
+import { BudgetEntry, EntryPayment, friendlyError, kindOf, Side } from "@/lib/home-office";
 
 export type Client = Tables<"clients">;
 export type Invoice = Tables<"invoices"> & { clients: Pick<Client, "company_name" | "owner_name" | "email" | "address" | "removed_at"> | null };
@@ -118,19 +118,6 @@ export function useBudget() {
         incomeKind: new Map(income.map((i) => [i.id, i.category])),
       };
     },
-  });
-}
-
-/** Ticks a bill or income as paid for one month, or takes the tick off. */
-export function useSettle() {
-  const { userId } = useAccount();
-  const budget = useBudget();
-  return useSave(async ({ entry, month, paid }: { entry: BudgetEntry; month: string; paid: boolean }) => {
-    const existing = paymentFor(entry, budget.data?.payments ?? [], month);
-    if (!paid && existing) await must(supabase.from("entry_payments").delete().eq("id", existing.id).eq("owner_user_id", userId).select("id").single());
-    if (paid && !existing) {
-      await must(supabase.from("entry_payments").insert({ owner_user_id: userId, month: `${month}-01`, amount: entry.amount, ...(entry.table === "monthly_bills" ? { bill_id: entry.id } : { income_id: entry.id }) }));
-    }
   });
 }
 

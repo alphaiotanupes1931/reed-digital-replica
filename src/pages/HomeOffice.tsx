@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { must, useAccount, useBudget, useEstimates, useInvoices, useSettle, useTasks, useUnreadMessages } from "@/hooks/use-home-office";
+import { must, useAccount, useBudget, useEstimates, useInvoices, useTasks, useUnreadMessages } from "@/hooks/use-home-office";
 import { addDays, dueSoon, formatDate, formatMoney, invoiceBalance, invoiceStatus, monthSummary, Side, sumMoney, todayISO } from "@/lib/home-office";
 import { ErrorState, ListSkeleton, PageHeader, Panel, Stat, tickCls } from "@/components/home-office/ui";
 import MonthlyGoal from "@/components/home-office/MonthlyGoal";
@@ -38,7 +38,6 @@ export default function Dashboard() {
   const budget = useBudget();
   const tasks = useTasks(today, today);
   const toggle = useToggleTask();
-  const settle = useSettle();
   const estimates = useEstimates();
   const unread = useUnreadMessages();
   const leftOver = useQuery({
@@ -135,7 +134,6 @@ export default function Dashboard() {
             <li key={e.id + m} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 md:px-7">
               <span className="min-w-0 flex-1 basis-40"><span className="block truncate text-lg font-medium">{e.name}</span><span className={cn("text-base", due < today ? "text-destructive" : "text-foreground/70")}>{due < today ? "Late, was due" : "Due"} {formatDate(due, { month: "short", day: "numeric" })} · {e.side === "business" ? "Business" : "Personal"}</span></span>
               <span className="shrink-0 text-lg font-medium tabular-nums">{formatMoney(e.amount)}</span>
-              <Button variant="soft" disabled={settle.isPending} aria-label={`I paid ${e.name}`} onClick={() => settle.mutate({ entry: e, month: m, paid: true })}>I paid this</Button>
             </li>
           ))}
         </Box>
