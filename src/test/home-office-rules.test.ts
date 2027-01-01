@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  BudgetEntry, depositDue, dueSoon, invoiceBalance, invoiceStatus, invoiceTotals, nextRepeat, paidBusinessExpenses, kindOf, monthSummary, parseDate, paymentFor, processingFee, appliesToMonth, dueInMonth, todayISO, toISODate,
+  amountInMonth, yearRows, BudgetEntry, depositDue, dueSoon, invoiceBalance, invoiceStatus, invoiceTotals, nextRepeat, paidBusinessExpenses, kindOf, monthSummary, parseDate, paymentFor, processingFee, appliesToMonth, dueInMonth, todayISO, toISODate,
 } from "@/lib/home-office";
 
 const entry = (over: Partial<BudgetEntry>): BudgetEntry => ({
@@ -47,8 +47,18 @@ describe("Home Office rules", () => {
       entry({ id: "h", amount: 999, hidden: true }),
     ];
     const paid = [{ id: "p", bill_id: "b", income_id: null, month: "2026-03-01", amount: 4600 }];
-    expect(monthSummary(entries, paid, "2026-03")).toMatchObject({ income: 6350, spending: 4800, balance: 1550, toPay: 200 });
-    expect(monthSummary(entries, paid, "2026-04")).toMatchObject({ spending: 4850, balance: 1500, toPay: 4850 });
+    expect(monthSummary(entries, paid, "2026-03")).toMatchObject({ income: 6350, spending: 4850, balance: 1500 });
+    expect(monthSummary(entries, paid, "2026-04")).toMatchObject({ spending: 4850, balance: 1500 });
+  });
+
+  it.each(["income", "bill", "expense"] as const)("uses the entered %s amount in every month and year, not stored payments", (kind) => {
+    const item = entry({ kind, amount: 123.45 });
+    const payments = [{ id: "old", bill_id: item.id, income_id: null, month: "2026-03-01", amount: 9 }];
+    expect(amountInMonth(item, payments, "2026-03")).toBe(123.45);
+    expect(amountInMonth(item, [], "2026-04")).toBe(123.45);
+    expect(yearRows([item], payments, "2026", "2026-03-31").map((r) => r.amount)).toEqual([123.45, 123.45, 123.45]);
+    const changed = { ...item, amount: 200 };
+    expect(amountInMonth(changed, payments, "2026-03")).toBe(200);
   });
 
   it("files money out as a bill at home and as an expense in the business", () => {
@@ -90,13 +100,13 @@ describe("part payments, repeats and what is due", () => {
   });
 
   const bill = (o: Partial<BudgetEntry>): BudgetEntry => ({ id: "b", table: "monthly_bills", side: "personal", kind: "bill", name: "Rent", amount: 10, category: "Housing", notes: null, due_date: "2026-01-02", recurring: true, ends_on: null, hidden: false, created_at: "2026-01-01T12:00:00Z", ...o });
-  it("lists bills due in the next 7 days across the end of a year, and leaves out paid ones", () => {
+  it("lists due dates across the end of a year regardless of stored payments", () => {
     const paid = [{ id: "p", bill_id: "b", income_id: null, month: "2026-12-01", amount: 10 }];
-    expect(dueSoon([bill({}), bill({ id: "c", name: "Phone", due_date: "2026-01-20" })], paid, "2026-12-30").map((x) => [x.entry.name, x.due])).toEqual([["Phone", "2026-12-20"], ["Rent", "2027-01-02"]]);
+    expect(dueSoon([bill({}), bill({ id: "c", name: "Phone", due_date: "2026-01-20" })], paid, "2026-12-30").map((x) => [x.entry.name, x.due])).toEqual([["Rent", "2026-12-02"], ["Phone", "2026-12-20"], ["Rent", "2027-01-02"]]);
   });
   it("copies only business expenses ticked as paid that year to Taxes, each with its own key", () => {
     const cost = bill({ id: "x", table: "extra_income", side: "business", kind: "expense", name: "Ads", category: "Marketing", due_date: "2026-11-05" });
     const pay = (month: string) => ({ id: month, bill_id: null, income_id: "x", month: `${month}-01`, amount: 25 });
-    expect(paidBusinessExpenses([cost, bill({})], [pay("2026-12"), pay("2027-01")], "2026")).toEqual([{ entry_date: "2026-12-05", category: "Marketing", description: "Ads", amount: 25, source_key: "x:2026-12" }]);
+    expect(paidBusinessExpenses([cost, bill({})], [pay("2026-12"), pay("2027-01")], "2026")).toEqual([{ entry_date: "2026-12-05", category: "Marketing", description: "Ads", amount: 10, source_key: "x:2026-12" }]);
   });
 });

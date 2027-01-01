@@ -167,15 +167,14 @@ export function dueInMonth(e: BudgetEntry, month: string) {
 export const paymentFor = (e: BudgetEntry, payments: EntryPayment[], month: string) =>
   payments.find((p) => p.month.slice(0, 7) === month && (e.table === "monthly_bills" ? p.bill_id : p.income_id) === e.id);
 
-/** A settled month keeps the amount that was paid, even if the entry changes later. */
-export const amountInMonth = (e: BudgetEntry, payments: EntryPayment[], month: string) =>
-  Number(paymentFor(e, payments, month)?.amount ?? e.amount);
+/** Tracker amounts always come from the entry, never from stored payment records. */
+export const amountInMonth = (e: BudgetEntry, _payments: EntryPayment[], _month: string) =>
+  Number(e.amount);
 
 export function monthSummary(entries: BudgetEntry[], payments: EntryPayment[], month: string) {
   const active = entries.filter((e) => !e.hidden && appliesToMonth(e, month));
   const total = (test: (e: BudgetEntry) => boolean) =>
     sumMoney(active.filter(test).map((e) => amountInMonth(e, payments, month)));
-  const settled = (e: BudgetEntry) => !!paymentFor(e, payments, month);
   const income = total((e) => e.kind === "income");
   const bills = total((e) => e.kind === "bill");
   const expenses = total((e) => e.kind === "expense");
@@ -183,16 +182,15 @@ export function monthSummary(entries: BudgetEntry[], payments: EntryPayment[], m
     income, bills, expenses,
     spending: round2(bills + expenses),
     balance: round2(income - bills - expenses),
-    toPay: total((e) => e.kind !== "income" && !settled(e)),
   };
 }
 
-/** Unpaid bills that are late this month or due within the next few days, soonest first. */
-export function dueSoon(entries: BudgetEntry[], payments: EntryPayment[], today = todayISO(), days = 7) {
+/** Bills due this month or within the next few days, regardless of stored payments. */
+export function dueSoon(entries: BudgetEntry[], _payments: EntryPayment[], today = todayISO(), days = 7) {
   const until = addDays(today, days);
   const months = [...new Set([today.slice(0, 7), until.slice(0, 7)])];
   return months.flatMap((month) => entries
-    .filter((e) => e.kind !== "income" && !e.hidden && e.due_date && appliesToMonth(e, month) && !paymentFor(e, payments, month))
+    .filter((e) => e.kind !== "income" && !e.hidden && e.due_date && appliesToMonth(e, month))
     .map((entry) => ({ entry, month, due: dueInMonth(entry, month)! })))
     .filter((x) => x.due <= until)
     .sort((a, b) => a.due.localeCompare(b.due) || a.entry.name.localeCompare(b.entry.name));

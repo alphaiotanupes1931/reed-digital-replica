@@ -1,9 +1,9 @@
 import { FormEvent, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Budget, must, useAccount, useBudget, useSave, useSettle } from "@/hooks/use-home-office";
+import { Budget, must, useAccount, useBudget, useSave } from "@/hooks/use-home-office";
 import {
-  addMonths, amountInMonth, appliesToMonth, BudgetEntry, daysInMonth, dueInMonth, dueSoon, EntryKind, EntryPayment, formatDate, formatMoney, formatMonth, kindOf, monthSummary, paymentFor, Side, sumMoney, todayISO, toISODate, totalsBy, yearRows,
+  addMonths, amountInMonth, appliesToMonth, BudgetEntry, daysInMonth, dueInMonth, dueSoon, EntryKind, EntryPayment, formatDate, formatMoney, formatMonth, kindOf, monthSummary, Side, sumMoney, todayISO, toISODate, totalsBy, yearRows,
 } from "@/lib/home-office";
 import { areaCls, Choice, EmptyState, ErrorState, Field, FormDialog, inputCls, ListSkeleton, More, PageHeader, Panel, Pick, Segmented, Stat, Stepper, tickCls, useConfirm } from "@/components/home-office/ui";
 import ReceiptField, { Picked, saveWithReceipt, SeePhoto } from "@/components/home-office/ReceiptField";
@@ -31,10 +31,10 @@ const CATEGORIES: Record<Side, Record<"in" | "out", string[]>> = {
 };
 /** A bill starts as "Other", so one nobody sorted is never counted under the wrong name. */
 const startKind = (side: Side, moneyIn: boolean) => (moneyIn ? CATEGORIES[side].in[0] : "Other");
-const LABELS: Record<EntryKind, { one: string; add: string; paid: string; when: string }> = {
-  income: { one: "Income", add: "Add income", paid: "Paid to me", when: "Comes in" },
-  bill: { one: "Bill", add: "Add a bill", paid: "Paid", when: "Due" },
-  expense: { one: "Business expense", add: "Add an expense", paid: "Paid", when: "Due" },
+const LABELS: Record<EntryKind, { one: string; add: string; when: string }> = {
+  income: { one: "Income", add: "Add income", when: "Comes in" },
+  bill: { one: "Bill", add: "Add a bill", when: "Due" },
+  expense: { one: "Business expense", add: "Add an expense", when: "Due" },
 };
 const REASONS = [["makes_money", "Makes money"], ["saves_money", "Saves money"], ["saves_time", "Saves time"], ["need", "Need"]] as const;
 
@@ -52,8 +52,6 @@ export default function Bills({ side }: { side: Side }) {
     return add === "in" || add === "out" ? { kind: kindOf(add === "in", side) } : null;
   });
   const close = () => { setEditor(null); if (params.has("add")) setMonth(month); };
-
-  const settle = useSettle();
 
   const entries = useMemo(() => (budget.data?.entries ?? []).filter((e) => e.side === side), [budget.data, side]);
   const payments = budget.data?.payments ?? [];
@@ -73,7 +71,7 @@ export default function Bills({ side }: { side: Side }) {
       </div>
       <div className="mb-8 grid gap-4 sm:grid-cols-3">
         <Stat label={t.moneyIn} value={busy ? "…" : formatMoney(sum.income)} />
-        <Stat label={t.moneyOut} value={busy ? "…" : formatMoney(sum.spending)} detail={!busy && sum.toPay > 0 && `${formatMoney(sum.toPay)} left to pay`} />
+        <Stat label={t.moneyOut} value={busy ? "…" : formatMoney(sum.spending)} />
         <Stat label={sum.balance >= 0 ? "Left over" : "Short by"} value={busy ? "…" : formatMoney(Math.abs(sum.balance))} tone={busy ? undefined : sum.balance >= 0 ? "good" : "bad"} />
       </div>
 
@@ -88,9 +86,7 @@ export default function Bills({ side }: { side: Side }) {
               {busy ? <ListSkeleton rows={3} /> : rows.length === 0 ? <EmptyState title="Nothing here yet" body={`Press “${l.add}” to put in your first one.`} action={<Button variant="soft" onClick={() => setEditor({ kind })}>{l.add}</Button>} /> : (
                 <ul className="divide-y divide-border">
                   {rows.map((e) => {
-                    const paid = !!paymentFor(e, payments, month);
                     const due = dueInMonth(e, month);
-                    const late = !paid && kind !== "income" && !e.hidden && !!due && due < todayISO();
                     const bill = budget.data!.bills.get(e.id);
                     const reasons = bill ? [...REASONS.filter(([key]) => bill[key]).map(([, label]) => label), bill.other_reason].filter(Boolean) : [];
                     return (
@@ -101,17 +97,11 @@ export default function Bills({ side }: { side: Side }) {
                         </div>
                         <p className="mt-1 text-base text-foreground/70">
                           {e.hidden ? "Not counted in your totals" : [due && `${l.when} ${formatDate(due, { month: "long", day: "numeric" })}`, e.category].filter(Boolean).join(" · ")}
-                          {late && <span className="font-medium text-destructive"> · Late</span>}
                         </p>
                         {reasons.length > 0 && <p className="mt-1 break-words text-base text-foreground/70">Why: {reasons.join(", ")}</p>}
                         {e.notes && <p className="mt-1 whitespace-pre-wrap break-words text-base text-foreground/70">{e.notes}</p>}
                         <div className="mt-3 flex items-center justify-between gap-4">
-                          {e.hidden ? <span /> : (
-                            <label className={cn("flex min-h-12 items-center gap-3 text-base", paid && "font-medium text-success")}>
-                              <Checkbox className={tickCls} checked={paid} disabled={settle.isPending} aria-label={`${e.name}: ${l.paid} for ${formatMonth(month)}`} onCheckedChange={(v) => settle.mutate({ entry: e, month, paid: v === true })} />
-                              {l.paid}
-                            </label>
-                          )}
+                          <span />
                           <span className="flex items-center gap-1">{e.receipt_path && <SeePhoto path={e.receipt_path} name={e.name} />}<Button variant="soft" onClick={() => setEditor({ kind: e.kind, entry: e })} aria-label={`Change ${e.name}`}>Change</Button></span>
                         </div>
                       </li>
@@ -143,14 +133,14 @@ function YearList({ side, entries, payments, year }: { side: Side; entries: Budg
   const save = useSave(async (kind: "sheet" | "pdf") => {
     const list = rows();
     if (kind === "sheet") {
-      return deliverFile(await makeSpreadsheet([{ name: String(year), head: ["Month", "Date", "In or out", "Name", "Kind", "Amount", "Paid"], rows: list.map((r) => [formatMonth(r.month), r.due ?? "", r.type, r.entry.name, r.entry.category, r.amount, r.paid ? "Yes" : "No"]) }]), `${title}.xlsx`);
+      return deliverFile(await makeSpreadsheet([{ name: String(year), head: ["Month", "Date", "In or out", "Name", "Kind", "Amount"], rows: list.map((r) => [formatMonth(r.month), r.due ?? "", r.type, r.entry.name, r.entry.category, r.amount]) }]), `${title}.xlsx`);
     }
     const sum = (money: boolean) => formatMoney(sumMoney(list.filter((r) => (r.entry.kind === "income") === money).map((r) => r.amount)));
     return deliverFile(await reportPdf({
       title, subtitle: side === "business" ? profile?.business_name || displayName : displayName, facts: [[TRACKER[side].moneyIn, sum(true)], [TRACKER[side].moneyOut, sum(false)]],
       tables: [
         { title: "Money out, by kind", head: ["Kind", "Amount"], rows: totalsBy(list.filter((r) => r.entry.kind !== "income"), (r) => r.entry.category, (r) => r.amount).map((c) => [c.label, formatMoney(c.total)]), empty: "Nothing yet." },
-        { title: "Everything", head: ["Date", "In or out", "Name", "Kind", "Paid", "Amount"], rows: list.map((r) => [formatDate(r.day), r.type, r.entry.name, r.entry.category, r.paid ? "Yes" : "No", formatMoney(r.amount)]), empty: "Nothing yet." },
+        { title: "Everything", head: ["Date", "In or out", "Name", "Kind", "Amount"], rows: list.map((r) => [formatDate(r.day), r.type, r.entry.name, r.entry.category, formatMoney(r.amount)]), empty: "Nothing yet." },
       ],
     }), `${title}.pdf`);
   });
@@ -210,8 +200,6 @@ function EntryDialog({ kind: initialKind, entry, side: initialSide, month, budge
         else await must(supabase.from("extra_income").insert({ ...values, owner_user_id: userId }));
       }
     });
-    const payment = entry && paymentFor(entry, budget.payments, month);
-    if (payment && payment.amount !== price) await must(supabase.from("entry_payments").update({ amount: price }).eq("id", payment.id).eq("owner_user_id", userId).select("id").single());
   }, { success: !entry ? "Saved" : side !== initialSide ? `Moved to ${TRACKER[side].title}` : "Changes saved", onSuccess: onClose });
   const remove = useSave(async () => {
     await must(supabase.from(entry!.table).delete().eq("id", entry!.id).eq("owner_user_id", userId).select("id").single());
