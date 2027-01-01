@@ -18,6 +18,7 @@ import cravPreview from "@/assets/crav-preview.jpg";
 import newmixPreview from "@/assets/newmix-preview.jpg";
 import menuInside from "@/assets/auntie-sams-menu-inside.png.asset.json";
 import menuOutside from "@/assets/auntie-sams-menu-outside.png.asset.json";
+import goldAutomationsPreview from "@/assets/gold-automations-preview.png.asset.json";
 
 const menuProjects = [
   {
@@ -98,6 +99,7 @@ const websiteProjects = [
   { title: "Archives of Lo", category: "Art", url: "https://archivesoflo.com/" },
   { title: "Geek Beats", category: "Music", url: "https://geekbeats.vercel.app/" },
   { title: "First View CUF", category: "Finance", url: "https://firstviewcuf.vercel.app/" },
+  { title: "Gold Automations", category: "Automation", url: "https://goldautomations.com", image: goldAutomationsPreview.url, description: "A website for an AI automation company that helps small businesses save time. Clean pages for its services, pricing, and client reviews, built to turn visitors into booked calls." },
 ];
 
 const conceptTitles = new Set(["Sena Studio", "Jeff Milanes", "Flora Wellness Cafe", "Crav Burgers", "New Mix Coffee"]);
@@ -368,6 +370,9 @@ const PortfolioPage = () => {
                       )}
                       {conceptTitles.has(project.title) && (
                         <p className="text-xs text-muted-foreground mt-3">Shown as a concept reference, not a commissioned client delivery.</p>
+                      )}
+                      {project.description && (
+                        <p className="text-xs text-muted-foreground mt-3">{project.description}</p>
                       )}
                     </div>
                   </TiltCard>

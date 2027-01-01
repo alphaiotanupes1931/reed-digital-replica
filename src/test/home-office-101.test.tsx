@@ -14,7 +14,7 @@ it("has no early Home Office redirect in the HTML", () => {
 it("keeps product links external, without sign-in or app navigation", () => {
   render(<MemoryRouter><HomeOffice101 /></MemoryRouter>);
   const links = screen.getAllByRole("link");
-  expect(links).toHaveLength(3);
+  expect(links).toHaveLength(4);
   for (const link of links) expect(link).toHaveAttribute("href", "https://homeoffice101.com");
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });

@@ -1,5 +1,11 @@
 # Professionalism Upgrade
 
+# Requested Product and Portfolio Additions
+
+- [x] Add the five member perks after pricing on the Home Office 101 advertising page.
+- [x] Add Gold Automations to Websites with the supplied description and a real site screenshot.
+- [x] Verify both additions on desktop and phone and run the existing tests (57 pass, build clean).
+
 - [x] Replace hero copy with business-and-government positioning.
 - [x] Professionalize casual marketing and service copy without changing structure.
 - [x] Add verified government credentials to the Government page and homepage.

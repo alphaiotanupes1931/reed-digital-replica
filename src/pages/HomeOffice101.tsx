@@ -6,6 +6,14 @@ import { Button } from "@/components/ui/button";
 export const HOME_OFFICE_101_DESCRIPTION = "Home Office 101 by Reed Digital Group keeps your clients, invoices, bills, income, receipts, and miles in one simple place. $20 a month with a 7 day free trial.";
 const productUrl = "https://homeoffice101.com";
 
+const perks = [
+  ["10% off all design work", "Members save 10% on every Reed Digital Group service, including websites, apps, logos, business cards, and any other product or service we offer."],
+  ["Your price never goes up", "Your $20 a month is locked in for as long as you stay a member. If the price ever rises for new members, yours stays $20."],
+  ["Free Google Business Profile setup", "We set up your Google Business Profile for free, so local customers can find your business on Google and Maps."],
+  ["A free design every year", "Stay a member for a full year and get one free design item, a logo refresh or a business card design, on us."],
+  ["Priority help", "Members jump the line. You get help first, including first access to a personal tour with Terell, the founder."],
+];
+
 const features = [
   ["Clients and invoices", "Keep every client in one list and send clean invoices in a few taps."],
   ["Bills", "See what is due and when, before it sneaks up on you."],
@@ -75,6 +83,18 @@ export default function HomeOffice101() {
         <section aria-labelledby="price-heading" className="py-16 md:py-20">
           <h2 id="price-heading" className="mb-5 text-2xl font-medium tracking-tight md:text-3xl">One simple price.</h2>
           <p className="mb-8 max-w-2xl text-lg leading-relaxed text-muted-foreground">$20 a month, every feature included. Start with 7 days free. No tiers to decode, and you can cancel anytime.</p>
+          <TryButton />
+        </section>
+
+        <section aria-labelledby="perks-heading" className="border-t border-border py-12 md:py-16">
+          <h2 id="perks-heading" className="mb-5 text-2xl font-medium tracking-tight md:text-3xl">Membership comes with perks.</h2>
+          <p className="mb-8 max-w-2xl text-lg leading-relaxed text-muted-foreground">When you subscribe to Home Office 101, you are not just getting an app. You become a member of Reed Digital Group, and members get perks.</p>
+          <dl className="mb-8">
+            {perks.map(([title, description], index) => <div key={title} className="grid gap-2 border-b border-border py-5 md:grid-cols-[1fr_1.3fr] md:gap-8">
+              <dt className="flex items-baseline gap-4 text-lg font-medium"><span aria-hidden="true" className="text-xs font-normal text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>{title}</dt>
+              <dd className="pl-8 text-base leading-relaxed text-muted-foreground md:pl-0">{description}</dd>
+            </div>)}
+          </dl>
           <TryButton />
         </section>
 
