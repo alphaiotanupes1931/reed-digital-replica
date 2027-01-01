@@ -17,4 +17,4 @@
 - Work out what an invoice, receipt or estimate says once, in `documentParts`; the page, print and PDF only draw it, so the three can't disagree.
 - Name every browser tab in `src/lib/page-titles.ts`; only a page whose name depends on its content calls `usePageTitle`, so no route falls back to one shared title.
 - Show failures through `friendlyError` (sign-in: `authError`), which hides anything not written as a plain sentence, so raw server text never reaches a page.
-- Keep the Home Office external redirect in the head of `index.html`, using `location.replace` with the full path, query and hash, so unknown subpaths redirect before the app loads.
+- Render the exact `/home-office` route as the public Home Office 101 advertising page outside `HomeOfficeLayout`, with no session check or automatic external redirect; product calls to action go to its own domain.

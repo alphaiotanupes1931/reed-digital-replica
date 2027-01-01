@@ -26,7 +26,7 @@ const TITLES: [string, string][] = [
   ["/e/:token", "Estimate"],
   ["/c/:token", "Your page"],
   ["/accountant/:token", `Shared Records | ${HO}`],
-  ["/home-office", `${HO} | ${RDG}`],
+  ["/home-office", `Home Office 101 | ${RDG}`],
   ["/home-office/welcome", `${HO} | ${RDG}`],
   ["/home-office/login", `Sign in | ${HO}`],
   ["/home-office/forgot-password", `Forgot Password | ${HO}`],

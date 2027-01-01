@@ -30,6 +30,7 @@ import InvoicePortal from "./pages/InvoicePortal";
 import InvoiceThankYou from "./pages/InvoiceThankYou";
 import HomeOfficeLogin from "./pages/HomeOfficeLogin";
 import HomeOfficeWelcome from "./pages/HomeOfficeWelcome";
+import HomeOffice101 from "./pages/HomeOffice101";
 import HomeOfficeResetPassword from "./pages/HomeOfficeResetPassword";
 import HomeOfficeOnboarding from "./pages/HomeOfficeOnboarding";
 import HomeOfficeRecoverySetup from "./pages/HomeOfficeRecoverySetup";
@@ -49,7 +50,6 @@ import SharedInvoice from "./pages/home-office/SharedInvoice";
 import SharedEstimate from "./pages/home-office/SharedEstimate";
 import ClientPage from "./pages/home-office/ClientPage";
 
-const Dashboard = lazy(() => import("./pages/HomeOffice"));
 const Invoices = lazy(() => import("./pages/home-office/Invoices"));
 const InvoiceEditor = lazy(() => import("./pages/home-office/InvoiceEditor"));
 const InvoiceDetail = lazy(() => import("./pages/home-office/InvoiceDetail"));
@@ -109,8 +109,8 @@ const App = () => (
            <Route path="/home-office/forgot-password" element={<HomeOfficeForgotPassword />} />
            <Route path="/home-office/recovery-setup" element={<HomeOfficeRecoverySetup />} />
             <Route path="/home-office/onboarding" element={<HomeOfficeOnboarding />} />
+            <Route path="/home-office" element={<HomeOffice101 />} />
             <Route path="/home-office" element={<HomeOfficeLayout />}>
-              <Route index element={<Dashboard />} />
               <Route path="invoices" element={<Invoices />} />
               <Route path="invoices/new" element={<InvoiceEditor key="invoice" />} />
               <Route path="invoices/:id" element={<InvoiceDetail />} />

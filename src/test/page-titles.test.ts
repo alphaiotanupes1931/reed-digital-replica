@@ -4,7 +4,7 @@ import { friendlyError } from "@/lib/home-office";
 
 describe("browser titles", () => {
   it.each([
-    ["/home-office", "Home Office | Reed Digital Group"],
+    ["/home-office", "Home Office 101 | Reed Digital Group"],
     ["/home-office/login", "Sign in | Home Office"],
     ["/home-office/invoices", "Invoices | Home Office"],
     ["/home-office/invoices/new", "Make an Invoice | Home Office"],
